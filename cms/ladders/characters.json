@@ -1,1136 +1,1226 @@
 {
-  "total_votes": 738,
+  "total_votes": 1402,
   "ladder": [
     {
       "id": "miyabi",
       "rank": 1,
-      "points": 906,
-      "popularity": 34.28184281842818
-    },
-    {
-      "id": "yixuan",
-      "rank": 2,
-      "points": 552,
-      "popularity": 24.390243902439025
-    },
-    {
-      "id": "jane",
-      "rank": 3,
-      "points": 548,
-      "popularity": 24.796747967479675
+      "points": 1758,
+      "popularity": 35.23537803138373
     },
     {
       "id": "ye_shunguang",
+      "rank": 2,
+      "points": 1004,
+      "popularity": 22.39657631954351
+    },
+    {
+      "id": "remielle",
+      "rank": 3,
+      "points": 920,
+      "popularity": 19.686162624821684
+    },
+    {
+      "id": "jane",
       "rank": 4,
-      "points": 527,
-      "popularity": 22.493224932249323
+      "points": 897,
+      "popularity": 21.184022824536378
+    },
+    {
+      "id": "yixuan",
+      "rank": 5,
+      "points": 826,
+      "popularity": 19.757489300998575
     },
     {
       "id": "ellen",
-      "rank": 5,
-      "points": 430,
-      "popularity": 18.29268292682927
+      "rank": 6,
+      "points": 793,
+      "popularity": 17.33238231098431
     },
     {
       "id": "vivian",
-      "rank": 6,
-      "points": 428,
-      "popularity": 19.10569105691057
+      "rank": 7,
+      "points": 790,
+      "popularity": 18.901569186875893
     },
     {
       "id": "evelyn",
-      "rank": 7,
-      "points": 425,
-      "popularity": 18.834688346883468
-    },
-    {
-      "id": "trigger",
       "rank": 8,
-      "points": 367,
-      "popularity": 16.53116531165312
+      "points": 655,
+      "popularity": 15.620542082738945
     },
     {
       "id": "anby",
       "rank": 9,
-      "points": 350,
-      "popularity": 15.040650406504067
+      "points": 611,
+      "popularity": 13.480741797432238
     },
     {
-      "id": "sanby",
+      "id": "trigger",
       "rank": 10,
-      "points": 296,
-      "popularity": 12.059620596205962
+      "points": 554,
+      "popularity": 13.12410841654779
     },
     {
       "id": "yuzuha",
       "rank": 11,
-      "points": 285,
-      "popularity": 13.550135501355012
+      "points": 502,
+      "popularity": 12.268188302425106
     },
     {
-      "id": "banyue",
+      "id": "billy",
       "rank": 12,
-      "points": 275,
-      "popularity": 12.059620596205962
+      "points": 453,
+      "popularity": 9.557774607703282
     },
     {
-      "id": "yidhari",
+      "id": "sanby",
       "rank": 13,
-      "points": 273,
-      "popularity": 11.246612466124661
+      "points": 433,
+      "popularity": 9.20114122681883
     },
     {
-      "id": "isolde",
+      "id": "lycaon",
       "rank": 14,
-      "points": 263,
-      "popularity": 12.059620596205962
+      "points": 428,
+      "popularity": 9.629101283880171
     },
     {
       "id": "burnice",
       "rank": 15,
-      "points": 262,
-      "popularity": 11.653116531165312
-    },
-    {
-      "id": "orphie",
-      "rank": 16,
-      "points": 258,
-      "popularity": 12.601626016260163
-    },
-    {
-      "id": "lycaon",
-      "rank": 17,
-      "points": 256,
-      "popularity": 10.70460704607046
-    },
-    {
-      "id": "billy",
-      "rank": 18,
-      "points": 244,
-      "popularity": 10.433604336043361
-    },
-    {
-      "id": "alice",
-      "rank": 19,
-      "points": 232,
-      "popularity": 11.11111111111111
-    },
-    {
-      "id": "astra-yao",
-      "rank": 20,
-      "points": 231,
-      "popularity": 12.059620596205962
-    },
-    {
-      "id": "zhu-yuan",
-      "rank": 21,
-      "points": 229,
-      "popularity": 9.89159891598916
-    },
-    {
-      "id": "soldier-11",
-      "rank": 22,
-      "points": 222,
-      "popularity": 8.807588075880759
-    },
-    {
-      "id": "lighter",
-      "rank": 23,
-      "points": 216,
-      "popularity": 10.569105691056912
-    },
-    {
-      "id": "zhao",
-      "rank": 24,
-      "points": 168,
-      "popularity": 8.672086720867208
-    },
-    {
-      "id": "yanagi",
-      "rank": 25,
-      "points": 163,
-      "popularity": 8.401084010840108
-    },
-    {
-      "id": "caesar",
-      "rank": 26,
-      "points": 163,
-      "popularity": 7.8590785907859075
-    },
-    {
-      "id": "hugo",
-      "rank": 27,
-      "points": 148,
-      "popularity": 6.910569105691057
-    },
-    {
-      "id": "seed",
-      "rank": 28,
-      "points": 142,
-      "popularity": 6.775067750677506
-    },
-    {
-      "id": "lucia",
-      "rank": 29,
-      "points": 140,
-      "popularity": 8.130081300813007
-    },
-    {
-      "id": "dialyn",
-      "rank": 30,
-      "points": 135,
-      "popularity": 7.588075880758807
-    },
-    {
-      "id": "komano",
-      "rank": 31,
-      "points": 134,
-      "popularity": 6.775067750677506
-    },
-    {
-      "id": "nicole",
-      "rank": 32,
-      "points": 131,
-      "popularity": 7.046070460704606
-    },
-    {
-      "id": "harumasa",
-      "rank": 33,
-      "points": 129,
-      "popularity": 5.691056910569105
-    },
-    {
-      "id": "jufufu",
-      "rank": 34,
-      "points": 128,
-      "popularity": 7.046070460704606
-    },
-    {
-      "id": "nekomiya",
-      "rank": 35,
-      "points": 108,
-      "popularity": 3.9295392953929538
+      "points": 407,
+      "popularity": 9.4151212553495
     },
     {
       "id": "starlight_billy",
-      "rank": 36,
-      "points": 106,
-      "popularity": 4.336043360433604
+      "rank": 16,
+      "points": 406,
+      "popularity": 9.272467902995722
     },
     {
-      "id": "aria",
-      "rank": 37,
-      "points": 101,
-      "popularity": 5.013550135501355
+      "id": "yidhari",
+      "rank": 17,
+      "points": 406,
+      "popularity": 9.058487874465051
     },
     {
-      "id": "corin",
-      "rank": 38,
-      "points": 100,
-      "popularity": 4.336043360433604
+      "id": "astra-yao",
+      "rank": 18,
+      "points": 406,
+      "popularity": 10.841654778887303
     },
     {
-      "id": "qingyi",
-      "rank": 39,
-      "points": 92,
-      "popularity": 4.742547425474255
+      "id": "banyue",
+      "rank": 19,
+      "points": 404,
+      "popularity": 9.557774607703282
     },
     {
       "id": "cissia",
-      "rank": 40,
-      "points": 90,
-      "popularity": 4.0650406504065035
+      "rank": 20,
+      "points": 389,
+      "popularity": 9.985734664764621
     },
     {
-      "id": "piper",
-      "rank": 41,
-      "points": 86,
-      "popularity": 4.336043360433604
+      "id": "orphie",
+      "rank": 21,
+      "points": 378,
+      "popularity": 9.343794579172611
     },
     {
-      "id": "pulchra",
-      "rank": 42,
-      "points": 80,
-      "popularity": 3.523035230352303
+      "id": "isolde",
+      "rank": 22,
+      "points": 375,
+      "popularity": 9.272467902995722
+    },
+    {
+      "id": "alice",
+      "rank": 23,
+      "points": 345,
+      "popularity": 9.058487874465051
+    },
+    {
+      "id": "zhu-yuan",
+      "rank": 24,
+      "points": 342,
+      "popularity": 8.059914407988588
+    },
+    {
+      "id": "hugo",
+      "rank": 25,
+      "points": 330,
+      "popularity": 7.703281027104136
+    },
+    {
+      "id": "lighter",
+      "rank": 26,
+      "points": 325,
+      "popularity": 8.202567760342367
+    },
+    {
+      "id": "aria",
+      "rank": 27,
+      "points": 311,
+      "popularity": 7.417974322396577
     },
     {
       "id": "sunna",
-      "rank": 43,
-      "points": 79,
-      "popularity": 3.7940379403794036
+      "rank": 28,
+      "points": 293,
+      "popularity": 7.346647646219687
     },
     {
-      "id": "lucy",
-      "rank": 44,
-      "points": 74,
-      "popularity": 3.7940379403794036
+      "id": "soldier-11",
+      "rank": 29,
+      "points": 285,
+      "popularity": 5.991440798858773
     },
     {
-      "id": "grace",
-      "rank": 45,
-      "points": 73,
-      "popularity": 3.6585365853658534
+      "id": "harumasa",
+      "rank": 30,
+      "points": 283,
+      "popularity": 6.562054208273895
     },
     {
-      "id": "alexandrina",
-      "rank": 46,
-      "points": 64,
-      "popularity": 3.523035230352303
+      "id": "caesar",
+      "rank": 31,
+      "points": 274,
+      "popularity": 6.990014265335236
     },
     {
-      "id": "koleda",
-      "rank": 47,
-      "points": 51,
-      "popularity": 2.0325203252032518
-    },
-    {
-      "id": "seth",
-      "rank": 48,
-      "points": 48,
-      "popularity": 2.168021680216802
-    },
-    {
-      "id": "promeia",
-      "rank": 49,
-      "points": 48,
-      "popularity": 2.4390243902439024
-    },
-    {
-      "id": "soukaku",
-      "rank": 50,
-      "points": 45,
-      "popularity": 2.0325203252032518
+      "id": "seed",
+      "rank": 32,
+      "points": 267,
+      "popularity": 6.776034236804565
     },
     {
       "id": "nangong_yu",
-      "rank": 51,
-      "points": 44,
-      "popularity": 2.168021680216802
-    },
-    {
-      "id": "ben",
-      "rank": 52,
-      "points": 43,
-      "popularity": 2.303523035230352
-    },
-    {
-      "id": "anton",
-      "rank": 53,
-      "points": 41,
-      "popularity": 2.303523035230352
-    },
-    {
-      "id": "pan yinhu",
-      "rank": 54,
-      "points": 31,
-      "popularity": 1.4905149051490514
-    },
-    {
-      "id": "remielle",
-      "rank": 55,
-      "points": 5,
-      "popularity": 0.27100271002710025
+      "rank": 33,
+      "points": 249,
+      "popularity": 6.633380884450784
     },
     {
       "id": "velina",
-      "rank": 56,
-      "points": 3,
-      "popularity": 0.13550135501355012
+      "rank": 34,
+      "points": 241,
+      "popularity": 6.562054208273895
     },
     {
-      "id": "norma",
-      "rank": 57,
-      "points": 2,
-      "popularity": 0.13550135501355012
+      "id": "yanagi",
+      "rank": 35,
+      "points": 240,
+      "popularity": 6.276747503566334
     },
     {
-      "id": "sigrid",
-      "rank": 58,
-      "points": 0,
-      "popularity": 0
+      "id": "lucia",
+      "rank": 36,
+      "points": 232,
+      "popularity": 6.776034236804565
+    },
+    {
+      "id": "nicole",
+      "rank": 37,
+      "points": 229,
+      "popularity": 5.991440798858773
+    },
+    {
+      "id": "zhao",
+      "rank": 38,
+      "points": 226,
+      "popularity": 6.134094151212553
+    },
+    {
+      "id": "komano",
+      "rank": 39,
+      "points": 221,
+      "popularity": 6.276747503566334
+    },
+    {
+      "id": "corin",
+      "rank": 40,
+      "points": 218,
+      "popularity": 4.56490727532097
+    },
+    {
+      "id": "dialyn",
+      "rank": 41,
+      "points": 204,
+      "popularity": 6.134094151212553
+    },
+    {
+      "id": "promeia",
+      "rank": 42,
+      "points": 180,
+      "popularity": 4.921540656205421
+    },
+    {
+      "id": "jufufu",
+      "rank": 43,
+      "points": 179,
+      "popularity": 5.206847360912981
     },
     {
       "id": "pyrois",
+      "rank": 44,
+      "points": 154,
+      "popularity": 4.42225392296719
+    },
+    {
+      "id": "pulchra",
+      "rank": 45,
+      "points": 141,
+      "popularity": 3.3523537803138375
+    },
+    {
+      "id": "norma",
+      "rank": 46,
+      "points": 134,
+      "popularity": 3.9942938659058487
+    },
+    {
+      "id": "nekomiya",
+      "rank": 47,
+      "points": 133,
+      "popularity": 2.7817403708987163
+    },
+    {
+      "id": "piper",
+      "rank": 48,
+      "points": 122,
+      "popularity": 3.3523537803138375
+    },
+    {
+      "id": "lucy",
+      "rank": 49,
+      "points": 120,
+      "popularity": 3.138373751783167
+    },
+    {
+      "id": "qingyi",
+      "rank": 50,
+      "points": 117,
+      "popularity": 3.138373751783167
+    },
+    {
+      "id": "alexandrina",
+      "rank": 51,
+      "points": 110,
+      "popularity": 2.9957203994293864
+    },
+    {
+      "id": "grace",
+      "rank": 52,
+      "points": 104,
+      "popularity": 2.7817403708987163
+    },
+    {
+      "id": "seth",
+      "rank": 53,
+      "points": 96,
+      "popularity": 2.282453637660485
+    },
+    {
+      "id": "sigrid",
+      "rank": 54,
+      "points": 89,
+      "popularity": 2.4964336661911553
+    },
+    {
+      "id": "soukaku",
+      "rank": 55,
+      "points": 79,
+      "popularity": 1.8544935805991443
+    },
+    {
+      "id": "ben",
+      "rank": 56,
+      "points": 71,
+      "popularity": 1.8544935805991443
+    },
+    {
+      "id": "koleda",
+      "rank": 57,
+      "points": 71,
+      "popularity": 1.4978601997146932
+    },
+    {
+      "id": "anton",
+      "rank": 58,
+      "points": 54,
+      "popularity": 1.7118402282453637
+    },
+    {
+      "id": "pan yinhu",
       "rank": 59,
-      "points": 0,
-      "popularity": 0
-    },
-    {
-      "id": "severian",
-      "rank": 60,
-      "points": 0,
-      "popularity": 0
-    },
-    {
-      "id": "claret",
-      "rank": 61,
-      "points": 0,
-      "popularity": 0
+      "points": 45,
+      "popularity": 1.1412268188302426
     },
     {
       "id": "phoenix",
+      "rank": 60,
+      "points": 45,
+      "popularity": 1.2838801711840229
+    },
+    {
+      "id": "roxy",
+      "rank": 61,
+      "points": 27,
+      "popularity": 0.6419400855920114
+    },
+    {
+      "id": "severian",
       "rank": 62,
+      "points": 26,
+      "popularity": 0.5706134094151213
+    },
+    {
+      "id": "claret",
+      "rank": 63,
+      "points": 23,
+      "popularity": 0.9985734664764622
+    },
+    {
+      "id": "hugie",
+      "rank": 64,
       "points": 0,
       "popularity": 0
     },
     {
-      "id": "roxy",
-      "rank": 63,
+      "id": "kafka",
+      "rank": 65,
+      "points": 0,
+      "popularity": 0
+    },
+    {
+      "id": "sunbringer",
+      "rank": 66,
+      "points": 0,
+      "popularity": 0
+    },
+    {
+      "id": "cecilia",
+      "rank": 67,
+      "points": 0,
+      "popularity": 0
+    },
+    {
+      "id": "robin",
+      "rank": 68,
       "points": 0,
       "popularity": 0
     }
   ],
   "characters": {
-    "lucia": {
-      "id": "lucia",
-      "total_votes": 60,
-      "popularity": 8.130081300813007,
-      "points": 140,
-      "rank": 29,
-      "total_votes_1": 4,
-      "total_votes_2": 9,
-      "total_votes_3": 9,
-      "total_votes_4": 19,
-      "total_votes_5": 19
-    },
-    "dialyn": {
-      "id": "dialyn",
-      "total_votes": 56,
-      "popularity": 7.588075880758807,
-      "points": 135,
-      "rank": 30,
-      "total_votes_1": 2,
-      "total_votes_2": 6,
-      "total_votes_3": 20,
-      "total_votes_4": 13,
-      "total_votes_5": 15
-    },
-    "yixuan": {
-      "id": "yixuan",
-      "total_votes": 180,
-      "popularity": 24.390243902439025,
-      "points": 552,
-      "rank": 2,
-      "total_votes_1": 31,
-      "total_votes_2": 44,
-      "total_votes_3": 42,
-      "total_votes_4": 32,
-      "total_votes_5": 31
-    },
-    "jane": {
-      "id": "jane",
-      "total_votes": 183,
-      "popularity": 24.796747967479675,
-      "points": 548,
-      "rank": 3,
-      "total_votes_1": 38,
-      "total_votes_2": 35,
-      "total_votes_3": 32,
-      "total_votes_4": 44,
-      "total_votes_5": 34
-    },
-    "trigger": {
-      "id": "trigger",
-      "total_votes": 122,
-      "popularity": 16.53116531165312,
-      "points": 367,
-      "rank": 8,
-      "total_votes_1": 24,
-      "total_votes_2": 21,
-      "total_votes_3": 33,
-      "total_votes_4": 20,
-      "total_votes_5": 24
-    },
-    "aria": {
-      "id": "aria",
-      "total_votes": 37,
-      "popularity": 5.013550135501355,
-      "points": 101,
-      "rank": 37,
-      "total_votes_1": 3,
-      "total_votes_2": 12,
-      "total_votes_3": 3,
-      "total_votes_4": 10,
-      "total_votes_5": 9
-    },
-    "yanagi": {
-      "id": "yanagi",
-      "total_votes": 62,
-      "popularity": 8.401084010840108,
-      "points": 163,
-      "rank": 25,
-      "total_votes_1": 6,
-      "total_votes_2": 10,
-      "total_votes_3": 15,
-      "total_votes_4": 17,
-      "total_votes_5": 14
-    },
-    "ellen": {
-      "id": "ellen",
-      "total_votes": 135,
-      "popularity": 18.29268292682927,
-      "points": 430,
-      "rank": 5,
-      "total_votes_1": 39,
-      "total_votes_2": 23,
-      "total_votes_3": 26,
-      "total_votes_4": 18,
-      "total_votes_5": 29
-    },
-    "grace": {
-      "id": "grace",
-      "total_votes": 27,
-      "popularity": 3.6585365853658534,
-      "points": 73,
-      "rank": 45,
-      "total_votes_1": 1,
-      "total_votes_2": 7,
-      "total_votes_3": 5,
-      "total_votes_4": 11,
-      "total_votes_5": 3
-    },
-    "ye_shunguang": {
-      "id": "ye_shunguang",
-      "total_votes": 166,
-      "popularity": 22.493224932249323,
-      "points": 527,
-      "rank": 4,
-      "total_votes_1": 35,
-      "total_votes_2": 46,
-      "total_votes_3": 29,
-      "total_votes_4": 25,
-      "total_votes_5": 31
-    },
     "miyabi": {
       "id": "miyabi",
-      "total_votes": 253,
-      "popularity": 34.28184281842818,
-      "points": 906,
+      "total_votes": 494,
+      "popularity": 35.23537803138373,
+      "points": 1758,
       "rank": 1,
-      "total_votes_1": 97,
-      "total_votes_2": 42,
-      "total_votes_3": 50,
-      "total_votes_4": 39,
-      "total_votes_5": 25
-    },
-    "corin": {
-      "id": "corin",
-      "total_votes": 32,
-      "popularity": 4.336043360433604,
-      "points": 100,
-      "rank": 38,
-      "total_votes_1": 10,
-      "total_votes_2": 5,
-      "total_votes_3": 3,
-      "total_votes_4": 7,
-      "total_votes_5": 7
-    },
-    "vivian": {
-      "id": "vivian",
-      "total_votes": 141,
-      "popularity": 19.10569105691057,
-      "points": 428,
-      "rank": 6,
-      "total_votes_1": 18,
-      "total_votes_2": 32,
-      "total_votes_3": 46,
-      "total_votes_4": 27,
-      "total_votes_5": 18
-    },
-    "zhao": {
-      "id": "zhao",
-      "total_votes": 64,
-      "popularity": 8.672086720867208,
-      "points": 168,
-      "rank": 24,
-      "total_votes_1": 7,
-      "total_votes_2": 15,
-      "total_votes_3": 8,
-      "total_votes_4": 15,
-      "total_votes_5": 19
-    },
-    "pulchra": {
-      "id": "pulchra",
-      "total_votes": 26,
-      "popularity": 3.523035230352303,
-      "points": 80,
-      "rank": 42,
-      "total_votes_1": 6,
-      "total_votes_2": 3,
-      "total_votes_3": 7,
-      "total_votes_4": 7,
-      "total_votes_5": 3
-    },
-    "lycaon": {
-      "id": "lycaon",
-      "total_votes": 79,
-      "popularity": 10.70460704607046,
-      "points": 256,
-      "rank": 17,
-      "total_votes_1": 15,
-      "total_votes_2": 21,
-      "total_votes_3": 21,
-      "total_votes_4": 12,
-      "total_votes_5": 10
-    },
-    "pan yinhu": {
-      "id": "pan yinhu",
-      "total_votes": 11,
-      "popularity": 1.4905149051490514,
-      "points": 31,
-      "rank": 54,
-      "total_votes_1": 1,
-      "total_votes_2": 3,
-      "total_votes_3": 1,
-      "total_votes_4": 5,
-      "total_votes_5": 1
-    },
-    "ben": {
-      "id": "ben",
-      "total_votes": 17,
-      "popularity": 2.303523035230352,
-      "points": 43,
-      "rank": 52,
-      "total_votes_1": 2,
-      "total_votes_2": 3,
-      "total_votes_3": 2,
-      "total_votes_4": 5,
-      "total_votes_5": 5
-    },
-    "alice": {
-      "id": "alice",
-      "total_votes": 82,
-      "popularity": 11.11111111111111,
-      "points": 232,
-      "rank": 19,
-      "total_votes_1": 13,
-      "total_votes_2": 15,
-      "total_votes_3": 16,
-      "total_votes_4": 21,
-      "total_votes_5": 17
-    },
-    "billy": {
-      "id": "billy",
-      "total_votes": 77,
-      "popularity": 10.433604336043361,
-      "points": 244,
-      "rank": 18,
-      "total_votes_1": 18,
-      "total_votes_2": 17,
-      "total_votes_3": 16,
-      "total_votes_4": 12,
-      "total_votes_5": 14
-    },
-    "seth": {
-      "id": "seth",
-      "total_votes": 16,
-      "popularity": 2.168021680216802,
-      "points": 48,
-      "rank": 48,
-      "total_votes_1": 2,
-      "total_votes_2": 6,
-      "total_votes_3": 3,
-      "total_votes_4": 0,
-      "total_votes_5": 5
-    },
-    "soldier-11": {
-      "id": "soldier-11",
-      "total_votes": 65,
-      "popularity": 8.807588075880759,
-      "points": 222,
-      "rank": 22,
-      "total_votes_1": 22,
-      "total_votes_2": 16,
-      "total_votes_3": 4,
-      "total_votes_4": 13,
-      "total_votes_5": 10
-    },
-    "banyue": {
-      "id": "banyue",
-      "total_votes": 89,
-      "popularity": 12.059620596205962,
-      "points": 275,
-      "rank": 12,
-      "total_votes_1": 22,
-      "total_votes_2": 18,
-      "total_votes_3": 13,
-      "total_votes_4": 18,
-      "total_votes_5": 18
-    },
-    "anton": {
-      "id": "anton",
-      "total_votes": 17,
-      "popularity": 2.303523035230352,
-      "points": 41,
-      "rank": 53,
-      "total_votes_1": 3,
-      "total_votes_2": 2,
-      "total_votes_3": 2,
-      "total_votes_4": 2,
-      "total_votes_5": 8
-    },
-    "yidhari": {
-      "id": "yidhari",
-      "total_votes": 83,
-      "popularity": 11.246612466124661,
-      "points": 273,
-      "rank": 13,
-      "total_votes_1": 20,
-      "total_votes_2": 18,
-      "total_votes_3": 20,
-      "total_votes_4": 16,
-      "total_votes_5": 9
-    },
-    "soukaku": {
-      "id": "soukaku",
-      "total_votes": 15,
-      "popularity": 2.0325203252032518,
-      "points": 45,
-      "rank": 50,
-      "total_votes_1": 4,
-      "total_votes_2": 2,
-      "total_votes_3": 2,
-      "total_votes_4": 4,
-      "total_votes_5": 3
-    },
-    "koleda": {
-      "id": "koleda",
-      "total_votes": 15,
-      "popularity": 2.0325203252032518,
-      "points": 51,
-      "rank": 47,
-      "total_votes_1": 3,
-      "total_votes_2": 5,
-      "total_votes_3": 3,
-      "total_votes_4": 3,
-      "total_votes_5": 1
-    },
-    "qingyi": {
-      "id": "qingyi",
-      "total_votes": 35,
-      "popularity": 4.742547425474255,
-      "points": 92,
-      "rank": 39,
-      "total_votes_1": 5,
-      "total_votes_2": 4,
-      "total_votes_3": 9,
-      "total_votes_4": 7,
-      "total_votes_5": 10
-    },
-    "piper": {
-      "id": "piper",
-      "total_votes": 32,
-      "popularity": 4.336043360433604,
-      "points": 86,
-      "rank": 41,
-      "total_votes_1": 4,
-      "total_votes_2": 6,
-      "total_votes_3": 6,
-      "total_votes_4": 8,
-      "total_votes_5": 8
-    },
-    "orphie": {
-      "id": "orphie",
-      "total_votes": 93,
-      "popularity": 12.601626016260163,
-      "points": 258,
-      "rank": 16,
-      "total_votes_1": 13,
-      "total_votes_2": 18,
-      "total_votes_3": 17,
-      "total_votes_4": 25,
-      "total_votes_5": 20
-    },
-    "anby": {
-      "id": "anby",
-      "total_votes": 111,
-      "popularity": 15.040650406504067,
-      "points": 350,
-      "rank": 9,
-      "total_votes_1": 29,
-      "total_votes_2": 21,
-      "total_votes_3": 19,
-      "total_votes_4": 22,
-      "total_votes_5": 20
-    },
-    "evelyn": {
-      "id": "evelyn",
-      "total_votes": 139,
-      "popularity": 18.834688346883468,
-      "points": 425,
-      "rank": 7,
-      "total_votes_1": 32,
-      "total_votes_2": 27,
-      "total_votes_3": 26,
-      "total_votes_4": 25,
-      "total_votes_5": 29
-    },
-    "lighter": {
-      "id": "lighter",
-      "total_votes": 78,
-      "popularity": 10.569105691056912,
-      "points": 216,
-      "rank": 23,
-      "total_votes_1": 11,
-      "total_votes_2": 11,
-      "total_votes_3": 19,
-      "total_votes_4": 23,
-      "total_votes_5": 14
-    },
-    "sanby": {
-      "id": "sanby",
-      "total_votes": 89,
-      "popularity": 12.059620596205962,
-      "points": 296,
-      "rank": 10,
-      "total_votes_1": 19,
-      "total_votes_2": 25,
-      "total_votes_3": 20,
-      "total_votes_4": 16,
-      "total_votes_5": 9
-    },
-    "caesar": {
-      "id": "caesar",
-      "total_votes": 58,
-      "popularity": 7.8590785907859075,
-      "points": 163,
-      "rank": 26,
-      "total_votes_1": 8,
-      "total_votes_2": 12,
-      "total_votes_3": 13,
-      "total_votes_4": 11,
-      "total_votes_5": 14
-    },
-    "starlight_billy": {
-      "id": "starlight_billy",
-      "total_votes": 32,
-      "popularity": 4.336043360433604,
-      "points": 106,
-      "rank": 36,
-      "total_votes_1": 11,
-      "total_votes_2": 4,
-      "total_votes_3": 7,
-      "total_votes_4": 4,
-      "total_votes_5": 6
-    },
-    "komano": {
-      "id": "komano",
-      "total_votes": 50,
-      "popularity": 6.775067750677506,
-      "points": 134,
-      "rank": 31,
-      "total_votes_1": 7,
-      "total_votes_2": 9,
-      "total_votes_3": 8,
-      "total_votes_4": 13,
-      "total_votes_5": 13
-    },
-    "seed": {
-      "id": "seed",
-      "total_votes": 50,
-      "popularity": 6.775067750677506,
-      "points": 142,
-      "rank": 28,
-      "total_votes_1": 8,
-      "total_votes_2": 7,
-      "total_votes_3": 12,
-      "total_votes_4": 15,
-      "total_votes_5": 8
-    },
-    "hugo": {
-      "id": "hugo",
-      "total_votes": 51,
-      "popularity": 6.910569105691057,
-      "points": 148,
-      "rank": 27,
-      "total_votes_1": 8,
-      "total_votes_2": 13,
-      "total_votes_3": 7,
-      "total_votes_4": 12,
-      "total_votes_5": 11
-    },
-    "harumasa": {
-      "id": "harumasa",
-      "total_votes": 42,
-      "popularity": 5.691056910569105,
-      "points": 129,
-      "rank": 33,
-      "total_votes_1": 11,
-      "total_votes_2": 7,
-      "total_votes_3": 9,
-      "total_votes_4": 4,
-      "total_votes_5": 11
-    },
-    "burnice": {
-      "id": "burnice",
-      "total_votes": 86,
-      "popularity": 11.653116531165312,
-      "points": 262,
-      "rank": 15,
-      "total_votes_1": 18,
-      "total_votes_2": 18,
-      "total_votes_3": 16,
-      "total_votes_4": 18,
-      "total_votes_5": 16
+      "total_votes_1": 185,
+      "total_votes_2": 91,
+      "total_votes_3": 88,
+      "total_votes_4": 75,
+      "total_votes_5": 55
     },
     "yuzuha": {
       "id": "yuzuha",
-      "total_votes": 100,
-      "popularity": 13.550135501355012,
-      "points": 285,
+      "total_votes": 172,
+      "popularity": 12.268188302425106,
+      "points": 502,
       "rank": 11,
-      "total_votes_1": 17,
-      "total_votes_2": 18,
-      "total_votes_3": 21,
-      "total_votes_4": 21,
+      "total_votes_1": 34,
+      "total_votes_2": 27,
+      "total_votes_3": 36,
+      "total_votes_4": 41,
+      "total_votes_5": 34
+    },
+    "lighter": {
+      "id": "lighter",
+      "total_votes": 115,
+      "popularity": 8.202567760342367,
+      "points": 325,
+      "rank": 26,
+      "total_votes_1": 20,
+      "total_votes_2": 16,
+      "total_votes_3": 26,
+      "total_votes_4": 30,
       "total_votes_5": 23
     },
-    "astra-yao": {
-      "id": "astra-yao",
-      "total_votes": 89,
-      "popularity": 12.059620596205962,
-      "points": 231,
-      "rank": 20,
-      "total_votes_1": 8,
-      "total_votes_2": 17,
-      "total_votes_3": 20,
-      "total_votes_4": 19,
-      "total_votes_5": 25
+    "billy": {
+      "id": "billy",
+      "total_votes": 134,
+      "popularity": 9.557774607703282,
+      "points": 453,
+      "rank": 12,
+      "total_votes_1": 38,
+      "total_votes_2": 32,
+      "total_votes_3": 24,
+      "total_votes_4": 23,
+      "total_votes_5": 17
+    },
+    "banyue": {
+      "id": "banyue",
+      "total_votes": 134,
+      "popularity": 9.557774607703282,
+      "points": 404,
+      "rank": 19,
+      "total_votes_1": 30,
+      "total_votes_2": 24,
+      "total_votes_3": 24,
+      "total_votes_4": 30,
+      "total_votes_5": 26
+    },
+    "anby": {
+      "id": "anby",
+      "total_votes": 189,
+      "popularity": 13.480741797432238,
+      "points": 611,
+      "rank": 9,
+      "total_votes_1": 54,
+      "total_votes_2": 38,
+      "total_votes_3": 29,
+      "total_votes_4": 34,
+      "total_votes_5": 34
     },
     "nicole": {
       "id": "nicole",
-      "total_votes": 52,
-      "popularity": 7.046070460704606,
-      "points": 131,
-      "rank": 32,
-      "total_votes_1": 7,
-      "total_votes_2": 8,
-      "total_votes_3": 10,
-      "total_votes_4": 7,
-      "total_votes_5": 20
-    },
-    "promeia": {
-      "id": "promeia",
-      "total_votes": 18,
-      "popularity": 2.4390243902439024,
-      "points": 48,
-      "rank": 49,
-      "total_votes_1": 2,
-      "total_votes_2": 4,
-      "total_votes_3": 3,
-      "total_votes_4": 4,
-      "total_votes_5": 5
-    },
-    "isolde": {
-      "id": "isolde",
-      "total_votes": 89,
-      "popularity": 12.059620596205962,
-      "points": 263,
-      "rank": 14,
-      "total_votes_1": 19,
-      "total_votes_2": 16,
-      "total_votes_3": 16,
-      "total_votes_4": 18,
-      "total_votes_5": 20
-    },
-    "zhu-yuan": {
-      "id": "zhu-yuan",
-      "total_votes": 73,
-      "popularity": 9.89159891598916,
+      "total_votes": 84,
+      "popularity": 5.991440798858773,
       "points": 229,
-      "rank": 21,
-      "total_votes_1": 15,
-      "total_votes_2": 19,
-      "total_votes_3": 10,
-      "total_votes_4": 19,
-      "total_votes_5": 10
+      "rank": 37,
+      "total_votes_1": 14,
+      "total_votes_2": 16,
+      "total_votes_3": 14,
+      "total_votes_4": 13,
+      "total_votes_5": 27
     },
-    "nekomiya": {
-      "id": "nekomiya",
-      "total_votes": 29,
-      "popularity": 3.9295392953929538,
-      "points": 108,
-      "rank": 35,
-      "total_votes_1": 17,
-      "total_votes_2": 2,
-      "total_votes_3": 2,
-      "total_votes_4": 1,
-      "total_votes_5": 7
-    },
-    "lucy": {
-      "id": "lucy",
-      "total_votes": 28,
-      "popularity": 3.7940379403794036,
-      "points": 74,
-      "rank": 44,
-      "total_votes_1": 3,
-      "total_votes_2": 6,
-      "total_votes_3": 5,
-      "total_votes_4": 6,
-      "total_votes_5": 8
-    },
-    "jufufu": {
-      "id": "jufufu",
-      "total_votes": 52,
-      "popularity": 7.046070460704606,
-      "points": 128,
-      "rank": 34,
-      "total_votes_1": 6,
-      "total_votes_2": 5,
-      "total_votes_3": 15,
-      "total_votes_4": 7,
-      "total_votes_5": 19
-    },
-    "alexandrina": {
-      "id": "alexandrina",
-      "total_votes": 26,
-      "popularity": 3.523035230352303,
-      "points": 64,
-      "rank": 46,
-      "total_votes_1": 2,
-      "total_votes_2": 5,
-      "total_votes_3": 5,
-      "total_votes_4": 5,
-      "total_votes_5": 9
-    },
-    "remielle": {
-      "id": "remielle",
-      "total_votes": 2,
-      "popularity": 0.27100271002710025,
-      "points": 5,
-      "rank": 55,
-      "total_votes_1": 0,
-      "total_votes_2": 1,
-      "total_votes_3": 0,
-      "total_votes_4": 0,
-      "total_votes_5": 1
+    "aria": {
+      "id": "aria",
+      "total_votes": 104,
+      "popularity": 7.417974322396577,
+      "points": 311,
+      "rank": 27,
+      "total_votes_1": 18,
+      "total_votes_2": 26,
+      "total_votes_3": 17,
+      "total_votes_4": 23,
+      "total_votes_5": 20
     },
     "cissia": {
       "id": "cissia",
-      "total_votes": 30,
-      "popularity": 4.0650406504065035,
-      "points": 90,
-      "rank": 40,
-      "total_votes_1": 6,
-      "total_votes_2": 8,
-      "total_votes_3": 3,
-      "total_votes_4": 6,
-      "total_votes_5": 7
+      "total_votes": 140,
+      "popularity": 9.985734664764621,
+      "points": 389,
+      "rank": 20,
+      "total_votes_1": 13,
+      "total_votes_2": 36,
+      "total_votes_3": 31,
+      "total_votes_4": 27,
+      "total_votes_5": 33
     },
-    "nangong_yu": {
-      "id": "nangong_yu",
-      "total_votes": 16,
-      "popularity": 2.168021680216802,
-      "points": 44,
-      "rank": 51,
-      "total_votes_1": 2,
-      "total_votes_2": 3,
-      "total_votes_3": 4,
-      "total_votes_4": 3,
-      "total_votes_5": 4
-    },
-    "sunna": {
-      "id": "sunna",
-      "total_votes": 28,
-      "popularity": 3.7940379403794036,
-      "points": 79,
-      "rank": 43,
-      "total_votes_1": 4,
-      "total_votes_2": 8,
-      "total_votes_3": 4,
-      "total_votes_4": 3,
-      "total_votes_5": 9
-    },
-    "norma": {
-      "id": "norma",
-      "total_votes": 1,
-      "popularity": 0.13550135501355012,
-      "points": 2,
-      "rank": 57,
-      "total_votes_1": 0,
-      "total_votes_2": 0,
-      "total_votes_3": 0,
-      "total_votes_4": 1,
-      "total_votes_5": 0
+    "ellen": {
+      "id": "ellen",
+      "total_votes": 243,
+      "popularity": 17.33238231098431,
+      "points": 793,
+      "rank": 6,
+      "total_votes_1": 75,
+      "total_votes_2": 42,
+      "total_votes_3": 43,
+      "total_votes_4": 38,
+      "total_votes_5": 45
     },
     "velina": {
       "id": "velina",
-      "total_votes": 1,
-      "popularity": 0.13550135501355012,
-      "points": 3,
-      "rank": 56,
-      "total_votes_1": 0,
-      "total_votes_2": 0,
-      "total_votes_3": 1,
-      "total_votes_4": 0,
-      "total_votes_5": 0
+      "total_votes": 92,
+      "popularity": 6.562054208273895,
+      "points": 241,
+      "rank": 34,
+      "total_votes_1": 4,
+      "total_votes_2": 19,
+      "total_votes_3": 23,
+      "total_votes_4": 30,
+      "total_votes_5": 16
     },
-    "sigrid": {
-      "id": "sigrid",
-      "total_votes": 0,
-      "popularity": 0,
-      "points": 0,
-      "rank": 58,
-      "total_votes_1": 0,
-      "total_votes_2": 0,
-      "total_votes_3": 0,
-      "total_votes_4": 0,
-      "total_votes_5": 0
+    "sunna": {
+      "id": "sunna",
+      "total_votes": 103,
+      "popularity": 7.346647646219687,
+      "points": 293,
+      "rank": 28,
+      "total_votes_1": 18,
+      "total_votes_2": 20,
+      "total_votes_3": 20,
+      "total_votes_4": 18,
+      "total_votes_5": 27
+    },
+    "lucia": {
+      "id": "lucia",
+      "total_votes": 95,
+      "popularity": 6.776034236804565,
+      "points": 232,
+      "rank": 36,
+      "total_votes_1": 8,
+      "total_votes_2": 12,
+      "total_votes_3": 19,
+      "total_votes_4": 31,
+      "total_votes_5": 25
+    },
+    "dialyn": {
+      "id": "dialyn",
+      "total_votes": 86,
+      "popularity": 6.134094151212553,
+      "points": 204,
+      "rank": 41,
+      "total_votes_1": 4,
+      "total_votes_2": 11,
+      "total_votes_3": 25,
+      "total_votes_4": 19,
+      "total_votes_5": 27
+    },
+    "yixuan": {
+      "id": "yixuan",
+      "total_votes": 277,
+      "popularity": 19.757489300998575,
+      "points": 826,
+      "rank": 5,
+      "total_votes_1": 43,
+      "total_votes_2": 64,
+      "total_votes_3": 62,
+      "total_votes_4": 61,
+      "total_votes_5": 47
+    },
+    "jane": {
+      "id": "jane",
+      "total_votes": 297,
+      "popularity": 21.184022824536378,
+      "points": 897,
+      "rank": 4,
+      "total_votes_1": 66,
+      "total_votes_2": 52,
+      "total_votes_3": 55,
+      "total_votes_4": 70,
+      "total_votes_5": 54
+    },
+    "trigger": {
+      "id": "trigger",
+      "total_votes": 184,
+      "popularity": 13.12410841654779,
+      "points": 554,
+      "rank": 10,
+      "total_votes_1": 35,
+      "total_votes_2": 33,
+      "total_votes_3": 52,
+      "total_votes_4": 27,
+      "total_votes_5": 37
+    },
+    "yanagi": {
+      "id": "yanagi",
+      "total_votes": 88,
+      "popularity": 6.276747503566334,
+      "points": 240,
+      "rank": 35,
+      "total_votes_1": 13,
+      "total_votes_2": 14,
+      "total_votes_3": 18,
+      "total_votes_4": 22,
+      "total_votes_5": 21
+    },
+    "grace": {
+      "id": "grace",
+      "total_votes": 39,
+      "popularity": 2.7817403708987163,
+      "points": 104,
+      "rank": 52,
+      "total_votes_1": 3,
+      "total_votes_2": 8,
+      "total_votes_3": 7,
+      "total_votes_4": 15,
+      "total_votes_5": 6
+    },
+    "corin": {
+      "id": "corin",
+      "total_votes": 64,
+      "popularity": 4.56490727532097,
+      "points": 218,
+      "rank": 40,
+      "total_votes_1": 25,
+      "total_votes_2": 10,
+      "total_votes_3": 7,
+      "total_votes_4": 10,
+      "total_votes_5": 12
+    },
+    "remielle": {
+      "id": "remielle",
+      "total_votes": 276,
+      "popularity": 19.686162624821684,
+      "points": 920,
+      "rank": 3,
+      "total_votes_1": 81,
+      "total_votes_2": 58,
+      "total_votes_3": 56,
+      "total_votes_4": 34,
+      "total_votes_5": 47
+    },
+    "promeia": {
+      "id": "promeia",
+      "total_votes": 69,
+      "popularity": 4.921540656205421,
+      "points": 180,
+      "rank": 42,
+      "total_votes_1": 8,
+      "total_votes_2": 11,
+      "total_votes_3": 14,
+      "total_votes_4": 18,
+      "total_votes_5": 18
     },
     "pyrois": {
       "id": "pyrois",
-      "total_votes": 0,
-      "popularity": 0,
-      "points": 0,
+      "total_votes": 62,
+      "popularity": 4.42225392296719,
+      "points": 154,
+      "rank": 44,
+      "total_votes_1": 1,
+      "total_votes_2": 15,
+      "total_votes_3": 12,
+      "total_votes_4": 19,
+      "total_votes_5": 15
+    },
+    "isolde": {
+      "id": "isolde",
+      "total_votes": 130,
+      "popularity": 9.272467902995722,
+      "points": 375,
+      "rank": 22,
+      "total_votes_1": 24,
+      "total_votes_2": 23,
+      "total_votes_3": 27,
+      "total_votes_4": 26,
+      "total_votes_5": 30
+    },
+    "alice": {
+      "id": "alice",
+      "total_votes": 127,
+      "popularity": 9.058487874465051,
+      "points": 345,
+      "rank": 23,
+      "total_votes_1": 16,
+      "total_votes_2": 26,
+      "total_votes_3": 21,
+      "total_votes_4": 34,
+      "total_votes_5": 30
+    },
+    "lycaon": {
+      "id": "lycaon",
+      "total_votes": 135,
+      "popularity": 9.629101283880171,
+      "points": 428,
+      "rank": 14,
+      "total_votes_1": 27,
+      "total_votes_2": 31,
+      "total_votes_3": 33,
+      "total_votes_4": 26,
+      "total_votes_5": 18
+    },
+    "hugo": {
+      "id": "hugo",
+      "total_votes": 108,
+      "popularity": 7.703281027104136,
+      "points": 330,
+      "rank": 25,
+      "total_votes_1": 21,
+      "total_votes_2": 28,
+      "total_votes_3": 16,
+      "total_votes_4": 22,
+      "total_votes_5": 21
+    },
+    "harumasa": {
+      "id": "harumasa",
+      "total_votes": 92,
+      "popularity": 6.562054208273895,
+      "points": 283,
+      "rank": 30,
+      "total_votes_1": 26,
+      "total_votes_2": 12,
+      "total_votes_3": 21,
+      "total_votes_4": 9,
+      "total_votes_5": 24
+    },
+    "seth": {
+      "id": "seth",
+      "total_votes": 32,
+      "popularity": 2.282453637660485,
+      "points": 96,
+      "rank": 53,
+      "total_votes_1": 6,
+      "total_votes_2": 9,
+      "total_votes_3": 4,
+      "total_votes_4": 5,
+      "total_votes_5": 8
+    },
+    "komano": {
+      "id": "komano",
+      "total_votes": 88,
+      "popularity": 6.276747503566334,
+      "points": 221,
+      "rank": 39,
+      "total_votes_1": 11,
+      "total_votes_2": 13,
+      "total_votes_3": 15,
+      "total_votes_4": 20,
+      "total_votes_5": 29
+    },
+    "zhao": {
+      "id": "zhao",
+      "total_votes": 86,
+      "popularity": 6.134094151212553,
+      "points": 226,
+      "rank": 38,
+      "total_votes_1": 9,
+      "total_votes_2": 16,
+      "total_votes_3": 19,
+      "total_votes_4": 18,
+      "total_votes_5": 24
+    },
+    "pulchra": {
+      "id": "pulchra",
+      "total_votes": 47,
+      "popularity": 3.3523537803138375,
+      "points": 141,
+      "rank": 45,
+      "total_votes_1": 10,
+      "total_votes_2": 8,
+      "total_votes_3": 10,
+      "total_votes_4": 10,
+      "total_votes_5": 9
+    },
+    "pan yinhu": {
+      "id": "pan yinhu",
+      "total_votes": 16,
+      "popularity": 1.1412268188302426,
+      "points": 45,
       "rank": 59,
-      "total_votes_1": 0,
-      "total_votes_2": 0,
-      "total_votes_3": 0,
-      "total_votes_4": 0,
-      "total_votes_5": 0
+      "total_votes_1": 2,
+      "total_votes_2": 4,
+      "total_votes_3": 1,
+      "total_votes_4": 7,
+      "total_votes_5": 2
     },
-    "severian": {
-      "id": "severian",
-      "total_votes": 0,
-      "popularity": 0,
-      "points": 0,
-      "rank": 60,
-      "total_votes_1": 0,
-      "total_votes_2": 0,
-      "total_votes_3": 0,
-      "total_votes_4": 0,
-      "total_votes_5": 0
+    "ben": {
+      "id": "ben",
+      "total_votes": 26,
+      "popularity": 1.8544935805991443,
+      "points": 71,
+      "rank": 56,
+      "total_votes_1": 5,
+      "total_votes_2": 5,
+      "total_votes_3": 2,
+      "total_votes_4": 6,
+      "total_votes_5": 8
     },
-    "claret": {
-      "id": "claret",
-      "total_votes": 0,
-      "popularity": 0,
-      "points": 0,
-      "rank": 61,
-      "total_votes_1": 0,
-      "total_votes_2": 0,
-      "total_votes_3": 0,
-      "total_votes_4": 0,
-      "total_votes_5": 0
+    "vivian": {
+      "id": "vivian",
+      "total_votes": 265,
+      "popularity": 18.901569186875893,
+      "points": 790,
+      "rank": 7,
+      "total_votes_1": 38,
+      "total_votes_2": 59,
+      "total_votes_3": 72,
+      "total_votes_4": 52,
+      "total_votes_5": 44
     },
-    "phoenix": {
-      "id": "phoenix",
-      "total_votes": 0,
-      "popularity": 0,
-      "points": 0,
-      "rank": 62,
-      "total_votes_1": 0,
-      "total_votes_2": 0,
-      "total_votes_3": 0,
-      "total_votes_4": 0,
-      "total_votes_5": 0
+    "seed": {
+      "id": "seed",
+      "total_votes": 95,
+      "popularity": 6.776034236804565,
+      "points": 267,
+      "rank": 32,
+      "total_votes_1": 13,
+      "total_votes_2": 18,
+      "total_votes_3": 22,
+      "total_votes_4": 22,
+      "total_votes_5": 20
+    },
+    "norma": {
+      "id": "norma",
+      "total_votes": 56,
+      "popularity": 3.9942938659058487,
+      "points": 134,
+      "rank": 46,
+      "total_votes_1": 2,
+      "total_votes_2": 10,
+      "total_votes_3": 9,
+      "total_votes_4": 22,
+      "total_votes_5": 13
+    },
+    "burnice": {
+      "id": "burnice",
+      "total_votes": 132,
+      "popularity": 9.4151212553495,
+      "points": 407,
+      "rank": 15,
+      "total_votes_1": 28,
+      "total_votes_2": 29,
+      "total_votes_3": 25,
+      "total_votes_4": 26,
+      "total_votes_5": 24
+    },
+    "starlight_billy": {
+      "id": "starlight_billy",
+      "total_votes": 130,
+      "popularity": 9.272467902995722,
+      "points": 406,
+      "rank": 16,
+      "total_votes_1": 27,
+      "total_votes_2": 31,
+      "total_votes_3": 27,
+      "total_votes_4": 21,
+      "total_votes_5": 24
+    },
+    "nangong_yu": {
+      "id": "nangong_yu",
+      "total_votes": 93,
+      "popularity": 6.633380884450784,
+      "points": 249,
+      "rank": 33,
+      "total_votes_1": 7,
+      "total_votes_2": 18,
+      "total_votes_3": 26,
+      "total_votes_4": 22,
+      "total_votes_5": 20
     },
     "roxy": {
       "id": "roxy",
+      "total_votes": 9,
+      "popularity": 0.6419400855920114,
+      "points": 27,
+      "rank": 61,
+      "total_votes_1": 2,
+      "total_votes_2": 2,
+      "total_votes_3": 2,
+      "total_votes_4": 0,
+      "total_votes_5": 3
+    },
+    "claret": {
+      "id": "claret",
+      "total_votes": 14,
+      "popularity": 0.9985734664764622,
+      "points": 23,
+      "rank": 63,
+      "total_votes_1": 0,
+      "total_votes_2": 2,
+      "total_votes_3": 1,
+      "total_votes_4": 1,
+      "total_votes_5": 10
+    },
+    "soldier-11": {
+      "id": "soldier-11",
+      "total_votes": 84,
+      "popularity": 5.991440798858773,
+      "points": 285,
+      "rank": 29,
+      "total_votes_1": 27,
+      "total_votes_2": 21,
+      "total_votes_3": 7,
+      "total_votes_4": 16,
+      "total_votes_5": 13
+    },
+    "anton": {
+      "id": "anton",
+      "total_votes": 24,
+      "popularity": 1.7118402282453637,
+      "points": 54,
+      "rank": 58,
+      "total_votes_1": 4,
+      "total_votes_2": 2,
+      "total_votes_3": 2,
+      "total_votes_4": 4,
+      "total_votes_5": 12
+    },
+    "koleda": {
+      "id": "koleda",
+      "total_votes": 21,
+      "popularity": 1.4978601997146932,
+      "points": 71,
+      "rank": 57,
+      "total_votes_1": 4,
+      "total_votes_2": 7,
+      "total_votes_3": 5,
+      "total_votes_4": 3,
+      "total_votes_5": 2
+    },
+    "ye_shunguang": {
+      "id": "ye_shunguang",
+      "total_votes": 314,
+      "popularity": 22.39657631954351,
+      "points": 1004,
+      "rank": 2,
+      "total_votes_1": 62,
+      "total_votes_2": 94,
+      "total_votes_3": 57,
+      "total_votes_4": 46,
+      "total_votes_5": 55
+    },
+    "yidhari": {
+      "id": "yidhari",
+      "total_votes": 127,
+      "popularity": 9.058487874465051,
+      "points": 406,
+      "rank": 17,
+      "total_votes_1": 27,
+      "total_votes_2": 30,
+      "total_votes_3": 29,
+      "total_votes_4": 23,
+      "total_votes_5": 18
+    },
+    "soukaku": {
+      "id": "soukaku",
+      "total_votes": 26,
+      "popularity": 1.8544935805991443,
+      "points": 79,
+      "rank": 55,
+      "total_votes_1": 7,
+      "total_votes_2": 4,
+      "total_votes_3": 4,
+      "total_votes_4": 5,
+      "total_votes_5": 6
+    },
+    "qingyi": {
+      "id": "qingyi",
+      "total_votes": 44,
+      "popularity": 3.138373751783167,
+      "points": 117,
+      "rank": 50,
+      "total_votes_1": 6,
+      "total_votes_2": 6,
+      "total_votes_3": 11,
+      "total_votes_4": 9,
+      "total_votes_5": 12
+    },
+    "piper": {
+      "id": "piper",
+      "total_votes": 47,
+      "popularity": 3.3523537803138375,
+      "points": 122,
+      "rank": 48,
+      "total_votes_1": 5,
+      "total_votes_2": 8,
+      "total_votes_3": 10,
+      "total_votes_4": 11,
+      "total_votes_5": 13
+    },
+    "orphie": {
+      "id": "orphie",
+      "total_votes": 131,
+      "popularity": 9.343794579172611,
+      "points": 378,
+      "rank": 21,
+      "total_votes_1": 22,
+      "total_votes_2": 28,
+      "total_votes_3": 22,
+      "total_votes_4": 31,
+      "total_votes_5": 28
+    },
+    "evelyn": {
+      "id": "evelyn",
+      "total_votes": 219,
+      "popularity": 15.620542082738945,
+      "points": 655,
+      "rank": 8,
+      "total_votes_1": 47,
+      "total_votes_2": 40,
+      "total_votes_3": 43,
+      "total_votes_4": 42,
+      "total_votes_5": 47
+    },
+    "astra-yao": {
+      "id": "astra-yao",
+      "total_votes": 152,
+      "popularity": 10.841654778887303,
+      "points": 406,
+      "rank": 18,
+      "total_votes_1": 12,
+      "total_votes_2": 34,
+      "total_votes_3": 36,
+      "total_votes_4": 32,
+      "total_votes_5": 38
+    },
+    "sanby": {
+      "id": "sanby",
+      "total_votes": 129,
+      "popularity": 9.20114122681883,
+      "points": 433,
+      "rank": 13,
+      "total_votes_1": 31,
+      "total_votes_2": 34,
+      "total_votes_3": 27,
+      "total_votes_4": 24,
+      "total_votes_5": 13
+    },
+    "caesar": {
+      "id": "caesar",
+      "total_votes": 98,
+      "popularity": 6.990014265335236,
+      "points": 274,
+      "rank": 31,
+      "total_votes_1": 15,
+      "total_votes_2": 20,
+      "total_votes_3": 19,
+      "total_votes_4": 18,
+      "total_votes_5": 26
+    },
+    "zhu-yuan": {
+      "id": "zhu-yuan",
+      "total_votes": 113,
+      "popularity": 8.059914407988588,
+      "points": 342,
+      "rank": 24,
+      "total_votes_1": 23,
+      "total_votes_2": 20,
+      "total_votes_3": 21,
+      "total_votes_4": 35,
+      "total_votes_5": 14
+    },
+    "severian": {
+      "id": "severian",
+      "total_votes": 8,
+      "popularity": 0.5706134094151213,
+      "points": 26,
+      "rank": 62,
+      "total_votes_1": 2,
+      "total_votes_2": 2,
+      "total_votes_3": 1,
+      "total_votes_4": 2,
+      "total_votes_5": 1
+    },
+    "phoenix": {
+      "id": "phoenix",
+      "total_votes": 18,
+      "popularity": 1.2838801711840229,
+      "points": 45,
+      "rank": 60,
+      "total_votes_1": 1,
+      "total_votes_2": 1,
+      "total_votes_3": 10,
+      "total_votes_4": 0,
+      "total_votes_5": 6
+    },
+    "sigrid": {
+      "id": "sigrid",
+      "total_votes": 35,
+      "popularity": 2.4964336661911553,
+      "points": 89,
+      "rank": 54,
+      "total_votes_1": 4,
+      "total_votes_2": 5,
+      "total_votes_3": 6,
+      "total_votes_4": 11,
+      "total_votes_5": 9
+    },
+    "nekomiya": {
+      "id": "nekomiya",
+      "total_votes": 39,
+      "popularity": 2.7817403708987163,
+      "points": 133,
+      "rank": 47,
+      "total_votes_1": 19,
+      "total_votes_2": 2,
+      "total_votes_3": 4,
+      "total_votes_4": 4,
+      "total_votes_5": 10
+    },
+    "jufufu": {
+      "id": "jufufu",
+      "total_votes": 73,
+      "popularity": 5.206847360912981,
+      "points": 179,
+      "rank": 43,
+      "total_votes_1": 8,
+      "total_votes_2": 7,
+      "total_votes_3": 20,
+      "total_votes_4": 13,
+      "total_votes_5": 25
+    },
+    "lucy": {
+      "id": "lucy",
+      "total_votes": 44,
+      "popularity": 3.138373751783167,
+      "points": 120,
+      "rank": 49,
+      "total_votes_1": 7,
+      "total_votes_2": 8,
+      "total_votes_3": 8,
+      "total_votes_4": 8,
+      "total_votes_5": 13
+    },
+    "alexandrina": {
+      "id": "alexandrina",
+      "total_votes": 42,
+      "popularity": 2.9957203994293864,
+      "points": 110,
+      "rank": 51,
+      "total_votes_1": 5,
+      "total_votes_2": 10,
+      "total_votes_3": 5,
+      "total_votes_4": 8,
+      "total_votes_5": 14
+    },
+    "hugie": {
+      "id": "hugie",
       "total_votes": 0,
       "popularity": 0,
       "points": 0,
-      "rank": 63,
+      "rank": 64,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "kafka": {
+      "id": "kafka",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 65,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "sunbringer": {
+      "id": "sunbringer",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 66,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "cecilia": {
+      "id": "cecilia",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 67,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "robin": {
+      "id": "robin",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 68,
       "total_votes_1": 0,
       "total_votes_2": 0,
       "total_votes_3": 0,
