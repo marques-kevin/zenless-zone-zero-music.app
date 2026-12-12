@@ -62,4 +62,9 @@ export const characters = [
   { name: "norma", image: "/characters/norma.webp" },
   { name: "remielle", image: "/characters/remielle.webp" },
   { name: "roxy", image: "/characters/roxy.webp" },
+  { name: "sunbringer", image: "/characters/sunbringer.webp" },
+  { name: "robin", image: "/characters/robin.webp" },
+  { name: "kafka", image: "/characters/kafka.webp" },
+  { name: "cecilia", image: "/characters/cecilia.webp" },
+  { name: "hugie", image: "/characters/hugie.webp" },
 ];
