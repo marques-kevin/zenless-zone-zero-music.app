@@ -1,4 +1,6 @@
 import React from "react";
+import { hasHashKey } from "@/lib/utils";
+import { MODAL_KEYS } from "@/constants/modal-keys";
 import { Button } from "@/components/ui/button";
 import { SliderMobile } from "@/components/ui/slider";
 import { Drawer } from "vaul";
@@ -52,7 +54,7 @@ const ActionButton: React.FC<{
 
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   const location = useLocation();
-  const isOpen = location.href?.includes("player");
+  const isOpen = hasHashKey({ hash: location.hash, key: MODAL_KEYS.player });
 
   const isMobile = useMediaQuery({ query: "(max-width: 768px)" });
 

@@ -15,6 +15,42 @@ export const formatTime = (time: number) => {
     .padStart(2, "0")}`;
 };
 
+const getHashFragmentKey = (fragment: string) =>
+  (fragment.startsWith("#") ? fragment.slice(1) : fragment).split("=")[0];
+
+/**
+ * Checks whether a hash contains a fragment with exactly this key
+ * (`#search` or `#search=...`), without matching values like `#player=research`
+ * @example
+ * hasHashKey({ hash: "#player=research", key: "search" }) // false
+ */
+export const hasHashKey = (params: { hash?: string; key: string }) => {
+  const { hash, key } = params;
+  if (!hash) return false;
+
+  return hash
+    .replace(/^#/, "")
+    .split("&")
+    .some((fragment) => getHashFragmentKey(fragment) === key);
+};
+
+/**
+ * Returns the value of a hash fragment by its exact key
+ * @example
+ * getHashValue({ hash: "#one&player=abc", key: "player" }) // "abc"
+ */
+export const getHashValue = (params: { hash?: string; key: string }) => {
+  const { hash, key } = params;
+  if (!hash) return null;
+
+  const fragment = hash
+    .replace(/^#/, "")
+    .split("&")
+    .find((fragment) => getHashFragmentKey(fragment) === key);
+
+  return fragment?.split("=")[1] || null;
+};
+
 /**
  * Adds a hash fragment to the current URL hash, preserving any existing hash fragments
  * @example
@@ -69,8 +105,10 @@ export const removeHash = (params: { path: string; currentHash?: string }) => {
   if (!currentHash) return "";
 
   const fragments = currentHash.slice(1).split("&");
-  const pathToRemove = path.startsWith("#") ? path.slice(1) : path;
-  const remainingFragments = fragments.filter((f) => !f.includes(pathToRemove));
+  const keyToRemove = getHashFragmentKey(path);
+  const remainingFragments = fragments.filter(
+    (f) => getHashFragmentKey(f) !== keyToRemove
+  );
 
   if (remainingFragments.length === 0) return "#";
 

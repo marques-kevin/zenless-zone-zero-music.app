@@ -403,6 +403,18 @@ export const Albums: Record<string, Omit<Playlist, "tracks">> = {
     playlist_id: "3.2",
     playlist_type: "jukebox",
   },
+  "3.3": {
+    playlist_name: "Journey to the Sky",
+    playlist_cover: "/covers/3.3.jpg",
+    playlist_id: "3.3",
+    playlist_type: "jukebox",
+  },
+  "3.4": {
+    playlist_name: "The Finality of the Day",
+    playlist_cover: "/covers/3.4.jpg",
+    playlist_id: "3.4",
+    playlist_type: "jukebox",
+  },
   zhao: {
     playlist_name: "Zhao",
     playlist_cover: "/characters/zhao.webp",
@@ -485,6 +497,30 @@ export const Albums: Record<string, Omit<Playlist, "tracks">> = {
     playlist_name: "Phoenix",
     playlist_cover: "/characters/phoenix.webp",
     playlist_id: "phoenix",
+    playlist_type: "character",
+  },
+  severian: {
+    playlist_name: "Severian",
+    playlist_cover: "/characters/severian.webp",
+    playlist_id: "severian",
+    playlist_type: "character",
+  },
+  sunbringer: {
+    playlist_name: "Sunbringer",
+    playlist_cover: "/characters/sunbringer.webp",
+    playlist_id: "sunbringer",
+    playlist_type: "character",
+  },
+  robin: {
+    playlist_name: "Robin",
+    playlist_cover: "/characters/robin.webp",
+    playlist_id: "robin",
+    playlist_type: "character",
+  },
+  kafka: {
+    playlist_name: "Kafka",
+    playlist_cover: "/characters/kafka.webp",
+    playlist_id: "kafka",
     playlist_type: "character",
   },
   "dreamland-fest": {

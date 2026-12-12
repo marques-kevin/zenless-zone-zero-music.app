@@ -378,6 +378,36 @@
       "rank": 63,
       "points": 0,
       "popularity": 0
+    },
+    {
+      "id": "sunbringer",
+      "rank": 64,
+      "points": 0,
+      "popularity": 0
+    },
+    {
+      "id": "robin",
+      "rank": 65,
+      "points": 0,
+      "popularity": 0
+    },
+    {
+      "id": "kafka",
+      "rank": 66,
+      "points": 0,
+      "popularity": 0
+    },
+    {
+      "id": "cecilia",
+      "rank": 67,
+      "points": 0,
+      "popularity": 0
+    },
+    {
+      "id": "hugie",
+      "rank": 68,
+      "points": 0,
+      "popularity": 0
     }
   ],
   "characters": {
@@ -1131,6 +1161,66 @@
       "popularity": 0,
       "points": 0,
       "rank": 63,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "sunbringer": {
+      "id": "sunbringer",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 64,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "robin": {
+      "id": "robin",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 65,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "kafka": {
+      "id": "kafka",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 66,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "cecilia": {
+      "id": "cecilia",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 67,
+      "total_votes_1": 0,
+      "total_votes_2": 0,
+      "total_votes_3": 0,
+      "total_votes_4": 0,
+      "total_votes_5": 0
+    },
+    "hugie": {
+      "id": "hugie",
+      "total_votes": 0,
+      "popularity": 0,
+      "points": 0,
+      "rank": 68,
       "total_votes_1": 0,
       "total_votes_2": 0,
       "total_votes_3": 0,

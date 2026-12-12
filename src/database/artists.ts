@@ -79,6 +79,14 @@ export const Artists = {
     artist: "3.2",
     artist_id: "3.2",
   },
+  ["3.3"]: {
+    artist: "3.3",
+    artist_id: "3.3",
+  },
+  ["3.4"]: {
+    artist: "3.4",
+    artist_id: "3.4",
+  },
   hoyofair: {
     artist: "HoYoFair",
     artist_id: "hoyofair",
