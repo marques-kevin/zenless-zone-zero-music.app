@@ -27,6 +27,22 @@ export const AstraYaoTracks: Track[] = [
     created_at: new Date("2026-01-02"),
     ...Artists["1.5"],
   },
+  {
+    title: "Wonderland Reverie",
+    title_id: "wonderland-reverie",
+    source: "/musics/1.5--wonderland-reverie.mp3",
+    duration: 173,
+    created_at: new Date("2026-12-12"),
+    ...Artists["1.5"],
+  },
+  {
+    title: "Original Me (1st Take Ver.)",
+    title_id: "original-me-1st-take-ver",
+    source: "/musics/1.5--original-me-1st-take-ver.mp3",
+    duration: 224,
+    created_at: new Date("2026-12-12"),
+    ...Artists["1.5"],
+  },
 ].map((track) => ({
   ...track,
   ...Albums["astra-yao"],

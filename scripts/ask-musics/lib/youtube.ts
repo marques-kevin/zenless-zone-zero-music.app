@@ -86,8 +86,6 @@ export async function downloadYoutubeMp3(url: string): Promise<string> {
     "--audio-quality",
     "0",
     "--add-metadata",
-    "--extractor-args",
-    "youtube:player_client=web,mweb,tv",
     "-o",
     join(DOWNLOAD_DIR, "%(title)s.%(ext)s"),
     url,
