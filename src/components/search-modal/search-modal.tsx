@@ -1,4 +1,5 @@
 import React from "react";
+import { hasHashKey } from "@/lib/utils";
 import clsx from "clsx";
 import { useLocation } from "@reach/router";
 import { tracks } from "../../database/tracks";
@@ -18,7 +19,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     return <SearchModalMobile />;
   }
   const location = useLocation();
-  const isOpen = location.href?.includes(MODAL_KEYS.search);
+  const isOpen = hasHashKey({ hash: location.hash, key: MODAL_KEYS.search });
 
   return (
     <div

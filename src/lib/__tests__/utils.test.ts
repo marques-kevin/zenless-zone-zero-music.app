@@ -1,4 +1,11 @@
-import { cn, formatTime, addHash, removeHash } from "../utils";
+import {
+  cn,
+  formatTime,
+  addHash,
+  removeHash,
+  hasHashKey,
+  getHashValue,
+} from "../utils";
 import { expect, describe, it, beforeEach } from "vitest";
 
 describe("formatTime", () => {
@@ -56,5 +63,32 @@ describe("removeHash", () => {
 
   it("should return # string when removing last fragment", () => {
     expect(removeHash({ path: "test", currentHash: "#test" })).toBe("#");
+  });
+});
+
+describe("hash keys match exactly", () => {
+  it("does not match a key found inside another fragment's value", () => {
+    const hash = "#playlist-details=3.4&player=darkwater-research-center";
+    expect(hasHashKey({ hash, key: "search" })).toBe(false);
+    expect(hasHashKey({ hash, key: "player" })).toBe(true);
+    expect(hasHashKey({ hash: "#search", key: "search" })).toBe(true);
+  });
+
+  it("reads the value of the exact key", () => {
+    expect(
+      getHashValue({ hash: "#search&player=research-theme", key: "player" })
+    ).toBe("research-theme");
+    expect(getHashValue({ hash: "#player=research", key: "search" })).toBe(
+      null
+    );
+  });
+
+  it("removeHash keeps fragments whose value contains the key", () => {
+    expect(
+      removeHash({ path: "search", currentHash: "#search&player=research" })
+    ).toBe("#player=research");
+    expect(
+      removeHash({ path: "player", currentHash: "#player=abc&search" })
+    ).toBe("#search");
   });
 });

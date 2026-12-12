@@ -1,6 +1,7 @@
 import { Drawer } from "vaul";
 import { useLocation } from "@reach/router";
 import React from "react";
+import { hasHashKey } from "@/lib/utils";
 import { tracks } from "../../database/tracks";
 import { TrackInQueueItem } from "../track-in-queue-item/track-in-queue-item";
 import {
@@ -15,7 +16,7 @@ import { uniqBy } from "lodash";
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   const location = useLocation();
 
-  const isOpen = location.href?.includes(MODAL_KEYS.search);
+  const isOpen = hasHashKey({ hash: location.hash, key: MODAL_KEYS.search });
   const intl = useIntl();
 
   return (
