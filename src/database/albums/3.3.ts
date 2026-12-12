@@ -345,4 +345,22 @@ export const Album33Tracks: Track[] = [
     ...Artists["3.3"],
     ...Albums["3.3"],
   },
+  {
+    title: "2026 FES Animated CM - Boo-tiful Dreams Carnival",
+    title_id: "2026-fes-animated-cm-boo-tiful-dreams-carnival",
+    source: "/musics/3.3--2026-fes-animated-cm-boo-tiful-dreams-carnival.mp3",
+    duration: 37,
+    created_at: new Date("2026-12-12"),
+    ...Artists["3.3"],
+    ...Albums["3.3"],
+  },
+  {
+    title: "Version 3.3 Trailer - Journey to the Sky",
+    title_id: "version-3-3-trailer-journey-to-the-sky",
+    source: "/musics/3.3--version-3-3-trailer-journey-to-the-sky.mp3",
+    duration: 399,
+    created_at: new Date("2026-12-12"),
+    ...Artists["3.3"],
+    ...Albums["3.3"],
+  },
 ];

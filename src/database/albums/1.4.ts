@@ -210,4 +210,22 @@ export const Album14: Track[] = [
     ...Artists["1.4"],
     ...Albums["1.4"],
   },
+  {
+    title: "Engine Oil",
+    title_id: "engine-oil",
+    source: "/musics/1.4--engine-oil.mp3",
+    duration: 257,
+    created_at: new Date("2026-12-12"),
+    ...Artists["1.4"],
+    ...Albums["1.4"],
+  },
+  {
+    title: "Path of Destiny",
+    title_id: "path-of-destiny",
+    source: "/musics/1.4--path-of-destiny.mp3",
+    duration: 273,
+    created_at: new Date("2026-12-12"),
+    ...Artists["1.4"],
+    ...Albums["1.4"],
+  },
 ];

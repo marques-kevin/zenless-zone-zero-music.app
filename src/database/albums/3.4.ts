@@ -426,4 +426,13 @@ export const Album34Tracks: Track[] = [
     ...Artists["3.4"],
     ...Albums["3.4"],
   },
+  {
+    title: "Season 3 Retrospective - The Eve of a New World",
+    title_id: "season-3-retrospective-the-eve-of-a-new-world",
+    source: "/musics/3.4--season-3-retrospective-the-eve-of-a-new-world.mp3",
+    duration: 215,
+    created_at: new Date("2026-12-12"),
+    ...Artists["3.4"],
+    ...Albums["3.4"],
+  },
 ];

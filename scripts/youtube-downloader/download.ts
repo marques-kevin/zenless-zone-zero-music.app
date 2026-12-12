@@ -88,8 +88,6 @@ async function main() {
       "--audio-quality",
       "0",
       "--add-metadata",
-      "--extractor-args",
-      "youtube:player_client=web,mweb,tv",
       "-o",
       path.join(outDir, "%(title)s.%(ext)s"),
       url,
