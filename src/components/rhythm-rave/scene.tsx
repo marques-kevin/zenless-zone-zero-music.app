@@ -389,24 +389,36 @@ export const StageEdge = () => (
 
 const SPARKS = Array.from({ length: 8 }, (_, i) => i * 45 + 20);
 
-/** Burst on the last disc after a Perfect. */
+/**
+ * Burst on the last disc after a Perfect. Only small areas are animated: a
+ * glow over the whole screen makes the browser drop frames on each press.
+ */
 export const PerfectBurst = () => (
   <>
-    <div className="pointer-events-none fixed inset-0 shadow-[inset_0_0_70px_14px_#fbbf24] duration-500 animate-out fade-out fill-mode-forwards motion-reduce:hidden" />
+    <div className="pointer-events-none fixed inset-y-0 left-0 w-[7%] bg-gradient-to-r from-amber-400 to-transparent duration-500 animate-out fade-out fill-mode-forwards motion-reduce:hidden" />
+    <div className="pointer-events-none fixed inset-y-0 right-0 w-[7%] bg-gradient-to-l from-amber-400 to-transparent duration-500 animate-out fade-out fill-mode-forwards motion-reduce:hidden" />
     <div className="absolute aspect-square w-full max-w-[128px] rounded-full bg-[radial-gradient(circle,#fff_30%,#fde68a_50%,#f59e0b_66%,transparent_70%)] duration-300 animate-out fade-out zoom-out-125 fill-mode-forwards motion-reduce:hidden" />
-    <div className="absolute aspect-square w-full max-w-[128px] rounded-full border-4 border-amber-100 shadow-[0_0_16px_4px_#f97316,inset_0_0_16px_4px_#f97316] duration-500 animate-out fade-out zoom-out-[2.4] fill-mode-forwards motion-reduce:hidden" />
     <svg
       aria-hidden
       viewBox="-50 -50 100 100"
-      className="absolute aspect-square w-full max-w-[128px] overflow-visible duration-500 animate-out fade-out zoom-out-150 fill-mode-forwards motion-reduce:hidden"
+      className="absolute aspect-square w-full max-w-[128px] overflow-visible duration-500 animate-out fade-out zoom-out-[2.2] fill-mode-forwards motion-reduce:hidden"
     >
+      <circle
+        r="49"
+        fill="none"
+        stroke="#f97316"
+        strokeWidth="7"
+        strokeOpacity="0.5"
+      />
+      <circle r="49" fill="none" stroke="#fff7d6" strokeWidth="3" />
       {SPARKS.map((angle, i) => (
         <path
           key={angle}
-          d="M0 -9L2 -2L9 0L2 2L0 9L-2 2L-9 0L-2 -2Z"
+          d="M0 -6L1.5 -1.5L6 0L1.5 1.5L0 6L-1.5 1.5L-6 0L-1.5 -1.5Z"
           fill="#fff1b8"
           stroke="#f59e0b"
-          transform={`rotate(${angle}) translate(${i % 2 ? 54 : 66} 0)`}
+          strokeWidth="0.7"
+          transform={`rotate(${angle}) translate(${i % 2 ? 38 : 58} 0)`}
         />
       ))}
     </svg>
