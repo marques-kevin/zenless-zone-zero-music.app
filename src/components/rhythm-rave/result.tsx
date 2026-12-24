@@ -67,7 +67,7 @@ export const Result: React.FC<{
             <div className="text-6xl font-extrabold italic leading-none text-white [text-shadow:0_3px_0_#18181b] md:text-8xl">
               {result.rank ?? "–"}
             </div>
-            <div className="mt-1 text-xl font-extrabold uppercase italic text-zinc-950 md:text-2xl">
+            <div className="mt-1 text-center text-xl font-extrabold uppercase italic text-zinc-950 md:text-2xl">
               <FormattedMessage
                 id={result.rank ? "rhythm-rave/success" : "rhythm-rave/no-rank"}
               />
@@ -92,8 +92,9 @@ export const Result: React.FC<{
 
         {/* Keeps its height, so that the buttons do not move. */}
         <div
+          dir="auto"
           role="status"
-          className="min-h-[1.25rem] text-sm font-extrabold italic text-zinc-950"
+          className="min-h-[1.25rem] text-center text-sm font-extrabold italic text-zinc-950"
         >
           {outcome && <BestScore outcome={outcome} />}
         </div>

@@ -36,13 +36,13 @@ const SongList: React.FC<{
   onSelect: (song: Song) => void;
 }> = (props) => (
   <div className="flex max-h-max min-h-[7.25rem] flex-1 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-zinc-400 to-zinc-600 landscape:max-h-none landscape:min-h-0">
-    <div className="flex shrink-0 justify-between bg-zinc-900 px-5 py-2 text-sm font-bold text-zinc-400 md:py-3">
+    <div className="flex shrink-0 justify-between bg-zinc-900 px-7 py-2 text-sm font-bold text-zinc-400 md:px-8 md:py-3">
       <span>
         <FormattedMessage id="rhythm-rave/song-title" />
       </span>
-      <span className="flex gap-3 text-center">
+      <span className="flex text-center">
         {LEVELS.map((level) => (
-          <span key={level} className="w-10 md:w-11">
+          <span key={level} className="w-[3.75rem] whitespace-nowrap">
             <FormattedMessage id={`rhythm-rave/level/${level}`} />
           </span>
         ))}
@@ -66,16 +66,17 @@ const SongList: React.FC<{
               )}
             >
               <span>{title}</span>
-              <span className="flex gap-3">
+              <span className="flex">
                 {LEVELS.map((level) => (
-                  <RankBadge
-                    key={level}
-                    score={
-                      props.best_scores[
-                        getScoreKey({ title_id: track.title_id, level })
-                      ]
-                    }
-                  />
+                  <span key={level} className="flex w-[3.75rem] justify-center">
+                    <RankBadge
+                      score={
+                        props.best_scores[
+                          getScoreKey({ title_id: track.title_id, level })
+                        ]
+                      }
+                    />
+                  </span>
                 ))}
               </span>
             </button>
@@ -220,11 +221,11 @@ export const SongSelect: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <div className="min-w-[14rem] flex-1 text-xs text-zinc-400 md:text-sm">
             {props.has_error ? (
-              <p role="alert" className="font-semibold text-red-400">
+              <p dir="auto" role="alert" className="font-semibold text-red-400">
                 <FormattedMessage id="rhythm-rave/error" />
               </p>
             ) : (
-              <p>
+              <p dir="auto">
                 <FormattedMessage id="rhythm-rave/rules" />{" "}
                 <FormattedMessage id="rhythm-rave/controls" />
               </p>

@@ -359,7 +359,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 {last_judgement === "perfect" && <PerfectBurst />}
                 <div
                   className={clsx(
-                    "absolute bottom-[calc(50%+2.25rem)] right-0 text-lg font-extrabold italic duration-150 animate-in fade-in zoom-in-50 [text-shadow:0_0_5px_#000,0_0_3px_#000,0_3px_0_#000] motion-reduce:animate-none md:bottom-[calc(50%+4.25rem)] md:right-auto md:text-4xl",
+                    "absolute bottom-[calc(50%+2.25rem)] right-0 whitespace-nowrap text-lg font-extrabold italic duration-150 animate-in fade-in zoom-in-50 [text-shadow:0_0_5px_#000,0_0_3px_#000,0_3px_0_#000] motion-reduce:animate-none md:bottom-[calc(50%+4.25rem)] md:right-auto md:text-4xl",
                     last_judgement === "perfect"
                       ? "text-amber-300"
                       : "text-white",
@@ -377,7 +377,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
             {countdown > 0 ? (
               countdown
             ) : (
-              <span className="uppercase">
+              <span dir="auto" className="uppercase">
                 <FormattedMessage id="rhythm-rave/go" />
               </span>
             )}

@@ -21,7 +21,6 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:ci": "vitest run",
-    "i18n": "tsx src/scripts/i18n.run.ts",
     "mp3": "tsx scripts/youtube-downloader/download.ts",
     "playlist": "tsx scripts/youtube-downloader/extract-playlist.ts",
     "check-zzz-playlists": "tsx scripts/youtube-downloader/check-zzz-playlists.ts",

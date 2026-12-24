@@ -18,7 +18,7 @@ const getMessages = (lang: string): Record<string, string> => {
   const messages = JSON.parse(fs.readFileSync(filePath, "utf8"));
   if (lang === "en") return messages;
 
-  // English fills in until `yarn i18n` has translated the new keys.
+  // English fills in for the keys that are not translated yet.
   return { ...getMessages("en"), ...messages };
 };
 

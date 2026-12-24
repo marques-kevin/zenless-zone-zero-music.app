@@ -1,6 +1,6 @@
-When adding keys in i18n, only modify en.json.
+When adding or changing a key in `src/i18n/messages/en.json`, translate it yourself, in the same change, in every other file of that folder. There is no translation script. Keep the names inside `{}` as they are, and remove a deleted key from every file.
 
-Never translate. We already have a script that do that yarn i18n.
+Zenless Zone Zero is 绝区零 in Chinese, ゼンレスゾーンゼロ in Japanese and 젠레스 존 제로 in Korean.
 
 ## Cursor Cloud specific instructions
 

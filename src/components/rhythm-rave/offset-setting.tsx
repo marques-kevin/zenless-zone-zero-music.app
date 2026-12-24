@@ -25,7 +25,7 @@ export const OffsetSetting: React.FC<{
       onChange={(event) => props.onChange(Number(event.target.value))}
       className="w-full accent-orange-500"
     />
-    <span className="text-xs text-zinc-400">
+    <span dir="auto" className="text-xs text-zinc-400">
       <FormattedMessage id="rhythm-rave/offset-help" />
     </span>
   </label>
