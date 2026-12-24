@@ -21,6 +21,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:ci": "vitest run",
+    "test:rules": "npx -y firebase-tools@13 emulators:exec --project demo-zzz --only firestore \"vitest run --config tests/firestore-rules/vitest.config.ts --root .\"",
     "mp3": "tsx scripts/youtube-downloader/download.ts",
     "playlist": "tsx scripts/youtube-downloader/extract-playlist.ts",
     "check-zzz-playlists": "tsx scripts/youtube-downloader/check-zzz-playlists.ts",

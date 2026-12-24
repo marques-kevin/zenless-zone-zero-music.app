@@ -1,36 +1,102 @@
 rules_version = '2';
 
+// Every read and write the app makes has a rule here. Anything else is denied.
+// The scripts use the Admin SDK, which these rules do not apply to.
+// Run `yarn test:rules` after a change.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId}/playlists/{playlistId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow update, delete: if request.auth != null && request.auth.uid == userId;
+    function isSignedIn() {
+      return request.auth != null;
     }
 
-    match /ladders/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow update, delete: if request.auth != null && request.auth.uid == userId;
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Fields added, changed or removed by an update.
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
     }
 
     match /users/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create: if request.auth != null && request.auth.uid == userId;
-      allow update, delete: if request.auth != null && request.auth.uid == userId;
+      function hasValidFields() {
+        return request.resource.data.get('profile_picture', '') is string
+          && request.resource.data.get('rhythm_rave', {}) is map;
+      }
+
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['profile_picture', 'rhythm_rave'])
+        && hasValidFields();
+      allow update: if isOwner(userId)
+        && changedKeys().hasOnly(['profile_picture', 'rhythm_rave'])
+        && hasValidFields();
+
+      match /playlists/{playlistId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['playlist_id', 'playlist_name', 'playlist_cover', 'playlist_type', 'tracks'])
+          && request.resource.data.playlist_id == playlistId
+          && request.resource.data.playlist_type == 'user';
+        allow update: if isOwner(userId)
+          && changedKeys().hasOnly(['playlist_name', 'playlist_cover', 'tracks']);
+      }
     }
 
-    match /likes/{title_id} {
-      allow create: if request.auth != null;
-      allow update, delete: if request.auth != null;
+    match /ladders/{userId} {
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['characters'])
+        && request.resource.data.characters is list;
     }
 
-    match /ask-musics/{url_id} {
-      allow create, update: if request.auth != null;
-    }
+    // Like counts are shown to everyone, signed in or not.
+    match /likes/{titleId} {
+      function previousUsers() {
+        return resource.data.get('users', []);
+      }
 
-    match /{document=**} {
+      function addsOnlySelf() {
+        return !(request.auth.uid in previousUsers())
+          && request.resource.data.users == previousUsers().concat([request.auth.uid]);
+      }
+
+      function removesOnlySelf() {
+        return request.resource.data.users == previousUsers().removeAll([request.auth.uid]);
+      }
+
+      // A second like, or an unlike, that finds nothing to change.
+      function changesNobody() {
+        return request.resource.data.users == previousUsers();
+      }
+
       allow read: if true;
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['id', 'users'])
+        && request.resource.data.id == titleId
+        && request.resource.data.users in [[request.auth.uid], []];
+      allow update: if isSignedIn()
+        && changedKeys().hasOnly(['id', 'users'])
+        && request.resource.data.id == titleId
+        && (addsOnlySelf() || removesOnlySelf() || changesNobody());
+    }
+
+    match /ask-musics/{requestId} {
+      // The app looks a request up by its address before joining it.
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && request.auth.uid in resource.data.users;
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['url', 'users', 'status', 'created_at', 'updated_at'])
+        && request.resource.data.url.matches('https://www[.]youtube[.]com/watch[?]v=.+')
+        && request.resource.data.users == [request.auth.uid]
+        && request.resource.data.status == 'pending'
+        && request.resource.data.created_at is timestamp
+        && request.resource.data.updated_at is timestamp;
+      allow update: if isSignedIn()
+        && changedKeys().hasOnly(['users', 'updated_at'])
+        && !(request.auth.uid in resource.data.users)
+        && request.resource.data.users == resource.data.users.concat([request.auth.uid])
+        && request.resource.data.updated_at is timestamp;
     }
   }
 }

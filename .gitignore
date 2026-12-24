@@ -14,3 +14,4 @@ secrets/
 musics/
 
 .DS_Store
+firestore-debug.log
