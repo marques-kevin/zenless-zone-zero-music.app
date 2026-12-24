@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  PERFECT_WINDOW_S,
   advance,
   createGame,
   getBoardIndex,
@@ -67,10 +68,49 @@ describe("press", () => {
     expect(press(game, 6.1)).toBe(game);
   });
 
+  // The third sequence of the chart starts on the hit of the second one.
+  it("only costs one sequence when the press is late", () => {
+    const game = press(createGame(chart), 6.17);
+    expect(game.judgements).toEqual(["fail", "fail", null]);
+    expect(press(game, 6.75).judgements[2]).toBe("perfect");
+  });
+
+  it("only costs one sequence when an early press is tried again", () => {
+    const game = press(press(createGame(chart), 5.83), 6.02);
+    expect(game.judgements).toEqual(["fail", "fail", null]);
+  });
+
   it("does not reward mashing", () => {
     let game = createGame(chart);
     for (let time_s = 0; time_s < 7; time_s += 0.05) game = press(game, time_s);
     expect(getResult(game).perfect).toBe(0);
+  });
+});
+
+describe("any board and speed", () => {
+  const cases = [4, 6, 7].flatMap((discs_count) =>
+    [0.25, 0.125, 0.0625].map((step_s) => ({ discs_count, step_s }))
+  );
+
+  it.each(cases)("$discs_count discs, $step_s s", ({ discs_count, step_s }) => {
+    const game = createGame({
+      ...chart,
+      discs_count,
+      sequences: [
+        { start_beat: 0, step_beats: step_s * 2, open_discs: [1, discs_count] },
+      ],
+    });
+    const hit_s = 1 + discs_count * step_s;
+
+    expect(game.sequences[0].hit_s).toBeCloseTo(hit_s);
+    expect(press(game, hit_s).judgements).toEqual(["perfect"]);
+    expect(press(game, hit_s - 0.14).judgements).toEqual(["perfect"]);
+    expect(press(game, hit_s - 0.16).judgements).toEqual(["fail"]);
+    expect(press(game, hit_s + 0.16).judgements).toEqual(["fail"]);
+    expect(
+      getLight(game, discs_count, hit_s - step_s + 0.001)?.intensity
+    ).toBeGreaterThan(0.9);
+    expect(getLight(game, 2, hit_s - 0.001)).toBeNull();
   });
 });
 
@@ -158,10 +198,10 @@ describe("pinking chart", () => {
     });
   });
 
-  it("starts a sequence only once the previous one is over", () => {
+  it("never has two hits in the same window", () => {
     sequences.slice(1).forEach((sequence, index) => {
-      expect(sequence.start_s).toBeGreaterThanOrEqual(
-        sequences[index].hit_s - 1e-9
+      expect(sequence.hit_s - sequences[index].hit_s).toBeGreaterThan(
+        2 * PERFECT_WINDOW_S
       );
     });
   });

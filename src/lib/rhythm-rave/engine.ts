@@ -65,31 +65,31 @@ export const advance = (game: Game, time_s: number): Game => {
   };
 };
 
+const findNearest = (game: Game, time_s: number) => {
+  const distance = (index: number) =>
+    Math.abs(time_s - game.sequences[index].hit_s);
+
+  return game.sequences.reduce(
+    (nearest, _, index) =>
+      distance(index) < distance(nearest) ? index : nearest,
+    0
+  );
+};
+
 /**
- * Judges a press. In the window of a sequence it is a perfect. Too early, it
- * fails the sequence in progress, so that mashing does not pay. Between two
- * sequences, or right after a judged hit, it does nothing.
+ * Judges a press against the nearest hit, so that it never costs more than one
+ * sequence. In the window it is a perfect. Outside, it fails the sequence if it
+ * has started, so that mashing does not pay. A hit already judged is not
+ * judged again.
  */
 export const press = (current_game: Game, time_s: number): Game => {
   const game = advance(current_game, time_s);
+  const index = findNearest(game, time_s);
+  const sequence = game.sequences[index];
 
-  const target = game.sequences.findIndex(
-    (sequence, index) =>
-      game.judgements[index] === null && isInWindow(sequence, time_s)
-  );
-  if (target !== -1) return judge(game, target, "perfect");
-
-  const is_double_press = game.sequences.some(
-    (sequence, index) =>
-      game.judgements[index] === "perfect" && isInWindow(sequence, time_s)
-  );
-  if (is_double_press) return game;
-
-  const in_progress = game.sequences.findIndex(
-    (sequence, index) =>
-      game.judgements[index] === null && time_s >= sequence.start_s
-  );
-  if (in_progress !== -1) return judge(game, in_progress, "fail");
+  if (!sequence || game.judgements[index] !== null) return game;
+  if (isInWindow(sequence, time_s)) return judge(game, index, "perfect");
+  if (time_s >= sequence.start_s) return judge(game, index, "fail");
 
   return game;
 };

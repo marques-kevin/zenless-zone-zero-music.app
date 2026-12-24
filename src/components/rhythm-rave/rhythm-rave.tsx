@@ -195,7 +195,10 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 >
                   {is_open ? (
                     <div
-                      className={clsx("h-1/3 w-1/3 rounded-full", DISC_COLORS[i])}
+                      className={clsx(
+                        "h-1/3 w-1/3 rounded-full",
+                        DISC_COLORS[i % DISC_COLORS.length]
+                      )}
                     />
                   ) : (
                     <XIcon className="h-1/2 w-1/2 text-zinc-600" />
