@@ -189,10 +189,31 @@ describe("board", () => {
 describe("pinking chart", () => {
   const { sequences } = createGame(pinking_chart);
 
-  it("covers the first 20 seconds of the track", () => {
-    expect(sequences).toHaveLength(13);
+  it("covers the whole track", () => {
+    expect(sequences).toHaveLength(60);
     expect(sequences[0].hit_s).toBeCloseTo(1.695);
-    expect(sequences[sequences.length - 1].hit_s).toBeCloseTo(19.695);
+    expect(sequences[sequences.length - 1].hit_s).toBeCloseTo(75.695);
+  });
+
+  it("can be played without a miss", () => {
+    const game = sequences.reduce(
+      (current, { hit_s }) => press(current, hit_s),
+      createGame(pinking_chart)
+    );
+    expect(getResult(game)).toMatchObject({ perfect: 60, fail: 0, rank: "S" });
+  });
+
+  it("stays on the beat grid, at the three speeds of the game", () => {
+    pinking_chart.sequences.forEach(({ start_beat, step_beats }) => {
+      expect([0.5, 0.25, 0.125]).toContain(step_beats);
+      expect(Number.isInteger(start_beat * 4)).toBe(true);
+    });
+  });
+
+  it("lights the first disc of a sequence after the previous one", () => {
+    sequences.slice(1).forEach((sequence, index) => {
+      expect(sequence.start_s).toBeGreaterThan(sequences[index].start_s);
+    });
   });
 
   it("only uses known discs, in order", () => {
@@ -217,10 +238,10 @@ describe("pinking chart", () => {
 
     phases.forEach((phase_s) => {
       let game = createGame(pinking_chart);
-      for (let time_s = phase_s; time_s < 21; time_s += 1 / rate) {
+      for (let time_s = phase_s; time_s < 78; time_s += 1 / rate) {
         game = press(game, time_s);
       }
-      expect(getResult(advance(game, 21)).rank).not.toBe("S");
+      expect(getResult(advance(game, 78)).rank).not.toBe("S");
     });
   });
 });
