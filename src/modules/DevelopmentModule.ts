@@ -1,6 +1,7 @@
 import { LikesRepositoryFirebase } from "@/repositories/likes.repository.firebase";
 import { LadderRepositoryFirebase } from "@/repositories/ladder.repository.firebase";
 import { AskMusicsRepositoryFirebase } from "@/repositories/ask-musics.repository.firebase";
+import { RhythmRaveRepositoryFirebase } from "@/repositories/rhythm-rave.repository.firebase";
 import { IModule } from "../interfaces/IModule";
 import { AuthRepositoryFirebase } from "@/repositories/auth.repository.firebase";
 import { PlaylistsRepositoryFirebase } from "@/repositories/playlists.repository.firebase";
@@ -19,6 +20,7 @@ export class DevelopmentModule implements IModule {
     const LikesRepository = new LikesRepositoryFirebase(firebase);
     const LadderRepository = new LadderRepositoryFirebase(firebase);
     const AskMusicsRepository = new AskMusicsRepositoryFirebase(firebase);
+    const RhythmRaveRepository = new RhythmRaveRepositoryFirebase(firebase);
 
     return {
       LocalstorageService,
@@ -28,6 +30,7 @@ export class DevelopmentModule implements IModule {
       AnalyticsService,
       LadderRepository,
       AskMusicsRepository,
+      RhythmRaveRepository,
     };
   }
 }

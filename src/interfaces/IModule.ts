@@ -5,6 +5,7 @@ import { IPlaylistsRepository } from "./IPlaylistsRepository";
 import { ILikesRepository } from "./ILikesRepository";
 import { ILadderRepository } from "./ILadderRepository";
 import { IAskMusicsRepository } from "./IAskMusicsRepository";
+import { IRhythmRaveRepository } from "./IRhythmRaveRepository";
 
 export type Modules = {
   AuthRepository: IAuthRepository;
@@ -14,6 +15,7 @@ export type Modules = {
   LikesRepository: ILikesRepository;
   LadderRepository: ILadderRepository;
   AskMusicsRepository: IAskMusicsRepository;
+  RhythmRaveRepository: IRhythmRaveRepository;
 };
 
 export interface IModule {
