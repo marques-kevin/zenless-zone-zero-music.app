@@ -123,6 +123,12 @@ export const useRhythmRave = (
     setPhase("playing");
   }, [setPhase]);
 
+  /** Back to the choice of a song. The sound stays loaded. */
+  const quit = useCallback(() => {
+    player_ref.current?.pause();
+    setPhase("idle");
+  }, [setPhase]);
+
   const hit = useCallback(
     (event_timestamp_ms: number) => {
       const player = player_ref.current;
@@ -180,13 +186,16 @@ export const useRhythmRave = (
       document.removeEventListener("visibilitychange", onVisibilityChange);
   }, [pause]);
 
-  useEffect(
-    () => () => {
+  // The player holds the sound of one song: another one needs its own.
+  useEffect(() => {
+    setGame(createGame(chart));
+    setBoardIndex(0);
+
+    return () => {
       player_ref.current?.close();
       player_ref.current = null;
-    },
-    [],
-  );
+    };
+  }, [chart, setGame]);
 
   return {
     phase,
@@ -199,5 +208,6 @@ export const useRhythmRave = (
     pause,
     resume,
     hit,
+    quit,
   };
 };

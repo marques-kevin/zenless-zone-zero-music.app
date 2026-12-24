@@ -1,6 +1,9 @@
 import { ThunkAction } from "redux-thunk";
 import { GameResult } from "@/lib/rhythm-rave/types";
-import { RhythmRaveSavedScore } from "@/interfaces/IRhythmRaveRepository";
+import {
+  RhythmRaveBestScore,
+  RhythmRaveSavedScore,
+} from "@/interfaces/IRhythmRaveRepository";
 import { getScoreKey } from "../../lib/rhythm-rave/best-score";
 import { RootState } from "../store";
 
@@ -37,5 +40,31 @@ export const $rhythm_rave_save_result =
     } catch (error) {
       console.error(error);
       return { status: "error" };
+    }
+  };
+
+/**
+ * Best scores of a signed-in player, by score key. Empty when they can't be
+ * read: the player can still play.
+ */
+export const $rhythm_rave_fetch_best_scores =
+  (): ThunkAction<
+    Promise<Record<string, RhythmRaveBestScore>>,
+    RootState,
+    any,
+    any
+  > =>
+  async (_dispatch, getState) => {
+    const { di, auth } = getState();
+    if (!auth.user) return {};
+
+    try {
+      const scores = await di.RhythmRaveRepository.fetch_best_scores({
+        user_id: auth.user.id,
+      });
+      return scores.error ? {} : scores.data;
+    } catch (error) {
+      console.error(error);
+      return {};
     }
   };

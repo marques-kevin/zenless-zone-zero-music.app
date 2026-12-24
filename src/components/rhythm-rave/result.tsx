@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link } from "gatsby";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { GameResult } from "@/lib/rhythm-rave/types";
 import { SaveResultOutcome } from "@/redux/rhythm-rave/actions";
@@ -28,10 +27,10 @@ const button_class =
 
 export const Result: React.FC<{
   result: GameResult;
-  exit_url: string;
+  onSongs: () => void;
   onSave: (result: GameResult) => Promise<SaveResultOutcome>;
   onRestart: () => void;
-}> = ({ result, exit_url, onSave, onRestart }) => {
+}> = ({ result, onSongs, onSave, onRestart }) => {
   const restart_ref = useRef<HTMLButtonElement>(null);
   const [can_restart, setCanRestart] = useState(false);
 
@@ -109,9 +108,9 @@ export const Result: React.FC<{
           >
             <FormattedMessage id="rhythm-rave/restart" />
           </button>
-          <Link to={exit_url} className={button_class}>
-            <FormattedMessage id="rhythm-rave/exit" />
-          </Link>
+          <button type="button" onClick={onSongs} className={button_class}>
+            <FormattedMessage id="rhythm-rave/songs" />
+          </button>
         </div>
       </div>
     </div>

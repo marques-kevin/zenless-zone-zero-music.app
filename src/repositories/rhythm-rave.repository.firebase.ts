@@ -1,4 +1,4 @@
-import { doc, getFirestore, runTransaction } from "firebase/firestore";
+import { doc, getDoc, getFirestore, runTransaction } from "firebase/firestore";
 import { FirebaseService } from "@/services/firebase.service";
 import {
   IRhythmRaveRepository,
@@ -11,6 +11,19 @@ import { compareToBest } from "@/lib/rhythm-rave/best-score";
 /** Best scores live in the user's own document, one entry per song and level. */
 export class RhythmRaveRepositoryFirebase implements IRhythmRaveRepository {
   constructor(private firebase: FirebaseService) {}
+
+  async fetch_best_scores(params: {
+    user_id: string;
+  }): Promise<IRepositoryResponse<Record<string, RhythmRaveBestScore>>> {
+    try {
+      const firestore = getFirestore(this.firebase.getInstance());
+      const snapshot = await getDoc(doc(firestore, "users", params.user_id));
+
+      return { error: false, data: snapshot.data()?.rhythm_rave ?? {} };
+    } catch (error: any) {
+      return { error: true, code: "UNKNOWN_ERROR", message: error.message };
+    }
+  }
 
   async save_if_best(params: {
     user_id: string;

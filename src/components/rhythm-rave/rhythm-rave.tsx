@@ -1,28 +1,33 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import clsx from "clsx";
-import { Link } from "gatsby";
 import { HourglassIcon, PauseIcon, XIcon } from "lucide-react";
 import { useIntl } from "react-intl";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { formatTime } from "@/lib/utils";
-import { pinking_hard_chart } from "@/lib/rhythm-rave/charts/pinking";
 import {
   getLight,
   getResult,
   isAccelerationNext,
 } from "@/lib/rhythm-rave/engine";
-import { Game } from "@/lib/rhythm-rave/types";
+import { getScoreKey } from "@/lib/rhythm-rave/best-score";
+import { PLAYABLE_SONGS, PlayableSong } from "@/lib/rhythm-rave/songs";
+import { Game, GameResult, Level } from "@/lib/rhythm-rave/types";
 import { connector, ContainerProps } from "./container/rhythm-rave.container";
 import { Disc, HitDisc } from "./disc";
 import { Gauge } from "./gauge";
+import { OffsetSetting } from "./offset-setting";
 import { Result } from "./result";
 import { Backdrop, Crowd, FANS_COUNT, PerfectBurst, StageEdge } from "./scene";
-import { MAX_OFFSET_MS, useOffset } from "./use-offset";
+import { BestScores, SongSelect } from "./song-select";
+import { useOffset } from "./use-offset";
 import { useRhythmRave } from "./use-rhythm-rave";
 
-const chart = pinking_hard_chart;
-const BEAT_S = 60 / chart.bpm;
-const DISCS = Array.from({ length: chart.discs_count }, (_, i) => i + 1);
 const DISC_COLORS = [
   "#d946ef",
   "#3b82f6",
@@ -70,35 +75,6 @@ const Overlay: React.FC<{ children: React.ReactNode }> = (props) => (
   </div>
 );
 
-const OffsetSetting: React.FC<{
-  offset_ms: number;
-  onChange: (value: number) => void;
-}> = (props) => (
-  <label className="flex w-full max-w-sm flex-col gap-2 text-sm">
-    <span className="flex justify-between font-semibold">
-      <FormattedMessage id="rhythm-rave/offset" />
-      <span className="tabular-nums">
-        <FormattedMessage
-          id="rhythm-rave/offset-value"
-          values={{ offset: props.offset_ms }}
-        />
-      </span>
-    </span>
-    <input
-      type="range"
-      min={-MAX_OFFSET_MS}
-      max={MAX_OFFSET_MS}
-      step={10}
-      value={props.offset_ms}
-      onChange={(event) => props.onChange(Number(event.target.value))}
-      className="w-full accent-orange-500"
-    />
-    <span className="text-xs text-zinc-400">
-      <FormattedMessage id="rhythm-rave/offset-help" />
-    </span>
-  </label>
-);
-
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   const { locale } = useIntl();
   const exit_url = locale === "en" ? "/" : `/${locale}/`;
@@ -107,38 +83,49 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   const is_motion_reduced_ref = useRef(false);
   const [is_pressed, setIsPressed] = useState(false);
   const { offset_ms, setOffset } = useOffset();
+  const [song, setSong] = useState<PlayableSong>(PLAYABLE_SONGS[0]);
+  const [best_scores, setBestScores] = useState<BestScores>({});
+  const [level, setLevel] = useState<Level>("easy");
+  const chart = song.charts[level];
+  const discs = useMemo(
+    () => Array.from({ length: chart.discs_count }, (_, i) => i + 1),
+    [chart],
+  );
 
-  const draw = useCallback((game: Game, time_s: number) => {
-    DISCS.forEach((disc, i) => {
-      const element = lights_ref.current[i];
-      if (!element) return;
+  const draw = useCallback(
+    (game: Game, time_s: number) => {
+      discs.forEach((disc, i) => {
+        const element = lights_ref.current[i];
+        if (!element) return;
 
-      const light = getLight(game, disc, time_s);
-      const max_opacity = is_motion_reduced_ref.current
-        ? REDUCED_MOTION_LIGHT
-        : 1;
-      // Stays at full brightness for a moment before fading out.
-      const brightness = Math.min(1, (light?.intensity ?? 0) * 1.6);
-      element.style.opacity = String(brightness * max_opacity);
-      if (light) {
-        // The colour only tells two sequences in a row apart.
-        element.style.color =
-          light.sequence_index % 2 === 0 ? "#ffc91f" : "#cfc4ff";
+        const light = getLight(game, disc, time_s);
+        const max_opacity = is_motion_reduced_ref.current
+          ? REDUCED_MOTION_LIGHT
+          : 1;
+        // Stays at full brightness for a moment before fading out.
+        const brightness = Math.min(1, (light?.intensity ?? 0) * 1.6);
+        element.style.opacity = String(brightness * max_opacity);
+        if (light) {
+          // The colour only tells two sequences in a row apart.
+          element.style.color =
+            light.sequence_index % 2 === 0 ? "#ffc91f" : "#cfc4ff";
+        }
+      });
+
+      if (is_motion_reduced_ref.current) return;
+
+      // Up on the beat, one fan out of two on each side of the beat.
+      const beat = (time_s - chart.first_beat_s) / (60 / chart.bpm);
+      for (let i = 0; i < FANS_COUNT; i += 1) {
+        const jump = Math.abs(Math.cos(Math.PI * (beat + (i % 2) / 2)));
+        fans_ref.current[i]?.setAttribute(
+          "transform",
+          `translate(0 ${(-22 * jump).toFixed(1)})`,
+        );
       }
-    });
-
-    if (is_motion_reduced_ref.current) return;
-
-    // Up on the beat, one fan out of two on each side of the beat.
-    const beat = (time_s - chart.first_beat_s) / BEAT_S;
-    for (let i = 0; i < FANS_COUNT; i += 1) {
-      const jump = Math.abs(Math.cos(Math.PI * (beat + (i % 2) / 2)));
-      fans_ref.current[i]?.setAttribute(
-        "transform",
-        `translate(0 ${(-22 * jump).toFixed(1)})`,
-      );
-    }
-  }, []);
+    },
+    [chart, discs],
+  );
 
   const {
     phase,
@@ -150,6 +137,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     pause,
     resume,
     hit,
+    quit,
   } = useRhythmRave(chart, offset_ms, draw);
 
   const { onPauseSitePlayer } = props;
@@ -167,9 +155,41 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     return () => query.removeEventListener("change", update);
   }, []);
 
+  const { user_id, onFetchBestScores, onSaveResult } = props;
+  useEffect(() => {
+    let is_current = true;
+    setBestScores({});
+    if (user_id) {
+      onFetchBestScores().then((scores) => {
+        // A game may have ended in the meantime: its score is more recent.
+        if (is_current) setBestScores((saved) => ({ ...scores, ...saved }));
+      });
+    }
+    return () => {
+      is_current = false;
+    };
+  }, [user_id, onFetchBestScores]);
+
+  const saveResult = useCallback(
+    async (result: GameResult) => {
+      const outcome = await onSaveResult(result);
+      if (outcome.status === "saved") {
+        setBestScores((scores) => ({
+          ...scores,
+          [getScoreKey(result)]: outcome.best,
+        }));
+      }
+      return outcome;
+    },
+    [onSaveResult],
+  );
+
+  const is_selecting =
+    phase === "idle" || phase === "loading" || phase === "error";
+
   // After an in-app navigation, Gatsby takes the focus away from Start.
   useEffect(() => {
-    if (phase !== "idle") return;
+    if (phase !== "idle" && phase !== "error") return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.repeat) return;
@@ -268,16 +288,19 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
               {formatTime(remaining_s)}
             </div>
           )}
-          <Link
-            to={exit_url}
-            onPointerDown={stopPropagation}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-950 hover:bg-zinc-800"
-          >
-            <XIcon className="h-5 w-5" />
-            <span className="sr-only">
-              <FormattedMessage id="rhythm-rave/exit" />
-            </span>
-          </Link>
+          {!is_selecting && (
+            <button
+              type="button"
+              onPointerDown={stopPropagation}
+              onClick={quit}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-950 hover:bg-zinc-800"
+            >
+              <XIcon className="h-5 w-5" />
+              <span className="sr-only">
+                <FormattedMessage id="rhythm-rave/songs" />
+              </span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -293,7 +316,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         <div className="absolute inset-x-6 h-4 border-y-2 border-black bg-zinc-800 md:inset-x-16 md:h-6" />
 
         <div className="relative flex h-full w-full items-center justify-between">
-          {DISCS.map((disc, i) => (
+          {discs.map((disc, i) => (
             <div
               key={disc}
               className="relative flex h-full w-[12.5%] items-center justify-center"
@@ -364,37 +387,20 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         </div>
       </div>
 
-      {(phase === "idle" || phase === "loading") && (
-        <Overlay>
-          <h1 className="text-4xl font-extrabold italic md:text-6xl">
-            Rhythm Rave
-          </h1>
-          <p className="max-w-md text-sm text-zinc-300 md:text-base">
-            <FormattedMessage id="rhythm-rave/rules" />{" "}
-            <FormattedMessage id="rhythm-rave/controls" />
-          </p>
-          {phase === "loading" ? (
-            <p role="status">
-              <FormattedMessage id="rhythm-rave/loading" />
-            </p>
-          ) : (
-            <Button onClick={start} autoFocus>
-              <FormattedMessage id="rhythm-rave/start" />
-            </Button>
-          )}
-          <OffsetSetting offset_ms={offset_ms} onChange={setOffset} />
-        </Overlay>
-      )}
-
-      {phase === "error" && (
-        <Overlay>
-          <p role="alert">
-            <FormattedMessage id="rhythm-rave/error" />
-          </p>
-          <Button onClick={start}>
-            <FormattedMessage id="rhythm-rave/retry" />
-          </Button>
-        </Overlay>
+      {is_selecting && (
+        <SongSelect
+          selected={song}
+          level={level}
+          best_scores={best_scores}
+          exit_url={exit_url}
+          is_loading={phase === "loading"}
+          has_error={phase === "error"}
+          offset_ms={offset_ms}
+          onOffsetChange={setOffset}
+          onSelect={setSong}
+          onLevelChange={setLevel}
+          onStart={start}
+        />
       )}
 
       {phase === "paused" && (
@@ -409,8 +415,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       {phase === "finished" && (
         <Result
           result={result}
-          exit_url={exit_url}
-          onSave={props.onSaveResult}
+          onSongs={quit}
+          onSave={saveResult}
           onRestart={start}
         />
       )}
