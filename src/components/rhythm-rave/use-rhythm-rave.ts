@@ -6,6 +6,7 @@ import {
   getBoardIndex,
   getLastHit,
   getLightTimes,
+  getResult,
   press,
 } from "@/lib/rhythm-rave/engine";
 import { Chart, Game } from "@/lib/rhythm-rave/types";
@@ -13,12 +14,7 @@ import { getCdnUrl } from "@/utils/get-cdn-url";
 import { SongPlayer } from "./song-player";
 
 export type Phase =
-  | "idle"
-  | "loading"
-  | "error"
-  | "playing"
-  | "paused"
-  | "finished";
+  "idle" | "loading" | "error" | "playing" | "paused" | "finished";
 
 const COUNT_IN_BEATS = 4;
 const END_DELAY_S = 1;
@@ -31,7 +27,7 @@ const END_DELAY_S = 1;
 export const useRhythmRave = (
   chart: Chart,
   offset_ms: number,
-  onFrame: (game: Game, time_s: number) => void
+  onFrame: (game: Game, time_s: number) => void,
 ) => {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [game, setGameState] = useState(() => createGame(chart));
@@ -49,7 +45,7 @@ export const useRhythmRave = (
 
   const getTime = useCallback(
     (player: SongPlayer) => player.getTime() - offset_ref.current / 1000,
-    []
+    [],
   );
 
   const setPhase = useCallback((next: Phase) => {
@@ -70,7 +66,7 @@ export const useRhythmRave = (
     setBoardIndex(0);
     player_ref.current?.start(
       COUNT_IN_BEATS * beat_s - chart.first_beat_s,
-      getLightTimes(new_game)
+      getLightTimes(new_game),
     );
 
     // The tab may have been hidden while the track was loading.
@@ -134,10 +130,12 @@ export const useRhythmRave = (
 
       // The event can be handled a few milliseconds after the actual press.
       const age_s = Math.max(0, performance.now() - event_timestamp_ms) / 1000;
+      const perfect_before = getResult(game_ref.current).perfect;
       const next = press(game_ref.current, getTime(player) - age_s);
+      if (getResult(next).perfect > perfect_before) player.clap();
       if (next !== game_ref.current) setGame(next);
     },
-    [getTime, setGame]
+    [getTime, setGame],
   );
 
   useEffect(() => {
@@ -187,7 +185,7 @@ export const useRhythmRave = (
       player_ref.current?.close();
       player_ref.current = null;
     },
-    []
+    [],
   );
 
   return {
