@@ -5,7 +5,7 @@ import { HourglassIcon, PauseIcon, XIcon } from "lucide-react";
 import { useIntl } from "react-intl";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { formatTime } from "@/lib/utils";
-import { pinking_chart } from "@/lib/rhythm-rave/charts/pinking";
+import { pinking_hard_chart } from "@/lib/rhythm-rave/charts/pinking";
 import {
   getLight,
   getResult,
@@ -20,7 +20,7 @@ import { Backdrop, Crowd, FANS_COUNT, PerfectBurst, StageEdge } from "./scene";
 import { MAX_OFFSET_MS, useOffset } from "./use-offset";
 import { useRhythmRave } from "./use-rhythm-rave";
 
-const chart = pinking_chart;
+const chart = pinking_hard_chart;
 const BEAT_S = 60 / chart.bpm;
 const DISCS = Array.from({ length: chart.discs_count }, (_, i) => i + 1);
 const DISC_COLORS = [

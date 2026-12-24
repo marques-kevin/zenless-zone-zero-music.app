@@ -11,12 +11,13 @@ import {
   press,
 } from "../engine";
 import { Chart, Game } from "../types";
-import { pinking_chart } from "../charts/pinking";
+import { pinking_easy_chart, pinking_hard_chart } from "../charts/pinking";
 
 // 120 BPM, first beat at 1 s. Hits at 4 s, 6 s and 6.75 s: the third sequence
 // starts on the hit of the second one.
 const chart: Chart = {
   title_id: "test",
+  level: "hard",
   bpm: 120,
   first_beat_s: 1,
   discs_count: 6,
@@ -139,6 +140,7 @@ describe("getResult", () => {
     const game = advance(press(createGame(chart), 4), 10);
     expect(getResult(game)).toEqual({
       title_id: "test",
+      level: "hard",
       perfect: 1,
       fail: 2,
       total: 3,
@@ -193,26 +195,38 @@ describe("board", () => {
   });
 });
 
-describe("pinking chart", () => {
-  const { sequences } = createGame(pinking_chart);
+describe.each([
+  { chart: pinking_easy_chart, count: 30, first_hit_s: 3.695, steps: [1, 0.5] },
+  {
+    chart: pinking_hard_chart,
+    count: 60,
+    first_hit_s: 1.695,
+    steps: [0.5, 0.25, 0.125],
+  },
+])("pinking $chart.level chart", ({ chart, count, first_hit_s, steps }) => {
+  const { sequences } = createGame(chart);
 
   it("covers the whole track", () => {
-    expect(sequences).toHaveLength(60);
-    expect(sequences[0].hit_s).toBeCloseTo(1.695);
+    expect(sequences).toHaveLength(count);
+    expect(sequences[0].hit_s).toBeCloseTo(first_hit_s);
     expect(sequences[sequences.length - 1].hit_s).toBeCloseTo(75.695);
   });
 
   it("can be played without a miss", () => {
     const game = sequences.reduce(
       (current, { hit_s }) => press(current, hit_s),
-      createGame(pinking_chart)
+      createGame(chart)
     );
-    expect(getResult(game)).toMatchObject({ perfect: 60, fail: 0, rank: "S" });
+    expect(getResult(game)).toMatchObject({
+      perfect: count,
+      fail: 0,
+      rank: "S",
+    });
   });
 
-  it("stays on the beat grid, at the three speeds of the game", () => {
-    pinking_chart.sequences.forEach(({ start_beat, step_beats }) => {
-      expect([0.5, 0.25, 0.125]).toContain(step_beats);
+  it("stays on the beat grid, at the speeds of its level", () => {
+    chart.sequences.forEach(({ start_beat, step_beats }) => {
+      expect(steps).toContain(step_beats);
       expect(Number.isInteger(start_beat * 4)).toBe(true);
     });
   });
@@ -240,15 +254,31 @@ describe("pinking chart", () => {
     });
   });
 
-  it.each([1, 2])("never gives an S for %i presses per second", (rate) => {
+  it.each([0.5, 1, 2])("never gives an S for %i presses per second", (rate) => {
     const phases = Array.from({ length: 50 }, (_, i) => i / 50 / rate);
 
     phases.forEach((phase_s) => {
-      let game = createGame(pinking_chart);
+      let game = createGame(chart);
       for (let time_s = phase_s; time_s < 78; time_s += 1 / rate) {
         game = press(game, time_s);
       }
       expect(getResult(advance(game, 78)).rank).not.toBe("S");
+    });
+  });
+});
+
+describe("pinking easy chart", () => {
+  it("only asks for hits of the hard one", () => {
+    const hits = createGame(pinking_hard_chart).sequences.map((s) => s.hit_s);
+    createGame(pinking_easy_chart).sequences.forEach(({ hit_s }) => {
+      expect(hits.some((hit) => Math.abs(hit - hit_s) < 0.001)).toBe(true);
+    });
+  });
+
+  it("leaves half a second between a hit and the next light", () => {
+    const { sequences } = createGame(pinking_easy_chart);
+    sequences.slice(1).forEach(({ start_s }, index) => {
+      expect(start_s - sequences[index].hit_s).toBeGreaterThan(0.499);
     });
   });
 });

@@ -1,11 +1,4 @@
-import {
-  Chart,
-  Game,
-  GameResult,
-  Judgement,
-  Rank,
-  Sequence,
-} from "./types";
+import { Chart, Game, GameResult, Judgement, Rank, Sequence } from "./types";
 
 export const PERFECT_WINDOW_S = 0.15;
 
@@ -36,6 +29,7 @@ export const createGame = (chart: Chart): Game => {
 
   return {
     title_id: chart.title_id,
+    level: chart.level,
     discs_count: chart.discs_count,
     sequences,
     judgements: sequences.map(() => null),
@@ -111,6 +105,7 @@ export const getResult = (game: Game): GameResult => {
 
   return {
     title_id: game.title_id,
+    level: game.level,
     perfect,
     fail,
     total,

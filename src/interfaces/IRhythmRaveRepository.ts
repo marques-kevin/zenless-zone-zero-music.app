@@ -16,7 +16,8 @@ export interface IRhythmRaveRepository {
   /** Writes the score only if it beats the best one, in a single step. */
   save_if_best(params: {
     user_id: string;
-    title_id: string;
+    /** Song and level, see `getScoreKey`. */
+    score_key: string;
     score: RhythmRaveBestScore;
   }): Promise<IRepositoryResponse<RhythmRaveSavedScore>>;
 }
