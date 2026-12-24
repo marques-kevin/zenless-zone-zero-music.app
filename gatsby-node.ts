@@ -11,10 +11,15 @@ const CharactersLadderTemplate = path.resolve(
   `src/templates/ladders/characters.tsx`
 );
 
-const getMessages = (lang: string) => {
+const RhythmRaveTemplate = path.resolve(`src/templates/games/rhythm-rave.tsx`);
+
+const getMessages = (lang: string): Record<string, string> => {
   const filePath = path.join(__dirname, `src/i18n/messages/${lang}.json`);
   const messages = JSON.parse(fs.readFileSync(filePath, "utf8"));
-  return messages;
+  if (lang === "en") return messages;
+
+  // English fills in for the keys that are not translated yet.
+  return { ...getMessages("en"), ...messages };
 };
 
 type NewsNode = {
@@ -95,6 +100,25 @@ export const createPages: GatsbyNode["createPages"] = async ({
           characters: characters,
         },
         ...common_context,
+      },
+    });
+
+    createPage({
+      path:
+        lang.id === "en"
+          ? "/games/rhythm-rave/"
+          : `/${lang.id}/games/rhythm-rave/`,
+      component: RhythmRaveTemplate,
+      context: {
+        ...common_context,
+        otherLangs: languagesAvailable.map((lang) => ({
+          lang: lang.id,
+          url:
+            lang.id === "en"
+              ? "/games/rhythm-rave/"
+              : `/${lang.id}/games/rhythm-rave/`,
+          isDefault: lang.id === "en",
+        })),
       },
     });
   });

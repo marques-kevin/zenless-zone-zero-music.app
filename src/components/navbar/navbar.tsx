@@ -23,6 +23,7 @@ import { DownloadAppButton } from "../download-app-button/download-app-button";
 import { NavbarOtherTools } from "../navbar-other-tools/navbar-other-tools";
 import { BuyMeCoffeeButton } from "../buy-me-coffee-button/buy-me-coffee-button";
 import { LadderNavbarButton } from "../ladder-navbar-button/ladder-navbar-button";
+import { RhythmRaveNavbarButton } from "../rhythm-rave-navbar-button/rhythm-rave-navbar-button";
 import { RadioButton } from "../radio-button/radio-button";
 import { Link } from "@reach/router";
 import { ModalNews } from "../modal-news/modal-news";
@@ -46,12 +47,16 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   const location = useLocation();
 
   const profile_picture = characters.find(
-    (character) => character.name === props.profile_picture
+    (character) => character.name === props.profile_picture,
   )?.image;
   return (
     <div className="flex items-center justify-between px-2 md:px-6 py-4 md:py-2">
-      <Link to="/" className="flex items-center">
-        <img src="/logo/logo.svg" alt="Home" className="h-10 w-10" />
+      <Link to="/" className="flex shrink-0 items-center">
+        <img
+          src="/logo/logo.svg"
+          alt="Home"
+          className="h-8 w-8 min-[360px]:h-10 min-[360px]:w-10"
+        />
       </Link>
 
       <div className="flex-1 hidden md:flex items-center gap-2 max-w-xl mx-4">
@@ -60,7 +65,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         )}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center min-[360px]:gap-1 md:gap-2">
         {props.deployed_git_version &&
           props.current_git_version &&
           props.deployed_git_version !== props.current_git_version && (
@@ -85,6 +90,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
         <LadderNavbarButton />
 
+        <RhythmRaveNavbarButton />
+
         <RadioButton />
 
         <AskMusicNavbarButton />
@@ -101,7 +108,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           <DropdownMenuTrigger>
             <div className="flex ml-1 items-center gap-4 outline-none">
               <img
-                className="h-8 w-8 rounded-full bg-zinc-700 object-cover"
+                className="h-8 w-8 shrink-0 rounded-full bg-zinc-700 object-cover"
                 src={
                   profile_picture ? profile_picture : "/other/placeholder.png"
                 }
