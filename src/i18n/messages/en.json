@@ -140,7 +140,7 @@
   "rhythm-rave/no-rank": "Keep practicing",
   "rhythm-rave/best-score": "Your best score: {perfect} / {total}",
   "rhythm-rave/new-best-score": "New best score!",
-  "rhythm-rave/best-score-error": "Your best score could not be saved.",
+  "rhythm-rave/best-score-error": "Your score could not be checked or saved.",
   "rhythm-rave/time-left": "Time left",
   "rhythm-rave/offset": "Sound delay",
   "rhythm-rave/offset-value": "{offset} ms",

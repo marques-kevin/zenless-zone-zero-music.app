@@ -4,11 +4,10 @@ import { GameResult } from "../../../lib/rhythm-rave/types";
 import { $rhythm_rave_save_result } from "../actions";
 
 const user = { id: "user-1", email: "user@test.com" };
-const key = { user_id: user.id, title_id: "pinking" };
 const failure = { error: true, code: "UNKNOWN_ERROR", message: "offline" };
 
 const resultOf = (perfect: number): GameResult => ({
-  title_id: key.title_id,
+  title_id: "pinking",
   perfect,
   fail: 60 - perfect,
   total: 60,
@@ -26,14 +25,11 @@ describe("$rhythm_rave_save_result", () => {
     return $rhythm_rave_save_result(result)(
       vi.fn() as any,
       () => state as any,
-      undefined
+      undefined,
     );
   };
 
-  const stored = async () => {
-    const response = await repository.fetch_best_score(key);
-    return response.error ? null : response.data;
-  };
+  const stored = () => repository.scores[`${user.id}/pinking`];
 
   beforeEach(() => {
     repository = new RhythmRaveRepositoryInMemory();
@@ -46,53 +42,44 @@ describe("$rhythm_rave_save_result", () => {
       is_new_best: true,
       best,
     });
-    expect(await stored()).toEqual(best);
+    expect(stored()).toEqual(best);
   });
 
   it("replaces a beaten score", async () => {
     await save(resultOf(30));
     expect(await save(resultOf(50))).toMatchObject({ is_new_best: true });
-    expect(await stored()).toMatchObject({ perfect: 50, rank: "S" });
+    expect(stored()).toMatchObject({ perfect: 50, rank: "S" });
   });
 
-  it.each([30, 50])("writes nothing for %i when the best is 50", async (n) => {
+  it.each([30, 50])("keeps the best of 50 after a %i", async (n) => {
     await save(resultOf(50));
-    const store = vi.spyOn(repository, "store_best_score");
-    expect(await save(resultOf(n))).toMatchObject({
+    const best = stored();
+    expect(await save(resultOf(n))).toEqual({
       status: "saved",
       is_new_best: false,
-      best: { perfect: 50 },
+      best,
     });
-    expect(store).not.toHaveBeenCalled();
+    expect(stored()).toBe(best);
   });
 
   it("does not count a first game without a perfect as a best", async () => {
     expect(await save(resultOf(0))).toMatchObject({ is_new_best: false });
-    expect(await stored()).toBeNull();
+    expect(stored()).toBeUndefined();
   });
 
   it("does not touch the database for a signed-out player", async () => {
-    const fetch = vi.spyOn(repository, "fetch_best_score");
-    const store = vi.spyOn(repository, "store_best_score");
+    const save_if_best = vi.spyOn(repository, "save_if_best");
     expect(await save(resultOf(50), false)).toEqual({ status: "signed_out" });
-    expect(fetch).not.toHaveBeenCalled();
-    expect(store).not.toHaveBeenCalled();
+    expect(save_if_best).not.toHaveBeenCalled();
   });
 
-  it("writes nothing when the current best cannot be read", async () => {
-    vi.spyOn(repository, "fetch_best_score").mockResolvedValue(failure as any);
-    const store = vi.spyOn(repository, "store_best_score");
-    expect(await save(resultOf(50))).toEqual({ status: "error" });
-    expect(store).not.toHaveBeenCalled();
-  });
-
-  it("reports a failed write, returned or thrown", async () => {
-    const store = vi.spyOn(repository, "store_best_score");
-    store.mockResolvedValueOnce(failure as any);
+  it("reports a failed save, returned or thrown", async () => {
+    const save_if_best = vi.spyOn(repository, "save_if_best");
+    save_if_best.mockResolvedValueOnce(failure as any);
     expect(await save(resultOf(50))).toEqual({ status: "error" });
 
     vi.spyOn(console, "error").mockImplementationOnce(() => {});
-    store.mockRejectedValueOnce(new Error("offline"));
+    save_if_best.mockRejectedValueOnce(new Error("offline"));
     expect(await save(resultOf(50))).toEqual({ status: "error" });
   });
 });

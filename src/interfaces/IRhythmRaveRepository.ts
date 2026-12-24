@@ -7,15 +7,16 @@ export type RhythmRaveBestScore = {
   rank: Rank | null;
 };
 
-export interface IRhythmRaveRepository {
-  fetch_best_score(params: {
-    user_id: string;
-    title_id: string;
-  }): Promise<IRepositoryResponse<RhythmRaveBestScore | null>>;
+export type RhythmRaveSavedScore = {
+  is_new_best: boolean;
+  best: RhythmRaveBestScore;
+};
 
-  store_best_score(params: {
+export interface IRhythmRaveRepository {
+  /** Writes the score only if it beats the best one, in a single step. */
+  save_if_best(params: {
     user_id: string;
     title_id: string;
     score: RhythmRaveBestScore;
-  }): Promise<IRepositoryResponse<null>>;
+  }): Promise<IRepositoryResponse<RhythmRaveSavedScore>>;
 }

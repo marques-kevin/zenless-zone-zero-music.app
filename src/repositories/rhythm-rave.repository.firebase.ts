@@ -1,49 +1,46 @@
-import { doc, getDoc, getFirestore, setDoc } from "firebase/firestore";
+import { doc, getFirestore, runTransaction } from "firebase/firestore";
 import { FirebaseService } from "@/services/firebase.service";
 import {
   IRhythmRaveRepository,
   RhythmRaveBestScore,
+  RhythmRaveSavedScore,
 } from "@/interfaces/IRhythmRaveRepository";
 import { IRepositoryResponse } from "@/interfaces/IRepositoryResponse";
+import { compareToBest } from "@/lib/rhythm-rave/best-score";
 
 /** Best scores live in the user's own document, one entry per track. */
 export class RhythmRaveRepositoryFirebase implements IRhythmRaveRepository {
   constructor(private firebase: FirebaseService) {}
 
-  private getUserRef(user_id: string) {
-    return doc(getFirestore(this.firebase.getInstance()), "users", user_id);
-  }
-
-  async fetch_best_score(params: {
-    user_id: string;
-    title_id: string;
-  }): Promise<IRepositoryResponse<RhythmRaveBestScore | null>> {
-    try {
-      const snapshot = await getDoc(this.getUserRef(params.user_id));
-      const scores = snapshot.data()?.rhythm_rave as
-        | Record<string, RhythmRaveBestScore>
-        | undefined;
-
-      return { error: false, data: scores?.[params.title_id] ?? null };
-    } catch (error: any) {
-      return { error: true, code: "UNKNOWN_ERROR", message: error.message };
-    }
-  }
-
-  async store_best_score(params: {
+  async save_if_best(params: {
     user_id: string;
     title_id: string;
     score: RhythmRaveBestScore;
-  }): Promise<IRepositoryResponse<null>> {
+  }): Promise<IRepositoryResponse<RhythmRaveSavedScore>> {
     try {
-      // The document also holds the profile picture: merge, never replace.
-      await setDoc(
-        this.getUserRef(params.user_id),
-        { rhythm_rave: { [params.title_id]: params.score } },
-        { merge: true }
-      );
+      const firestore = getFirestore(this.firebase.getInstance());
+      const user_ref = doc(firestore, "users", params.user_id);
 
-      return { error: false, data: null };
+      const data = await runTransaction(firestore, async (transaction) => {
+        const snapshot = await transaction.get(user_ref);
+        const saved = compareToBest(
+          params.score,
+          snapshot.data()?.rhythm_rave?.[params.title_id],
+        );
+
+        if (saved.is_new_best) {
+          // The document also holds the profile picture: merge, never replace.
+          transaction.set(
+            user_ref,
+            { rhythm_rave: { [params.title_id]: params.score } },
+            { merge: true },
+          );
+        }
+
+        return saved;
+      });
+
+      return { error: false, data };
     } catch (error: any) {
       return { error: true, code: "UNKNOWN_ERROR", message: error.message };
     }
