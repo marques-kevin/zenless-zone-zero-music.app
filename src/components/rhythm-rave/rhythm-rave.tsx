@@ -23,7 +23,14 @@ import { Disc, HitDisc } from "./disc";
 import { Gauge } from "./gauge";
 import { OffsetSetting } from "./offset-setting";
 import { Result } from "./result";
-import { Backdrop, Crowd, FANS_COUNT, PerfectBurst, StageEdge } from "./scene";
+import {
+  Backdrop,
+  Crowd,
+  moveScene,
+  PerfectBurst,
+  StageEdge,
+  Woofers,
+} from "./scene";
 import { BestScores, SongSelect } from "./song-select";
 import { useOffset } from "./use-offset";
 import { useRhythmRave } from "./use-rhythm-rave";
@@ -40,7 +47,7 @@ const REDUCED_MOTION_LIGHT = 0.5;
 
 // An almost white core with sharp coloured edges, fading at both ends.
 const LIGHT_MASK =
-  "linear-gradient(to bottom, transparent, #000 38%, #000 62%, transparent)";
+  "linear-gradient(to bottom, transparent, #000 30%, #000 70%, transparent)";
 const LIGHT_STYLE: React.CSSProperties = {
   backgroundImage:
     "linear-gradient(to right, currentColor, #fffbeb 7%, transparent 30%, transparent 70%, #fffbeb 93%, currentColor), radial-gradient(ellipse 75% 34% at center, #fffdf5 45%, transparent)",
@@ -79,7 +86,9 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   const { locale } = useIntl();
   const exit_url = locale === "en" ? "/" : `/${locale}/`;
   const lights_ref = useRef<Array<HTMLDivElement | null>>([]);
+  const glows_ref = useRef<Array<HTMLDivElement | null>>([]);
   const fans_ref = useRef<Array<SVGGElement | null>>([]);
+  const woofers_ref = useRef<Array<SVGGElement | null>>([]);
   const is_motion_reduced_ref = useRef(false);
   const [is_pressed, setIsPressed] = useState(false);
   const { offset_ms, setOffset } = useOffset();
@@ -96,7 +105,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     (game: Game, time_s: number) => {
       discs.forEach((disc, i) => {
         const element = lights_ref.current[i];
-        if (!element) return;
+        const glow = glows_ref.current[i];
+        if (!element || !glow) return;
 
         const light = getLight(game, disc, time_s);
         const max_opacity = is_motion_reduced_ref.current
@@ -105,6 +115,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         // Stays at full brightness for a moment before fading out.
         const brightness = Math.min(1, (light?.intensity ?? 0) * 1.6);
         element.style.opacity = String(brightness * max_opacity);
+        glow.style.opacity = element.style.opacity;
         if (light) {
           // The colour only tells two sequences in a row apart.
           element.style.color =
@@ -114,15 +125,10 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
       if (is_motion_reduced_ref.current) return;
 
-      // Up on the beat, one fan out of two on each side of the beat.
-      const beat = (time_s - chart.first_beat_s) / (60 / chart.bpm);
-      for (let i = 0; i < FANS_COUNT; i += 1) {
-        const jump = Math.abs(Math.cos(Math.PI * (beat + (i % 2) / 2)));
-        fans_ref.current[i]?.setAttribute(
-          "transform",
-          `translate(0 ${(-22 * jump).toFixed(1)})`,
-        );
-      }
+      moveScene(
+        { fans: fans_ref.current, woofers: woofers_ref.current },
+        (time_s - chart.first_beat_s) / (60 / chart.bpm),
+      );
     },
     [chart, discs],
   );
@@ -251,16 +257,17 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       )}
     >
       <Backdrop />
+      <Woofers ref={woofers_ref} />
       <Crowd ref={fans_ref} />
       <StageEdge />
 
       {result.perfect >= result.total / 2 && (
-        <div className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_60px_10px_#a855f7]" />
+        <div className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_32px_6px_#a855f7] md:shadow-[inset_0_0_60px_10px_#a855f7]" />
       )}
 
       {/* Above the overlays, so that the exit is always reachable. */}
       <div className="relative z-30 flex items-center justify-between gap-3 p-3 md:p-4">
-        <div className="w-20 shrink-0 md:w-28">
+        <div className="w-10 shrink-0 md:w-36">
           {is_playing && (
             <button
               type="button"
@@ -278,9 +285,9 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
         {is_playing && <Gauge result={result} />}
 
-        <div className="flex w-20 shrink-0 items-center justify-end gap-2 md:w-28">
+        <div className="flex shrink-0 items-center justify-end gap-2 md:w-36">
           {is_playing && (
-            <div className="flex items-center gap-1 text-xs font-semibold tabular-nums md:text-sm">
+            <div className="flex h-7 items-center gap-1 rounded-full border-2 border-zinc-700 bg-zinc-950 px-2 text-xs font-semibold tabular-nums md:px-3 md:text-sm">
               <HourglassIcon className="hidden h-4 w-4 text-amber-400 md:block" />
               <span className="sr-only">
                 <FormattedMessage id="rhythm-rave/time-left" />
@@ -306,20 +313,20 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
       <div className="relative flex h-8 shrink-0 justify-center">
         {is_playing && isAccelerationNext(game, board_index) && (
-          <div className="self-start rounded-full bg-black px-4 py-1 text-sm font-extrabold italic">
+          <div className="self-start rounded-full border-2 border-amber-300 bg-black px-4 py-1 text-sm font-extrabold italic text-amber-200">
             <FormattedMessage id="rhythm-rave/acceleration" />
           </div>
         )}
       </div>
 
       <div className="relative flex flex-1 items-center px-2 md:px-12">
-        <div className="absolute inset-x-6 h-4 border-y-2 border-black bg-zinc-800 md:inset-x-16 md:h-6" />
+        <div className="absolute inset-x-6 h-4 border-y-2 border-black bg-gradient-to-b from-zinc-500 via-zinc-800 to-zinc-950 shadow-[0_6px_14px_#000000b3] md:inset-x-16 md:h-7" />
 
         <div className="relative flex h-full w-full items-center justify-between">
           {discs.map((disc, i) => (
             <div
               key={disc}
-              className="relative flex h-full w-[12.5%] items-center justify-center"
+              className="relative flex h-full w-[12.6%] items-center justify-center"
             >
               <div
                 ref={(element) => {
@@ -332,10 +339,17 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 is_open={open_discs.includes(disc)}
                 color={DISC_COLORS[i % DISC_COLORS.length]}
               />
+              <div
+                ref={(element) => {
+                  glows_ref.current[i] = element;
+                }}
+                style={{ opacity: 0 }}
+                className="pointer-events-none absolute aspect-square w-[92%] max-w-[112px] rounded-full bg-[radial-gradient(circle,#fff7d680_25%,#fde68a26_50%,#fff7d6cc_70%)] shadow-[0_0_0_4px_#fff,0_0_22px_8px_#fff1b8] will-change-[opacity]"
+              />
             </div>
           ))}
 
-          <div className="relative flex h-full w-[14.5%] items-center justify-center">
+          <div className="relative flex h-full w-[16.5%] items-center md:w-[14.5%] justify-center">
             <HitDisc />
 
             {last_judgement && is_playing && (
@@ -343,10 +357,10 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 {last_judgement === "perfect" && <PerfectBurst />}
                 <div
                   className={clsx(
-                    "absolute bottom-[calc(50%+2.25rem)] text-sm font-extrabold italic duration-150 animate-in fade-in zoom-in-50 [text-shadow:0_0_4px_#000,0_2px_0_#000] motion-reduce:animate-none md:bottom-[calc(50%+4.25rem)] md:text-3xl",
+                    "absolute bottom-[calc(50%+2.25rem)] right-0 text-lg font-extrabold italic duration-150 animate-in fade-in zoom-in-50 [text-shadow:0_0_5px_#000,0_0_3px_#000,0_3px_0_#000] motion-reduce:animate-none md:bottom-[calc(50%+4.25rem)] md:right-auto md:text-4xl",
                     last_judgement === "perfect"
                       ? "text-amber-300"
-                      : "text-zinc-300",
+                      : "text-white",
                   )}
                 >
                   <FormattedMessage id={`rhythm-rave/${last_judgement}`} />
@@ -375,13 +389,14 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           aria-hidden
           className="absolute bottom-4 right-4 h-16 w-20 md:bottom-6 md:right-10 md:h-24 md:w-32"
         >
-          <div className="absolute bottom-0 h-3/5 w-full rounded-[50%] border-2 border-black bg-zinc-800" />
+          <div className="absolute bottom-0 h-3/5 w-full rounded-[50%] border-2 border-black bg-gradient-to-b from-zinc-500 to-zinc-900 shadow-[0_6px_16px_4px_#000000b3]" />
+          <div className="absolute bottom-[10%] left-[7%] h-1/2 w-[86%] rounded-[50%] bg-zinc-950" />
           <div
             className={clsx(
               "absolute left-[12%] h-3/5 w-[76%] rounded-[50%] border-b-8",
               is_pressed
-                ? "bottom-[22%] border-amber-600 bg-amber-300"
-                : "bottom-[34%] border-red-800 bg-red-500",
+                ? "bottom-[22%] border-amber-600 bg-gradient-to-b from-white to-amber-300 shadow-[0_0_24px_8px_#fbbf24]"
+                : "bottom-[34%] border-red-900 bg-gradient-to-b from-orange-400 to-red-600",
             )}
           />
         </div>
