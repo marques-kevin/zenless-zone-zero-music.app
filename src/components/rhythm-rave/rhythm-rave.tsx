@@ -260,6 +260,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       <Woofers ref={woofers_ref} />
       <Crowd ref={fans_ref} />
       <StageEdge />
+      {/* Dims all the scenery, so that the discs and the lights lead. */}
+      <div className="pointer-events-none absolute inset-0 bg-[#0b0214]/45" />
 
       {result.perfect >= result.total / 2 && (
         <div className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_32px_6px_#a855f7] md:shadow-[inset_0_0_60px_10px_#a855f7]" />
