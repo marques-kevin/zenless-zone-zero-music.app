@@ -308,6 +308,15 @@ describe.each(CHARTS)("$easy.title_id levels", ({ easy, hard }) => {
     });
   });
 
+  it("never repeat a sequence more than four times in a row on easy", () => {
+    const shapes = easy.sequences.map(
+      ({ step_beats, open_discs }) => `${step_beats}:${open_discs.join()}`,
+    );
+    shapes.slice(4).forEach((_, index) => {
+      expect(new Set(shapes.slice(index, index + 5)).size).toBeGreaterThan(1);
+    });
+  });
+
   it("never have a light before the last hit on hard", () => {
     // The transcribed one does, in one place.
     if (hard === pinking_hard_chart) return;
