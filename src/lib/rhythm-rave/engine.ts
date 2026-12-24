@@ -9,6 +9,9 @@ import {
 
 export const PERFECT_WINDOW_S = 0.15;
 
+/** Around a judged hit, further presses are late or second tries: ignored. */
+export const RETRY_WINDOW_S = 0.3;
+
 /** Share of perfect hits needed for each rank, best rank first. */
 export const RANK_THRESHOLDS: Array<{ rank: Rank; ratio: number }> = [
   { rank: "S", ratio: 0.75 },
@@ -46,9 +49,6 @@ const judge = (game: Game, index: number, judgement: Judgement): Game => ({
   ),
 });
 
-const isInWindow = (sequence: Sequence, time_s: number) =>
-  Math.abs(time_s - sequence.hit_s) <= PERFECT_WINDOW_S;
-
 /** Fails every sequence whose window closed without a press. */
 export const advance = (game: Game, time_s: number): Game => {
   const is_missed = (index: number) =>
@@ -65,33 +65,42 @@ export const advance = (game: Game, time_s: number): Game => {
   };
 };
 
-const findNearest = (game: Game, time_s: number) => {
-  const distance = (index: number) =>
-    Math.abs(time_s - game.sequences[index].hit_s);
+/** Index of the hit closest in time, -1 without sequences. */
+const findNearest = (game: Game, time_s: number) =>
+  game.sequences.reduce((nearest, sequence, index) => {
+    if (nearest === -1) return index;
 
-  return game.sequences.reduce(
-    (nearest, _, index) =>
-      distance(index) < distance(nearest) ? index : nearest,
-    0
-  );
-};
+    const nearest_hit_s = game.sequences[nearest].hit_s;
+    return Math.abs(time_s - sequence.hit_s) < Math.abs(time_s - nearest_hit_s)
+      ? index
+      : nearest;
+  }, -1);
 
 /**
- * Judges a press against the nearest hit, so that it never costs more than one
- * sequence. In the window it is a perfect. Outside, it fails the sequence if it
- * has started, so that mashing does not pay. A hit already judged is not
- * judged again.
+ * Judges a press against the nearest hit. In the window it is a perfect. Close
+ * to a hit already judged, it is ignored, so that one miss does not cost two
+ * sequences that touch. Anywhere else it fails the sequence in progress, so
+ * that regular presses do not pay.
  */
 export const press = (current_game: Game, time_s: number): Game => {
   const game = advance(current_game, time_s);
-  const index = findNearest(game, time_s);
-  const sequence = game.sequences[index];
+  const nearest = findNearest(game, time_s);
+  if (nearest === -1) return game;
 
-  if (!sequence || game.judgements[index] !== null) return game;
-  if (isInWindow(sequence, time_s)) return judge(game, index, "perfect");
-  if (time_s >= sequence.start_s) return judge(game, index, "fail");
+  const distance_s = Math.abs(time_s - game.sequences[nearest].hit_s);
 
-  return game;
+  if (game.judgements[nearest] !== null) {
+    if (distance_s <= RETRY_WINDOW_S) return game;
+  } else if (distance_s <= PERFECT_WINDOW_S) {
+    return judge(game, nearest, "perfect");
+  }
+
+  const in_progress = game.sequences.findIndex(
+    (sequence, index) =>
+      game.judgements[index] === null && time_s >= sequence.start_s
+  );
+
+  return in_progress === -1 ? game : judge(game, in_progress, "fail");
 };
 
 export const getResult = (game: Game): GameResult => {

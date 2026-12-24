@@ -80,6 +80,12 @@ describe("press", () => {
     expect(game.judgements).toEqual(["fail", "fail", null]);
   });
 
+  it("fails the next sequence on a press far from the judged hit", () => {
+    const game = press(createGame(chart), 4);
+    // Closer to the first hit (4 s) than to the second one (6 s).
+    expect(press(game, 4.6).judgements).toEqual(["perfect", "fail", null]);
+  });
+
   it("does not reward mashing", () => {
     let game = createGame(chart);
     for (let time_s = 0; time_s < 7; time_s += 0.05) game = press(game, time_s);
@@ -203,6 +209,18 @@ describe("pinking chart", () => {
       expect(sequence.hit_s - sequences[index].hit_s).toBeGreaterThan(
         2 * PERFECT_WINDOW_S
       );
+    });
+  });
+
+  it.each([1, 2])("never gives an S for %i presses per second", (rate) => {
+    const phases = Array.from({ length: 50 }, (_, i) => i / 50 / rate);
+
+    phases.forEach((phase_s) => {
+      let game = createGame(pinking_chart);
+      for (let time_s = phase_s; time_s < 21; time_s += 1 / rate) {
+        game = press(game, time_s);
+      }
+      expect(getResult(advance(game, 21)).rank).not.toBe("S");
     });
   });
 });
