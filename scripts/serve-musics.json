@@ -1,0 +1,5 @@
+{
+  "rewrites": [{ "source": "/musics/:file", "destination": "/:file" }],
+  "directoryListing": false,
+  "cleanUrls": false
+}
