@@ -5,7 +5,7 @@ import { SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { RhythmRaveBestScore } from "@/interfaces/IRhythmRaveRepository";
 import { getScoreKey } from "@/lib/rhythm-rave/best-score";
-import { PlayableSong, SONGS } from "@/lib/rhythm-rave/songs";
+import { Song, SONGS } from "@/lib/rhythm-rave/songs";
 import { Level } from "@/lib/rhythm-rave/types";
 import { formatTime } from "@/lib/utils";
 import { OffsetSetting } from "./offset-setting";
@@ -30,10 +30,10 @@ const RankBadge: React.FC<{ score: RhythmRaveBestScore | undefined }> = ({
 );
 
 const SongList: React.FC<{
-  selected: PlayableSong;
+  selected: Song;
   best_scores: BestScores;
   is_loading: boolean;
-  onSelect: (song: PlayableSong) => void;
+  onSelect: (song: Song) => void;
 }> = (props) => (
   <div className="flex max-h-max min-h-[7.25rem] flex-1 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-zinc-400 to-zinc-600 landscape:max-h-none landscape:min-h-0">
     <div className="flex shrink-0 justify-between bg-zinc-900 px-5 py-2 text-sm font-bold text-zinc-400 md:py-3">
@@ -50,7 +50,7 @@ const SongList: React.FC<{
     </div>
     <ul className="min-h-0 space-y-2 overflow-y-auto p-3 md:space-y-3 md:p-4">
       {SONGS.map((song) => {
-        const { charts, track, title } = song;
+        const { track, title } = song;
         const is_selected = track.title_id === props.selected.track.title_id;
 
         return (
@@ -58,33 +58,26 @@ const SongList: React.FC<{
             <button
               type="button"
               aria-pressed={is_selected}
-              disabled={!charts || props.is_loading}
-              onClick={() => charts && props.onSelect({ ...song, charts })}
+              disabled={props.is_loading}
+              onClick={() => props.onSelect(song)}
               className={clsx(
                 "flex min-h-[3rem] w-full items-center justify-between gap-3 rounded-sm bg-zinc-900 px-4 py-1.5 text-left font-extrabold outline-none ring-lime-400 focus-visible:ring-4 md:min-h-[3.75rem] md:text-lg",
-                is_selected && "ring-2",
-                charts ? "text-white" : "bg-zinc-900/85 text-zinc-400"
+                is_selected ? "ring-2" : "hover:bg-zinc-800"
               )}
             >
               <span>{title}</span>
-              {charts ? (
-                <span className="flex gap-3">
-                  {LEVELS.map((level) => (
-                    <RankBadge
-                      key={level}
-                      score={
-                        props.best_scores[
-                          getScoreKey({ title_id: track.title_id, level })
-                        ]
-                      }
-                    />
-                  ))}
-                </span>
-              ) : (
-                <span className="shrink-0 text-xs font-semibold">
-                  <FormattedMessage id="rhythm-rave/not-playable" />
-                </span>
-              )}
+              <span className="flex gap-3">
+                {LEVELS.map((level) => (
+                  <RankBadge
+                    key={level}
+                    score={
+                      props.best_scores[
+                        getScoreKey({ title_id: track.title_id, level })
+                      ]
+                    }
+                  />
+                ))}
+              </span>
             </button>
           </li>
         );
@@ -94,7 +87,7 @@ const SongList: React.FC<{
 );
 
 const RecordCard: React.FC<{
-  song: PlayableSong;
+  song: Song;
   level: Level;
   best_score: RhythmRaveBestScore | undefined;
   is_loading: boolean;
@@ -160,7 +153,7 @@ const pill_class =
 
 /** First screen of the game, where the player picks a song. */
 export const SongSelect: React.FC<{
-  selected: PlayableSong;
+  selected: Song;
   level: Level;
   best_scores: BestScores;
   exit_url: string;
@@ -168,7 +161,7 @@ export const SongSelect: React.FC<{
   has_error: boolean;
   offset_ms: number;
   onOffsetChange: (value: number) => void;
-  onSelect: (song: PlayableSong) => void;
+  onSelect: (song: Song) => void;
   onLevelChange: (level: Level) => void;
   onStart: () => void;
 }> = (props) => {

@@ -16,7 +16,7 @@ import {
   isAccelerationNext,
 } from "@/lib/rhythm-rave/engine";
 import { getScoreKey } from "@/lib/rhythm-rave/best-score";
-import { PLAYABLE_SONGS, PlayableSong } from "@/lib/rhythm-rave/songs";
+import { Song, SONGS } from "@/lib/rhythm-rave/songs";
 import { Game, GameResult, Level } from "@/lib/rhythm-rave/types";
 import { connector, ContainerProps } from "./container/rhythm-rave.container";
 import { Disc, HitDisc } from "./disc";
@@ -92,7 +92,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   const is_motion_reduced_ref = useRef(false);
   const [is_pressed, setIsPressed] = useState(false);
   const { offset_ms, setOffset } = useOffset();
-  const [song, setSong] = useState<PlayableSong>(PLAYABLE_SONGS[0]);
+  const [song, setSong] = useState<Song>(SONGS[0]);
   const [best_scores, setBestScores] = useState<BestScores>({});
   const [level, setLevel] = useState<Level>("easy");
   const chart = song.charts[level];
