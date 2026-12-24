@@ -5,6 +5,7 @@ import {
   createGame,
   getBoardIndex,
   getLastHit,
+  getLightTimes,
   press,
 } from "@/lib/rhythm-rave/engine";
 import { Chart, Game } from "@/lib/rhythm-rave/types";
@@ -24,22 +25,32 @@ const END_DELAY_S = 1;
 
 /**
  * Runs a game: sound, clock, presses and phases. `onFrame` is called on each
- * animation frame, outside React, to draw the lights.
+ * animation frame, outside React, to draw what moves. `offset_ms` is how late
+ * the sound reaches the player, beyond what the browser reports.
  */
 export const useRhythmRave = (
   chart: Chart,
+  offset_ms: number,
   onFrame: (game: Game, time_s: number) => void
 ) => {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [game, setGameState] = useState(() => createGame(chart));
   const [board_index, setBoardIndex] = useState(0);
   const [countdown, setCountdown] = useState(0);
+  const [remaining_s, setRemaining] = useState(0);
 
   const phase_ref = useRef<Phase>("idle");
   const game_ref = useRef(game);
   const player_ref = useRef<SongPlayer | null>(null);
   const on_frame_ref = useRef(onFrame);
   on_frame_ref.current = onFrame;
+  const offset_ref = useRef(offset_ms);
+  offset_ref.current = offset_ms;
+
+  const getTime = useCallback(
+    (player: SongPlayer) => player.getTime() - offset_ref.current / 1000,
+    []
+  );
 
   const setPhase = useCallback((next: Phase) => {
     phase_ref.current = next;
@@ -57,7 +68,10 @@ export const useRhythmRave = (
     const new_game = createGame(chart);
     setGame(new_game);
     setBoardIndex(0);
-    player_ref.current?.start(COUNT_IN_BEATS * beat_s - chart.first_beat_s);
+    player_ref.current?.start(
+      COUNT_IN_BEATS * beat_s - chart.first_beat_s,
+      getLightTimes(new_game)
+    );
 
     // The tab may have been hidden while the track was loading.
     if (document.hidden) {
@@ -120,10 +134,10 @@ export const useRhythmRave = (
 
       // The event can be handled a few milliseconds after the actual press.
       const age_s = Math.max(0, performance.now() - event_timestamp_ms) / 1000;
-      const next = press(game_ref.current, player.getTime() - age_s);
+      const next = press(game_ref.current, getTime(player) - age_s);
       if (next !== game_ref.current) setGame(next);
     },
-    [setGame]
+    [getTime, setGame]
   );
 
   useEffect(() => {
@@ -136,12 +150,13 @@ export const useRhythmRave = (
       const player = player_ref.current;
       if (!player) return;
 
-      const time_s = player.getTime();
+      const time_s = getTime(player);
       const next = advance(game_ref.current, time_s);
       if (next !== game_ref.current) setGame(next);
 
       setBoardIndex(getBoardIndex(next, time_s));
       setCountdown(Math.ceil((chart.first_beat_s - time_s) / beat_s));
+      setRemaining(Math.ceil(Math.min(end_s, end_s - time_s)));
       on_frame_ref.current(next, time_s);
 
       if (time_s >= end_s) {
@@ -155,7 +170,7 @@ export const useRhythmRave = (
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, chart, beat_s, setGame, setPhase]);
+  }, [phase, chart, beat_s, getTime, setGame, setPhase]);
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -181,6 +196,7 @@ export const useRhythmRave = (
     board_index,
     // 3, 2, 1, then nothing.
     countdown: countdown >= 1 && countdown < COUNT_IN_BEATS ? countdown : null,
+    remaining_s,
     start,
     pause,
     resume,

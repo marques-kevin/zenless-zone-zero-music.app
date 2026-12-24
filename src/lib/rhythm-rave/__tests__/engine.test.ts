@@ -5,6 +5,7 @@ import {
   createGame,
   getBoardIndex,
   getLight,
+  getLightTimes,
   getResult,
   isAccelerationNext,
   press,
@@ -173,6 +174,12 @@ describe("board", () => {
       true,
       true,
       false,
+    ]);
+  });
+
+  it("lists the time of every light, closed discs excluded", () => {
+    expect(getLightTimes(createGame(chart)).slice(4, 9)).toEqual([
+      3, 3.5, 4.5, 5, 5.5,
     ]);
   });
 

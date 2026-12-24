@@ -121,6 +121,12 @@ export const getResult = (game: Game): GameResult => {
 export const getLastHit = (game: Game) =>
   Math.max(0, ...game.sequences.map((sequence) => sequence.hit_s));
 
+/** Time of every light of the game. */
+export const getLightTimes = (game: Game) =>
+  game.sequences.flatMap(({ start_s, step_s, open_discs }) =>
+    open_discs.map((disc) => start_s + (disc - 1) * step_s)
+  );
+
 /** Sequence shown on the board: the first one whose hit is still to come. */
 export const getBoardIndex = (game: Game, time_s: number) => {
   const index = game.sequences.findIndex((s) => s.hit_s > time_s);

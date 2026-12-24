@@ -14,14 +14,10 @@ export default function RhythmRaveTemplate() {
 }
 
 export const Head: HeadFC<null, PageContext> = ({ pageContext }) => (
-  <>
-    <Seo
-      title={pageContext.messages["rhythm-rave/seo/title"]}
-      description={pageContext.messages["rhythm-rave/seo/description"]}
-      lang={pageContext.lang}
-      langUrls={pageContext.otherLangs}
-    />
-    {/* Hidden until the game is complete: no link, no index, no sitemap. */}
-    <meta name="robots" content="noindex" />
-  </>
+  <Seo
+    title={pageContext.messages["rhythm-rave/seo/title"]}
+    description={pageContext.messages["rhythm-rave/seo/description"]}
+    lang={pageContext.lang}
+    langUrls={pageContext.otherLangs}
+  />
 );

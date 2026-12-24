@@ -46,9 +46,6 @@ const config: GatsbyConfig = {
     },
     {
       resolve: "gatsby-plugin-sitemap",
-      options: {
-        excludes: ["/games/rhythm-rave/", "/*/games/rhythm-rave/"],
-      },
     },
     {
       resolve: "gatsby-source-filesystem",

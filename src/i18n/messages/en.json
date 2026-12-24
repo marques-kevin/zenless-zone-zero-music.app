@@ -123,7 +123,7 @@
   "rhythm-rave/seo/title": "Rhythm Rave, Zenless Zone Zero rhythm game",
   "rhythm-rave/seo/description": "Play Rhythm Rave, the rhythm game of Zenless Zone Zero, in your browser.",
   "rhythm-rave/rules": "Watch the light move from disc to disc, and hit when it reaches the last one. A crossed-out disc stays dark but keeps the beat.",
-  "rhythm-rave/controls": "Press Space, or tap anywhere on the screen",
+  "rhythm-rave/controls": "Press Space, or tap anywhere on the screen.",
   "rhythm-rave/start": "Start",
   "rhythm-rave/loading": "Loading the music…",
   "rhythm-rave/error": "The music could not be loaded.",
@@ -132,8 +132,14 @@
   "rhythm-rave/resume": "Resume",
   "rhythm-rave/restart": "Restart",
   "rhythm-rave/exit": "Exit",
-  "rhythm-rave/score": "{perfect} / {total}",
   "rhythm-rave/acceleration": "Acceleration incoming",
   "rhythm-rave/perfect": "Perfect",
-  "rhythm-rave/fail": "Fail"
+  "rhythm-rave/fail": "Fail",
+  "rhythm-rave/success": "Success",
+  "rhythm-rave/no-rank": "Keep practicing",
+  "rhythm-rave/time-left": "Time left",
+  "rhythm-rave/offset": "Sound delay",
+  "rhythm-rave/offset-value": "{offset} ms",
+  "rhythm-rave/offset-help": "If the lights come before the music, for example with wireless headphones, move it to the right.",
+  "navbar/rhythm-rave": "Rhythm Rave"
 }
