@@ -1,0 +1,168 @@
+import { describe, expect, it } from "vitest";
+import {
+  advance,
+  createGame,
+  getBoardIndex,
+  getLight,
+  getResult,
+  isAccelerationNext,
+  press,
+} from "../engine";
+import { Chart, Game } from "../types";
+import { pinking_chart } from "../charts/pinking";
+
+// 120 BPM, first beat at 1 s. Hits at 4 s, 6 s and 6.75 s: the third sequence
+// starts on the hit of the second one.
+const chart: Chart = {
+  title_id: "test",
+  bpm: 120,
+  first_beat_s: 1,
+  discs_count: 6,
+  sequences: [
+    { start_beat: 0, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
+    { start_beat: 7, step_beats: 0.5, open_discs: [1, 3, 5] },
+    { start_beat: 10, step_beats: 0.25, open_discs: [1, 3, 5] },
+  ],
+};
+
+const withPerfects = (perfect: number, total: number): Game => ({
+  ...createGame(chart),
+  judgements: Array.from({ length: total }, (_, i) =>
+    i < perfect ? "perfect" : "fail"
+  ),
+});
+
+describe("createGame", () => {
+  it("places the hit one step after the last disc, closed or not", () => {
+    expect(createGame(chart).sequences.map((s) => s.hit_s)).toEqual([
+      4, 6, 6.75,
+    ]);
+  });
+});
+
+describe("press", () => {
+  it("is perfect up to 150 ms early or late", () => {
+    const game = createGame(chart);
+    expect(press(game, 3.86).judgements[0]).toBe("perfect");
+    expect(press(game, 4).judgements[0]).toBe("perfect");
+    expect(press(game, 4.14).judgements[0]).toBe("perfect");
+  });
+
+  it("fails the sequence in progress when it is too early", () => {
+    const game = press(createGame(chart), 3.8);
+    expect(game.judgements).toEqual(["fail", null, null]);
+    // The sequence is lost, even with a good press afterwards.
+    expect(press(game, 4).judgements).toEqual(["fail", null, null]);
+  });
+
+  it("does nothing before the first sequence or between two sequences", () => {
+    const game = createGame(chart);
+    expect(press(game, 0.5)).toBe(game);
+    const after_first = press(game, 4);
+    expect(press(after_first, 4.3)).toBe(after_first);
+  });
+
+  it("ignores a double press, even when the next sequence has started", () => {
+    const game = press(press(createGame(chart), 4), 6);
+    expect(press(game, 6.1)).toBe(game);
+  });
+
+  it("does not reward mashing", () => {
+    let game = createGame(chart);
+    for (let time_s = 0; time_s < 7; time_s += 0.05) game = press(game, time_s);
+    expect(getResult(game).perfect).toBe(0);
+  });
+});
+
+describe("advance", () => {
+  it("fails a sequence once its window is closed", () => {
+    const game = createGame(chart);
+    expect(advance(game, 4.14)).toBe(game);
+    expect(advance(game, 4.16).judgements).toEqual(["fail", null, null]);
+  });
+
+  it("keeps a perfect", () => {
+    const game = press(createGame(chart), 4);
+    expect(advance(game, 10).judgements).toEqual(["perfect", "fail", "fail"]);
+  });
+});
+
+describe("getResult", () => {
+  it("gives a result that can be saved as is", () => {
+    const game = advance(press(createGame(chart), 4), 10);
+    expect(getResult(game)).toEqual({
+      title_id: "test",
+      perfect: 1,
+      fail: 2,
+      total: 3,
+      rank: "A",
+    });
+  });
+
+  it("ranks on the share of perfect hits", () => {
+    const rank = (perfect: number) => getResult(withPerfects(perfect, 60)).rank;
+    expect([5, 6, 11, 12, 44, 45, 60].map(rank)).toEqual([
+      null,
+      "B",
+      "B",
+      "A",
+      "A",
+      "S",
+      "S",
+    ]);
+  });
+});
+
+describe("board", () => {
+  it("shows a sequence until its hit", () => {
+    const game = createGame(chart);
+    expect([0, 3.99, 4, 6, 99].map((t) => getBoardIndex(game, t))).toEqual([
+      0, 0, 1, 2, 2,
+    ]);
+  });
+
+  it("announces an acceleration during the sequence before it", () => {
+    const game = createGame(chart);
+    expect([0, 1, 2].map((i) => isAccelerationNext(game, i))).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  it("lights an open disc on its step and never a closed one", () => {
+    const game = createGame(chart);
+    expect(getLight(game, 2, 1.49)).toBeNull();
+    expect(getLight(game, 2, 1.5)).toEqual({ sequence_index: 0, intensity: 1 });
+    expect(getLight(game, 2, 2.2)).toBeNull();
+    expect(getLight(game, 2, 4.75)).toBeNull();
+    expect(getLight(game, 3, 5)?.sequence_index).toBe(1);
+  });
+});
+
+describe("pinking chart", () => {
+  const { sequences } = createGame(pinking_chart);
+
+  it("covers the first 20 seconds of the track", () => {
+    expect(sequences).toHaveLength(13);
+    expect(sequences[0].hit_s).toBeCloseTo(1.695);
+    expect(sequences[sequences.length - 1].hit_s).toBeCloseTo(19.695);
+  });
+
+  it("only uses known discs, in order", () => {
+    sequences.forEach(({ open_discs }) => {
+      expect(open_discs.length).toBeGreaterThan(0);
+      expect(open_discs).toEqual(
+        [1, 2, 3, 4, 5, 6].filter((disc) => open_discs.includes(disc))
+      );
+    });
+  });
+
+  it("starts a sequence only once the previous one is over", () => {
+    sequences.slice(1).forEach((sequence, index) => {
+      expect(sequence.start_s).toBeGreaterThanOrEqual(
+        sequences[index].hit_s - 1e-9
+      );
+    });
+  });
+});

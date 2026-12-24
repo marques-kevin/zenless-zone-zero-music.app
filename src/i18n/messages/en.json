@@ -119,5 +119,21 @@
   "modals/ask-music/result/submitted": "{count, plural, one {# request submitted} other {# requests submitted}}",
   "modals/ask-music/result/already-requested": "{count, plural, one {# link was already in your requests} other {# links were already in your requests}}",
   "modals/ask-music/result/invalid": "{count, plural, one {# invalid link ignored} other {# invalid links ignored}}",
-  "modals/ask-music/result/no-valid-links": "No valid YouTube links were found."
+  "modals/ask-music/result/no-valid-links": "No valid YouTube links were found.",
+  "rhythm-rave/seo/title": "Rhythm Rave, Zenless Zone Zero rhythm game",
+  "rhythm-rave/seo/description": "Play Rhythm Rave, the rhythm game of Zenless Zone Zero, in your browser.",
+  "rhythm-rave/rules": "Watch the light move from disc to disc, and hit when it reaches the last one. A crossed-out disc stays dark but keeps the beat.",
+  "rhythm-rave/controls": "Press Space, or tap anywhere on the screen",
+  "rhythm-rave/start": "Start",
+  "rhythm-rave/loading": "Loading the music…",
+  "rhythm-rave/error": "The music could not be loaded.",
+  "rhythm-rave/retry": "Try again",
+  "rhythm-rave/pause": "Pause",
+  "rhythm-rave/resume": "Resume",
+  "rhythm-rave/restart": "Restart",
+  "rhythm-rave/exit": "Exit",
+  "rhythm-rave/score": "{perfect} / {total}",
+  "rhythm-rave/acceleration": "Acceleration incoming",
+  "rhythm-rave/perfect": "Perfect",
+  "rhythm-rave/fail": "Fail"
 }

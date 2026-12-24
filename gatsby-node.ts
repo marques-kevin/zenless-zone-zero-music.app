@@ -11,6 +11,8 @@ const CharactersLadderTemplate = path.resolve(
   `src/templates/ladders/characters.tsx`
 );
 
+const RhythmRaveTemplate = path.resolve(`src/templates/games/rhythm-rave.tsx`);
+
 const getMessages = (lang: string) => {
   const filePath = path.join(__dirname, `src/i18n/messages/${lang}.json`);
   const messages = JSON.parse(fs.readFileSync(filePath, "utf8"));
@@ -95,6 +97,27 @@ export const createPages: GatsbyNode["createPages"] = async ({
           characters: characters,
         },
         ...common_context,
+      },
+    });
+
+    createPage({
+      path:
+        lang.id === "en"
+          ? "/games/rhythm-rave/"
+          : `/${lang.id}/games/rhythm-rave/`,
+      component: RhythmRaveTemplate,
+      context: {
+        ...common_context,
+        // English fills in until `yarn i18n` has translated the new keys.
+        messages: { ...getMessages("en"), ...common_context.messages },
+        otherLangs: languagesAvailable.map((lang) => ({
+          lang: lang.id,
+          url:
+            lang.id === "en"
+              ? "/games/rhythm-rave/"
+              : `/${lang.id}/games/rhythm-rave/`,
+          isDefault: lang.id === "en",
+        })),
       },
     });
   });
