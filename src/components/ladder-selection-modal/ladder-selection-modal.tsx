@@ -60,12 +60,8 @@ const Wrapper: React.FC<ContainerProps> = (props) => {
           <FormattedMessage
             id="ladder/selection/description"
             values={{
-              first: <span className="font-semibold text-zinc-100">first</span>,
-              favorite: (
-                <span className="font-semibold text-zinc-100">#1 favorite</span>
-              ),
-              unselect: (
-                <span className="font-semibold text-zinc-100">unselect</span>
+              b: (chunks: React.ReactNode) => (
+                <span className="font-semibold text-zinc-100">{chunks}</span>
               ),
             }}
           />

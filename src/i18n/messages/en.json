@@ -100,7 +100,7 @@
   "ladder/characters/stats/position-top4": "Top 4",
   "ladder/characters/stats/position-top5": "Top 5",
   "ladder/selection/title": "Pick your top 5 agents",
-  "ladder/selection/description": "Select up to five characters. The {first} you select is your {favorite}, then #2, #3, #4 and #5. Clicking a selected agent will {unselect} it.",
+  "ladder/selection/description": "Select up to five characters. The <b>first</b> you select is your <b>#1 favorite</b>, then #2, #3, #4 and #5. Clicking a selected agent will <b>unselect</b> it.",
   "ladder/selection/save": "Save",
   "ladder/characters/seo-title": "Top 5 Characters – Zenless Zone Zero",
   "ladder/characters/seo-description": "See the global ranking of your favorite Zenless Zone Zero characters. This page currently uses fake data while we build the voting system.",
