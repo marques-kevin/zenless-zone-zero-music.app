@@ -42,13 +42,16 @@ describe.each(languagesAvailable.filter(({ id }) => id !== "en"))(
           throw error;
         },
       });
-      Object.keys(en)
-        .filter((id) => en[id].includes("{count,"))
-        .forEach((id) => {
-          [1, 2, 3, 5, 11, 21, 100].forEach((count) => {
-            expect(intl.formatMessage({ id }, { count })).not.toMatch(/[#{}]/);
-          });
+      Object.keys(messages).forEach((id) => {
+        const names = getArguments(messages[id]);
+        const values = Object.fromEntries(names.map((name) => [name, "value"]));
+        const b = (chunks: string[]) => chunks.join("");
+
+        [1, 2, 3, 5, 11, 21, 100].forEach((count) => {
+          const text = intl.formatMessage({ id }, { ...values, b, count });
+          expect([id, text]).toEqual([id, expect.not.stringMatching(/[{}<>]/)]);
         });
+      });
     });
   },
 );
