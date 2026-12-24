@@ -9,10 +9,10 @@ export const OffsetSetting: React.FC<{
   <label className="flex w-full max-w-sm flex-col gap-2 text-sm">
     <span className="flex justify-between font-semibold">
       <FormattedMessage id="rhythm-rave/offset" />
-      <span className="tabular-nums">
+      <span dir="auto" className="tabular-nums">
         <FormattedMessage
           id="rhythm-rave/offset-value"
-          values={{ offset: props.offset_ms }}
+          values={{ offset: <bdi key="offset">{props.offset_ms}</bdi> }}
         />
       </span>
     </span>

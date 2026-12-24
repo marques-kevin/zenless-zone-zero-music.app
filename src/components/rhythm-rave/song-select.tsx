@@ -219,7 +219,15 @@ export const SongSelect: React.FC<{
           </div>
         )}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <div className="min-w-[14rem] flex-1 text-xs text-zinc-400 md:text-sm">
+          <div
+            className={clsx(
+              "min-w-[14rem] flex-1 text-xs text-zinc-400 md:text-sm",
+              // Leaves the room to the calibration on a small phone.
+              is_calibrating &&
+                !props.has_error &&
+                "hidden landscape:block md:block"
+            )}
+          >
             {props.has_error ? (
               <p dir="auto" role="alert" className="font-semibold text-red-400">
                 <FormattedMessage id="rhythm-rave/error" />
