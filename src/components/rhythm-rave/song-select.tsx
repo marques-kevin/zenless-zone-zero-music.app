@@ -35,7 +35,7 @@ const SongList: React.FC<{
   is_loading: boolean;
   onSelect: (song: PlayableSong) => void;
 }> = (props) => (
-  <div className="flex min-h-0 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-zinc-400 to-zinc-600 landscape:flex-1">
+  <div className="flex max-h-max min-h-[7.25rem] flex-1 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-zinc-400 to-zinc-600 landscape:max-h-none landscape:min-h-0">
     <div className="flex shrink-0 justify-between bg-zinc-900 px-5 py-2 text-sm font-bold text-zinc-400 md:py-3">
       <span>
         <FormattedMessage id="rhythm-rave/song-title" />
@@ -63,7 +63,7 @@ const SongList: React.FC<{
               className={clsx(
                 "flex min-h-[3rem] w-full items-center justify-between gap-3 rounded-sm bg-zinc-900 px-4 py-1.5 text-left font-extrabold outline-none ring-lime-400 focus-visible:ring-4 md:min-h-[3.75rem] md:text-lg",
                 is_selected && "ring-2",
-                charts ? "text-white" : "bg-zinc-900/60 text-zinc-400"
+                charts ? "text-white" : "bg-zinc-900/85 text-zinc-400"
               )}
             >
               <span>{title}</span>
@@ -100,9 +100,9 @@ const RecordCard: React.FC<{
   is_loading: boolean;
   onLevelChange: (level: Level) => void;
 }> = ({ song, level, best_score, is_loading, onLevelChange }) => (
-  <div className="flex shrink-0 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-red-500 to-red-700 shadow-2xl landscape:h-full landscape:w-[42%]">
+  <div className="flex min-h-[7rem] basis-64 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-red-500 to-red-700 shadow-2xl landscape:h-full landscape:w-[42%] landscape:shrink-0 landscape:basis-auto">
     <div className="relative flex min-h-0 flex-1 justify-center overflow-hidden p-3 md:p-5 [@media(max-height:500px)]:p-2">
-      <div className="relative aspect-square h-44 rounded-full border-4 border-zinc-950 shadow-xl landscape:h-full">
+      <div className="relative aspect-square h-full rounded-full border-4 border-zinc-950 shadow-xl">
         <img
           src={song.track.playlist_cover}
           alt=""
@@ -156,7 +156,7 @@ const RecordCard: React.FC<{
 );
 
 const pill_class =
-  "flex items-center gap-2 rounded-full border-2 px-6 py-2 font-extrabold italic outline-none focus-visible:ring-4 focus-visible:ring-white disabled:opacity-60 md:px-9 md:text-lg";
+  "flex items-center gap-2 rounded-full border-2 px-6 py-2 font-extrabold italic outline-none focus-visible:ring-4 focus-visible:ring-white aria-disabled:opacity-60 md:px-9 md:text-lg";
 
 /** First screen of the game, where the player picks a song. */
 export const SongSelect: React.FC<{
@@ -191,7 +191,7 @@ export const SongSelect: React.FC<{
         </h1>
       </div>
 
-      <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col-reverse justify-end gap-3 p-3 landscape:flex-row landscape:items-stretch landscape:justify-center md:p-8 [@media(max-height:500px)]:p-2 md:landscape:max-h-[620px] md:landscape:my-auto">
+      <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col-reverse justify-end gap-3 overflow-y-auto p-3 landscape:flex-row landscape:items-stretch landscape:justify-center md:p-8 [@media(max-height:500px)]:p-2 md:landscape:max-h-[620px] md:landscape:my-auto">
         <SongList
           selected={props.selected}
           best_scores={props.best_scores}
@@ -254,8 +254,15 @@ export const SongSelect: React.FC<{
             <button
               type="button"
               autoFocus
-              disabled={props.is_loading}
-              onClick={props.onStart}
+              // Not `disabled`, which would drop the focus while loading.
+              aria-disabled={props.is_loading}
+              onClick={() => !props.is_loading && props.onStart()}
+              onKeyDown={(event) => {
+                // Enter still held from the button that led here.
+                if (event.key === "Enter" && event.repeat) {
+                  event.preventDefault();
+                }
+              }}
               className={clsx(
                 pill_class,
                 "border-orange-300 bg-orange-500 text-zinc-950 hover:bg-orange-400"
