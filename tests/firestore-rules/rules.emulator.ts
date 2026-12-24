@@ -186,7 +186,21 @@ describe("playlists", () => {
     const ref = doc(alice.db, `users/alice/playlists/${playlist_id}`);
     await expectDenied(updateDoc(ref, { playlist_id: "other" }));
     await expectDenied(updateDoc(ref, { extra: 1 }));
-    await expectDenied(updateDoc(ref, { tracks: "all" }));
+  });
+
+  it("lets a player change an older playlist that misses fields", async () => {
+    const key = { user_id: "alice", playlist_id: "old" };
+    const path = "users/alice/playlists/old";
+    const { playlists } = alice;
+    for (const change of [
+      () => playlists.change_playlist_name({ ...key, playlist_name: "New" }),
+      () => playlists.change_playlist_picture({ ...key, character: "Jane" }),
+      () => playlists.add_track_on_playlist({ ...key, track }),
+      () => playlists.remove_track_from_playlist({ ...key, title_id: "x" }),
+    ]) {
+      await server.doc(path).set({ playlist_id: "old" });
+      expect((await change()).error).toBe(false);
+    }
   });
 });
 
@@ -237,6 +251,38 @@ describe("likes", () => {
     expect(await users()).toEqual([]);
     await alice.likes.store_user_liked_title(as_alice);
     expect(await users()).toEqual(["alice"]);
+  });
+
+  it("keeps both likes of two players at the same time", async () => {
+    for (let i = 0; i < 20; i += 1) {
+      const title_id = `song-${i}`;
+      // Half of the songs have no like yet, so both players create them.
+      if (i % 2) {
+        await server
+          .doc(`likes/${title_id}`)
+          .set({ id: title_id, users: ["x"] });
+      }
+      const responses = await Promise.all([
+        alice.likes.store_user_liked_title({ title_id, user_id: "alice" }),
+        bob.likes.store_user_liked_title({ title_id, user_id: "bob" }),
+      ]);
+      expect(responses.map(({ error }) => error)).toEqual([false, false]);
+      const users = (await stored(`likes/${title_id}`))?.users;
+      expect([...users].sort()).toEqual([
+        "alice",
+        "bob",
+        ...(i % 2 ? ["x"] : []),
+      ]);
+    }
+  });
+
+  it("accepts a repeated like or unlike, without any effect", async () => {
+    const params = { ...like, user_id: "alice" };
+    const { likes } = alice;
+    expect((await likes.delete_user_liked_title(params)).error).toBe(false);
+    expect((await likes.store_user_liked_title(params)).error).toBe(false);
+    expect((await likes.store_user_liked_title(params)).error).toBe(false);
+    expect(await stored("likes/pinking")).toMatchObject({ users: ["alice"] });
   });
 
   it("shows the counts to visitors", async () => {
@@ -305,6 +351,38 @@ describe("ask-musics", () => {
       status: "pending",
       users: ["alice", "bob"],
     });
+  });
+
+  it("keeps both players who request a song at the same time", async () => {
+    for (let i = 0; i < 6; i += 1) {
+      const song = `${url}${i}`;
+      const path = `ask-musics/${encode_url_as_firestore_doc_id(song)}`;
+      if (i % 2) {
+        const now = Timestamp.now().toDate();
+        await server.doc(path).set({
+          url: song,
+          users: ["x"],
+          status: "pending",
+          created_at: now,
+          updated_at: now,
+        });
+      }
+      const responses = await Promise.all(
+        [alice, bob].map((player, index) =>
+          player.ask_musics.submit_requests({
+            user_id: index ? "bob" : "alice",
+            urls: [song],
+          }),
+        ),
+      );
+      expect(responses.map(({ error }) => error)).toEqual([false, false]);
+      const users = (await stored(path))?.users;
+      expect([...users].sort()).toEqual([
+        "alice",
+        "bob",
+        ...(i % 2 ? ["x"] : []),
+      ]);
+    }
   });
 
   it("lists only the requests of the player", async () => {

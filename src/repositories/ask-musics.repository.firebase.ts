@@ -1,14 +1,14 @@
 import { FirebaseService } from "@/services/firebase.service";
 import { FirebaseUtils } from "@/utils/FirebaseUtils";
 import {
+  arrayUnion,
   getFirestore,
   collection,
   doc,
-  setDoc,
-  getDoc,
   getDocs,
   query,
   where,
+  runTransaction,
   Timestamp,
 } from "firebase/firestore";
 
@@ -54,16 +54,44 @@ export class AskMusicsRepositoryFirebase
     return collection(db, "ask-musics");
   }
 
-  private async get_one(params: { url: string }): Promise<AskMusicDoc | null> {
-    const ask_musics_ref = this.get_collection_ref();
-    const doc_ref = doc(ask_musics_ref, encode_url_as_firestore_doc_id(params.url));
-    const snapshot = await getDoc(doc_ref);
+  /**
+   * Creates the request, or joins it if another player already made it. The
+   * transaction covers two players who submit the same song at the same time.
+   */
+  private async submit_request(params: {
+    user_id: string;
+    url: string;
+  }): Promise<"submitted" | "already_requested"> {
+    const doc_ref = doc(
+      this.get_collection_ref(),
+      encode_url_as_firestore_doc_id(params.url)
+    );
 
-    if (!snapshot.exists()) {
-      return null;
-    }
+    return runTransaction(doc_ref.firestore, async (transaction) => {
+      const existing = await transaction.get(doc_ref);
+      const now = Timestamp.now();
 
-    return snapshot.data() as AskMusicDoc;
+      if (!existing.exists()) {
+        transaction.set(doc_ref, {
+          url: params.url,
+          users: [params.user_id],
+          status: "pending",
+          created_at: now,
+          updated_at: now,
+        });
+        return "submitted";
+      }
+
+      if ((existing.data() as AskMusicDoc).users.includes(params.user_id)) {
+        return "already_requested";
+      }
+
+      transaction.update(doc_ref, {
+        users: arrayUnion(params.user_id),
+        updated_at: now,
+      });
+      return "submitted";
+    });
   }
 
   async submit_requests(params: {
@@ -71,7 +99,6 @@ export class AskMusicsRepositoryFirebase
     urls: string[];
   }): Promise<IRepositoryResponse<SubmitAskMusicResult>> {
     try {
-      const ask_musics_ref = this.get_collection_ref();
       const submitted_urls: string[] = [];
       const already_requested_urls: string[] = [];
       const invalid_lines: string[] = [];
@@ -84,35 +111,14 @@ export class AskMusicsRepositoryFirebase
           continue;
         }
 
-        const doc_ref = doc(
-          ask_musics_ref,
-          encode_url_as_firestore_doc_id(normalized_url)
-        );
-        const existing = await this.get_one({ url: normalized_url });
-        const now = Timestamp.now();
+        const outcome = await this.submit_request({
+          user_id: params.user_id,
+          url: normalized_url,
+        });
 
-        if (existing) {
-          if (existing.users.includes(params.user_id)) {
-            already_requested_urls.push(normalized_url);
-            continue;
-          }
-
-          await setDoc(
-            doc_ref,
-            {
-              users: [...existing.users, params.user_id],
-              updated_at: now,
-            },
-            { merge: true }
-          );
-        } else {
-          await setDoc(doc_ref, {
-            url: normalized_url,
-            users: [params.user_id],
-            status: "pending",
-            created_at: now,
-            updated_at: now,
-          });
+        if (outcome === "already_requested") {
+          already_requested_urls.push(normalized_url);
+          continue;
         }
 
         submitted_urls.push(normalized_url);

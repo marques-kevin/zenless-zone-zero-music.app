@@ -33,21 +33,13 @@ service cloud.firestore {
         && hasValidFields();
 
       match /playlists/{playlistId} {
-        function hasValidPlaylist() {
-          return request.resource.data.playlist_name is string
-            && request.resource.data.playlist_cover is string
-            && request.resource.data.tracks is list;
-        }
-
         allow read, delete: if isOwner(userId);
         allow create: if isOwner(userId)
           && request.resource.data.keys().hasOnly(['playlist_id', 'playlist_name', 'playlist_cover', 'playlist_type', 'tracks'])
           && request.resource.data.playlist_id == playlistId
-          && request.resource.data.playlist_type == 'user'
-          && hasValidPlaylist();
+          && request.resource.data.playlist_type == 'user';
         allow update: if isOwner(userId)
-          && changedKeys().hasOnly(['playlist_name', 'playlist_cover', 'tracks'])
-          && hasValidPlaylist();
+          && changedKeys().hasOnly(['playlist_name', 'playlist_cover', 'tracks']);
       }
     }
 
@@ -73,15 +65,20 @@ service cloud.firestore {
         return request.resource.data.users == previousUsers().removeAll([request.auth.uid]);
       }
 
+      // A second like, or an unlike, that finds nothing to change.
+      function changesNobody() {
+        return request.resource.data.users == previousUsers();
+      }
+
       allow read: if true;
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['id', 'users'])
         && request.resource.data.id == titleId
-        && request.resource.data.users == [request.auth.uid];
+        && request.resource.data.users in [[request.auth.uid], []];
       allow update: if isSignedIn()
         && changedKeys().hasOnly(['id', 'users'])
         && request.resource.data.id == titleId
-        && (addsOnlySelf() || removesOnlySelf());
+        && (addsOnlySelf() || removesOnlySelf() || changesNobody());
     }
 
     match /ask-musics/{requestId} {

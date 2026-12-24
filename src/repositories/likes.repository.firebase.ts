@@ -1,22 +1,18 @@
 import { FirebaseService } from "@/services/firebase.service";
 import { FirebaseUtils } from "@/utils/FirebaseUtils";
 import {
+  arrayRemove,
+  arrayUnion,
   getFirestore,
   collection,
   doc,
   setDoc,
   getDocs,
-  getDoc,
 } from "firebase/firestore";
 
 import { ILikesRepository } from "@/interfaces/ILikesRepository";
 import { TrackWithLikes } from "@/types/track.type";
 import { IRepositoryResponse } from "@/interfaces/IRepositoryResponse";
-
-type LikeDocEntry = {
-  id: string;
-  users: string[];
-};
 
 export class LikesRepositoryFirebase
   extends FirebaseUtils
@@ -88,23 +84,6 @@ export class LikesRepositoryFirebase
     }
   }
 
-  async get_one_track_with_likes(params: {
-    title_id: string;
-  }): Promise<LikeDocEntry> {
-    const db = getFirestore(this.firebase.getInstance());
-    const likes_ref = collection(db, "likes");
-    const likes_doc = doc(likes_ref, params.title_id);
-    const likes_data = (await getDoc(likes_doc)).data() as {
-      id: string;
-      users: string[];
-    };
-
-    return {
-      id: likes_data?.id || params.title_id,
-      users: likes_data?.users || [],
-    };
-  }
-
   async store_user_liked_title(params: {
     user_id: string;
     title_id: string;
@@ -114,17 +93,13 @@ export class LikesRepositoryFirebase
       const likes_ref = collection(db, "likes");
       const likes_track_ref = doc(likes_ref, params.title_id);
 
-      const likes_data = await this.get_one_track_with_likes({
-        title_id: params.title_id,
-      });
-
       await setDoc(
         likes_track_ref,
         {
-          users: [...(likes_data.users || []), params.user_id],
+          users: arrayUnion(params.user_id),
           id: params.title_id,
         },
-        { merge: true }
+        { merge: true },
       );
 
       return {
@@ -150,17 +125,13 @@ export class LikesRepositoryFirebase
       const likes_ref = collection(db, "likes");
       const likes_track_ref = doc(likes_ref, params.title_id);
 
-      const likes_data = await this.get_one_track_with_likes({
-        title_id: params.title_id,
-      });
-
       await setDoc(
         likes_track_ref,
         {
-          users: likes_data.users.filter((user) => user !== params.user_id),
+          users: arrayRemove(params.user_id),
           id: params.title_id,
         },
-        { merge: true }
+        { merge: true },
       );
 
       return {
