@@ -16,7 +16,7 @@ import { connector, ContainerProps } from "./container/rhythm-rave.container";
 import { Disc, HitDisc } from "./disc";
 import { Gauge } from "./gauge";
 import { Result } from "./result";
-import { Backdrop, Crowd, FANS_COUNT } from "./scene";
+import { Backdrop, Crowd, FANS_COUNT, PerfectBurst, StageEdge } from "./scene";
 import { MAX_OFFSET_MS, useOffset } from "./use-offset";
 import { useRhythmRave } from "./use-rhythm-rave";
 
@@ -31,6 +31,18 @@ const DISC_COLORS = [
   "#fde047",
   "#fb923c",
 ];
+const REDUCED_MOTION_LIGHT = 0.5;
+
+// An almost white core with sharp coloured edges, fading at both ends.
+const LIGHT_MASK =
+  "linear-gradient(to bottom, transparent, #000 38%, #000 62%, transparent)";
+const LIGHT_STYLE: React.CSSProperties = {
+  backgroundImage:
+    "linear-gradient(to right, currentColor, #fffbeb 7%, transparent 30%, transparent 70%, #fffbeb 93%, currentColor), radial-gradient(ellipse 75% 34% at center, #fffdf5 45%, transparent)",
+  backgroundColor: "currentColor",
+  maskImage: LIGHT_MASK,
+  WebkitMaskImage: LIGHT_MASK,
+};
 
 const stopPropagation = (event: React.SyntheticEvent) =>
   event.stopPropagation();
@@ -102,11 +114,16 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       if (!element) return;
 
       const light = getLight(game, disc, time_s);
-      element.style.opacity = String(light?.intensity ?? 0);
+      const max_opacity = is_motion_reduced_ref.current
+        ? REDUCED_MOTION_LIGHT
+        : 1;
+      // Stays at full brightness for a moment before fading out.
+      const brightness = Math.min(1, (light?.intensity ?? 0) * 1.6);
+      element.style.opacity = String(brightness * max_opacity);
       if (light) {
         // The colour only tells two sequences in a row apart.
         element.style.color =
-          light.sequence_index % 2 === 0 ? "#fde047" : "#ffffff";
+          light.sequence_index % 2 === 0 ? "#ffc91f" : "#cfc4ff";
       }
     });
 
@@ -118,7 +135,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       const jump = Math.abs(Math.cos(Math.PI * (beat + (i % 2) / 2)));
       fans_ref.current[i]?.setAttribute(
         "transform",
-        `translate(0 ${(-22 * jump).toFixed(1)})`
+        `translate(0 ${(-22 * jump).toFixed(1)})`,
       );
     }
   }, []);
@@ -149,6 +166,21 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+
+  // After an in-app navigation, Gatsby takes the focus away from Start.
+  useEffect(() => {
+    if (phase !== "idle") return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat) return;
+      if ((event.target as Element).closest("a, button, input")) return;
+      event.preventDefault();
+      start();
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [phase, start]);
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -195,13 +227,14 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       onPointerCancel={() => setIsPressed(false)}
       className={clsx(
         "relative flex h-[100dvh] select-none flex-col overflow-hidden bg-zinc-950 text-zinc-50",
-        is_playing && "touch-none"
+        is_playing && "touch-none",
       )}
     >
       <Backdrop />
       <Crowd ref={fans_ref} />
+      <StageEdge />
 
-      {result.rank === "S" && (
+      {result.perfect >= result.total / 2 && (
         <div className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_60px_10px_#a855f7]" />
       )}
 
@@ -269,12 +302,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 ref={(element) => {
                   lights_ref.current[i] = element;
                 }}
-                style={{
-                  opacity: 0,
-                  backgroundImage:
-                    "linear-gradient(to bottom, transparent, currentColor 35%, currentColor 65%, transparent)",
-                }}
-                className="absolute inset-y-0 w-4/5"
+                style={{ opacity: 0, ...LIGHT_STYLE }}
+                className="pointer-events-none absolute -inset-y-[22%] w-4/5 will-change-[opacity]"
               />
               <Disc
                 is_open={open_discs.includes(disc)}
@@ -288,15 +317,13 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
             {last_judgement && is_playing && (
               <React.Fragment key={last_judged_index}>
-                {last_judgement === "perfect" && (
-                  <div className="absolute aspect-square w-full max-w-[128px] rounded-full border-4 border-amber-200 duration-500 animate-out fade-out zoom-out-150 fill-mode-forwards motion-reduce:hidden" />
-                )}
+                {last_judgement === "perfect" && <PerfectBurst />}
                 <div
                   className={clsx(
                     "absolute bottom-[calc(50%+2.25rem)] text-sm font-extrabold italic duration-150 animate-in fade-in zoom-in-50 [text-shadow:0_0_4px_#000,0_2px_0_#000] motion-reduce:animate-none md:bottom-[calc(50%+4.25rem)] md:text-3xl",
                     last_judgement === "perfect"
                       ? "text-amber-300"
-                      : "text-zinc-300"
+                      : "text-zinc-300",
                   )}
                 >
                   <FormattedMessage id={`rhythm-rave/${last_judgement}`} />
@@ -308,7 +335,13 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
         {countdown !== null && is_playing && (
           <div className="absolute inset-x-0 top-0 text-center text-6xl font-extrabold italic text-amber-300 [text-shadow:0_4px_0_#000]">
-            {countdown}
+            {countdown > 0 ? (
+              countdown
+            ) : (
+              <span className="uppercase">
+                <FormattedMessage id="rhythm-rave/go" />
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -325,7 +358,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
               "absolute left-[12%] h-3/5 w-[76%] rounded-[50%] border-b-8",
               is_pressed
                 ? "bottom-[22%] border-amber-600 bg-amber-300"
-                : "bottom-[34%] border-red-800 bg-red-500"
+                : "bottom-[34%] border-red-800 bg-red-500",
             )}
           />
         </div>

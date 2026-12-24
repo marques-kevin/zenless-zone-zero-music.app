@@ -29,33 +29,36 @@ export const Result: React.FC<{
   return (
     <div className="absolute inset-0 z-20 flex overflow-y-auto bg-zinc-950/70">
       <div className="my-auto flex w-full flex-col items-center gap-3 border-y-4 border-zinc-950 bg-gradient-to-b from-amber-400 to-orange-600 px-6 py-4 md:gap-4 md:py-8">
-        <div role="status" className="flex flex-col items-center">
-          <div className="text-6xl font-extrabold italic leading-none text-white [text-shadow:0_3px_0_#18181b] md:text-8xl">
-            {result.rank ?? "–"}
+        <div
+          role="status"
+          className="flex w-full flex-col items-center gap-3 md:gap-4"
+        >
+          <div className="flex flex-col items-center">
+            <div className="text-6xl font-extrabold italic leading-none text-white [text-shadow:0_3px_0_#18181b] md:text-8xl">
+              {result.rank ?? "–"}
+            </div>
+            <div className="mt-1 text-xl font-extrabold uppercase italic text-zinc-950 md:text-2xl">
+              <FormattedMessage
+                id={result.rank ? "rhythm-rave/success" : "rhythm-rave/no-rank"}
+              />
+            </div>
           </div>
-          <div className="mt-1 text-xl font-extrabold uppercase italic text-zinc-950 md:text-2xl">
-            <FormattedMessage
-              id={
-                result.rank ? "rhythm-rave/success" : "rhythm-rave/no-rank"
-              }
-            />
-          </div>
-        </div>
 
-        <dl className="w-full max-w-sm space-y-2 font-extrabold italic">
-          <div className="flex justify-between rounded-full bg-zinc-950/85 px-4 py-1">
-            <dt className="text-amber-400">
-              <FormattedMessage id="rhythm-rave/perfect" />
-            </dt>
-            <dd className="tabular-nums">{result.perfect}</dd>
-          </div>
-          <div className="flex justify-between rounded-full bg-zinc-950/85 px-4 py-1">
-            <dt className="text-red-400">
-              <FormattedMessage id="rhythm-rave/fail" />
-            </dt>
-            <dd className="tabular-nums">{result.fail}</dd>
-          </div>
-        </dl>
+          <dl className="w-full max-w-sm space-y-2 font-extrabold italic">
+            <div className="flex justify-between rounded-full bg-zinc-950/85 px-4 py-1">
+              <dt className="text-amber-400">
+                <FormattedMessage id="rhythm-rave/perfect" />
+              </dt>
+              <dd className="tabular-nums">{result.perfect}</dd>
+            </div>
+            <div className="flex justify-between rounded-full bg-zinc-950/85 px-4 py-1">
+              <dt className="text-red-400">
+                <FormattedMessage id="rhythm-rave/fail" />
+              </dt>
+              <dd className="tabular-nums">{result.fail}</dd>
+            </div>
+          </dl>
+        </div>
 
         <div className="flex flex-wrap justify-center gap-3">
           <button

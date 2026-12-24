@@ -125,6 +125,7 @@
   "rhythm-rave/rules": "Watch the light move from disc to disc, and hit when it reaches the last one. A crossed-out disc stays dark but keeps the beat.",
   "rhythm-rave/controls": "Press Space, or tap anywhere on the screen.",
   "rhythm-rave/start": "Start",
+  "rhythm-rave/go": "Start!",
   "rhythm-rave/loading": "Loading the music…",
   "rhythm-rave/error": "The music could not be loaded.",
   "rhythm-rave/retry": "Try again",

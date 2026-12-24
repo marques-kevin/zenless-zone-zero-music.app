@@ -36,7 +36,7 @@ export const useRhythmRave = (
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [game, setGameState] = useState(() => createGame(chart));
   const [board_index, setBoardIndex] = useState(0);
-  const [countdown, setCountdown] = useState(0);
+  const [countdown, setCountdown] = useState(COUNT_IN_BEATS);
   const [remaining_s, setRemaining] = useState(0);
 
   const phase_ref = useRef<Phase>("idle");
@@ -194,8 +194,8 @@ export const useRhythmRave = (
     phase,
     game,
     board_index,
-    // 3, 2, 1, then nothing.
-    countdown: countdown >= 1 && countdown < COUNT_IN_BEATS ? countdown : null,
+    // 3, 2, 1, 0 for the start signal, then nothing.
+    countdown: countdown >= 0 && countdown < COUNT_IN_BEATS ? countdown : null,
     remaining_s,
     start,
     pause,

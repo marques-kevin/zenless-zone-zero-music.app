@@ -14,7 +14,7 @@ export const RhythmRaveNavbarButton: React.FC = () => {
           ? "/games/rhythm-rave/"
           : `/${locale}/games/rhythm-rave/`
       }
-      className="relative text-sm text-zinc-200 hover:text-zinc-50 hover:bg-zinc-700 rounded px-2 py-1.5 cursor-pointer outline-none"
+      className="relative text-sm text-zinc-200 hover:text-zinc-50 hover:bg-zinc-700 rounded px-1 min-[360px]:px-2 py-1.5 cursor-pointer outline-none"
     >
       <Disc3Icon className="w-5 h-5" />
       <span className="sr-only">
