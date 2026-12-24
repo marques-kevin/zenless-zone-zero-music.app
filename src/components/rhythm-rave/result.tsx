@@ -2,9 +2,26 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link } from "gatsby";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { GameResult } from "@/lib/rhythm-rave/types";
+import { SaveResultOutcome } from "@/redux/rhythm-rave/actions";
 
 // A player may still be tapping Space when the game ends.
 const RESTART_DELAY_MS = 1000;
+
+const BestScore: React.FC<{ outcome: SaveResultOutcome }> = ({ outcome }) => {
+  if (outcome.status === "signed_out") return null;
+  if (outcome.status === "error") {
+    return <FormattedMessage id="rhythm-rave/best-score-error" />;
+  }
+  if (outcome.is_new_best) {
+    return <FormattedMessage id="rhythm-rave/new-best-score" />;
+  }
+  return (
+    <FormattedMessage
+      id="rhythm-rave/best-score"
+      values={{ perfect: outcome.best.perfect, total: outcome.best.total }}
+    />
+  );
+};
 
 const button_class =
   "min-w-[9rem] rounded-full border-2 border-zinc-700 bg-zinc-950 px-6 py-2.5 text-center font-extrabold italic outline-none hover:bg-zinc-800 focus-visible:ring-4 focus-visible:ring-white disabled:opacity-50";
@@ -12,10 +29,24 @@ const button_class =
 export const Result: React.FC<{
   result: GameResult;
   exit_url: string;
+  onSave: (result: GameResult) => Promise<SaveResultOutcome>;
   onRestart: () => void;
-}> = ({ result, exit_url, onRestart }) => {
+}> = ({ result, exit_url, onSave, onRestart }) => {
   const restart_ref = useRef<HTMLButtonElement>(null);
   const [can_restart, setCanRestart] = useState(false);
+
+  const [outcome, setOutcome] = useState<SaveResultOutcome | null>(null);
+
+  // Once, when the game ends. The buttons do not wait for the answer.
+  useEffect(() => {
+    let is_mounted = true;
+    onSave(result).then((next) => {
+      if (is_mounted) setOutcome(next);
+    });
+    return () => {
+      is_mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const timeout = setTimeout(() => setCanRestart(true), RESTART_DELAY_MS);
@@ -56,6 +87,14 @@ export const Result: React.FC<{
             <dd className="tabular-nums">{result.fail}</dd>
           </div>
         </dl>
+
+        {/* Keeps its height, so that the buttons do not move. */}
+        <div
+          role="status"
+          className="min-h-[1.25rem] text-sm font-extrabold italic text-zinc-950"
+        >
+          {outcome && <BestScore outcome={outcome} />}
+        </div>
 
         <div className="flex flex-wrap justify-center gap-3">
           <button

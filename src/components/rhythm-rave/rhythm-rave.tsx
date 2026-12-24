@@ -374,7 +374,12 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       )}
 
       {phase === "finished" && (
-        <Result result={result} exit_url={exit_url} onRestart={start} />
+        <Result
+          result={result}
+          exit_url={exit_url}
+          onSave={props.onSaveResult}
+          onRestart={start}
+        />
       )}
     </div>
   );
