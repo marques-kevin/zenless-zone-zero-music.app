@@ -159,6 +159,7 @@ Gatsby page templates:
 
 - `home.tsx` - Home page template
 - `ladders/` - Ladder page templates
+- `privacy.tsx` - Privacy page
 
 ### `src/pages/`
 

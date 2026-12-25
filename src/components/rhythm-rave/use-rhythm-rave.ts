@@ -5,10 +5,13 @@ import {
   createGame,
   getBoardIndex,
   getLastHit,
+  getResult,
   getSounds,
   press,
 } from "@/lib/rhythm-rave/engine";
+import { PressDelays, addPress, getGameStats } from "@/lib/rhythm-rave/stats";
 import { Chart, Game } from "@/lib/rhythm-rave/types";
+import { RhythmRaveEvents } from "@/types/analytics.type";
 import { getCdnUrl } from "@/utils/get-cdn-url";
 import { SongPlayer } from "./song-player";
 
@@ -21,12 +24,14 @@ const END_DELAY_S = 1;
 /**
  * Runs a game: sound, clock, presses and phases. `onFrame` is called on each
  * animation frame, outside React, to draw what moves. `offset_ms` is how late
- * the sound reaches the player, beyond what the browser reports.
+ * the sound reaches the player, beyond what the browser reports. `onEvent` gets
+ * what the statistics keep.
  */
 export const useRhythmRave = (
   chart: Chart,
   offset_ms: number,
   onFrame: (game: Game, time_s: number) => void,
+  onEvent: (event: RhythmRaveEvents) => void,
 ) => {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [game, setGameState] = useState(() => createGame(chart));
@@ -39,6 +44,12 @@ export const useRhythmRave = (
   const player_ref = useRef<SongPlayer | null>(null);
   const on_frame_ref = useRef(onFrame);
   on_frame_ref.current = onFrame;
+  const on_event_ref = useRef(onEvent);
+  on_event_ref.current = onEvent;
+  const attempts_ref = useRef<Record<string, number>>({});
+  const press_delays_ref = useRef<PressDelays>({});
+  /** Whether the game in progress still has to be reported as quit. */
+  const is_running_ref = useRef(false);
   const offset_ref = useRef(offset_ms);
   offset_ref.current = offset_ms;
 
@@ -59,6 +70,31 @@ export const useRhythmRave = (
 
   const beat_s = 60 / chart.bpm;
 
+  const getStats = useCallback(() => {
+    const { title_id } = game_ref.current;
+    return {
+      track_id: title_id,
+      attempt: attempts_ref.current[title_id],
+      ...getGameStats(game_ref.current, press_delays_ref.current),
+      offset_ms: offset_ref.current,
+    };
+  }, []);
+
+  /** Once per game, whatever way it is left before the end. */
+  const reportQuit = useCallback(() => {
+    const player = player_ref.current;
+    if (!is_running_ref.current || !player) return;
+    is_running_ref.current = false;
+
+    const end_s = getLastHit(game_ref.current) + END_DELAY_S;
+    const progress = Math.max(0, Math.min(1, getTime(player) / end_s));
+    on_event_ref.current({
+      category: "rhythm-rave",
+      action: "quit",
+      data: { ...getStats(), progress_percent: Math.round(progress * 100) },
+    });
+  }, [getStats, getTime]);
+
   const launch = useCallback(() => {
     const new_game = createGame(chart);
     setGame(new_game);
@@ -67,6 +103,16 @@ export const useRhythmRave = (
       COUNT_IN_BEATS * beat_s - chart.first_beat_s,
       getSounds(new_game),
     );
+
+    const attempt = (attempts_ref.current[chart.title_id] ?? 0) + 1;
+    attempts_ref.current[chart.title_id] = attempt;
+    press_delays_ref.current = {};
+    is_running_ref.current = true;
+    on_event_ref.current({
+      category: "rhythm-rave",
+      action: "start",
+      data: { track_id: chart.title_id, attempt },
+    });
 
     // The tab may have been hidden while the track was loading.
     if (document.hidden) {
@@ -107,6 +153,11 @@ export const useRhythmRave = (
       if (player && player_ref.current !== player) return;
       player_ref.current = null;
       setPhase("error");
+      on_event_ref.current({
+        category: "rhythm-rave",
+        action: "load-error",
+        data: { track_id: chart.title_id, reason: String(error).slice(0, 200) },
+      });
     }
   }, [chart, launch, setPhase]);
 
@@ -124,9 +175,10 @@ export const useRhythmRave = (
 
   /** Back to the choice of a song. The sound stays loaded. */
   const quit = useCallback(() => {
+    reportQuit();
     player_ref.current?.pause();
     setPhase("idle");
-  }, [setPhase]);
+  }, [reportQuit, setPhase]);
 
   const hit = useCallback(
     (event_timestamp_ms: number) => {
@@ -135,7 +187,13 @@ export const useRhythmRave = (
 
       // The event can be handled a few milliseconds after the actual press.
       const age_s = Math.max(0, performance.now() - event_timestamp_ms) / 1000;
-      const next = press(game_ref.current, getTime(player) - age_s);
+      const time_s = getTime(player) - age_s;
+      press_delays_ref.current = addPress(
+        press_delays_ref.current,
+        game_ref.current,
+        time_s,
+      );
+      const next = press(game_ref.current, time_s);
       if (next !== game_ref.current) setGame(next);
     },
     [getTime, setGame],
@@ -163,6 +221,12 @@ export const useRhythmRave = (
       if (time_s >= end_s) {
         player.fadeOut();
         setPhase("finished");
+        is_running_ref.current = false;
+        on_event_ref.current({
+          category: "rhythm-rave",
+          action: "finish",
+          data: { ...getStats(), rank: getResult(next).rank ?? "none" },
+        });
         return;
       }
 
@@ -171,7 +235,7 @@ export const useRhythmRave = (
 
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [phase, chart, beat_s, getTime, setGame, setPhase]);
+  }, [phase, chart, beat_s, getStats, getTime, setGame, setPhase]);
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -183,16 +247,23 @@ export const useRhythmRave = (
       document.removeEventListener("visibilitychange", onVisibilityChange);
   }, [pause]);
 
+  // The tab is closed, or shows another site.
+  useEffect(() => {
+    window.addEventListener("pagehide", reportQuit);
+    return () => window.removeEventListener("pagehide", reportQuit);
+  }, [reportQuit]);
+
   // The player holds the sound of one song: another one needs its own.
   useEffect(() => {
     setGame(createGame(chart));
     setBoardIndex(0);
 
     return () => {
+      reportQuit();
       player_ref.current?.close();
       player_ref.current = null;
     };
-  }, [chart, setGame]);
+  }, [chart, reportQuit, setGame]);
 
   return {
     phase,

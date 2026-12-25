@@ -26,10 +26,11 @@ import { LadderNavbarButton } from "../ladder-navbar-button/ladder-navbar-button
 import { RhythmRaveNavbarButton } from "../rhythm-rave-navbar-button/rhythm-rave-navbar-button";
 import { RadioButton } from "../radio-button/radio-button";
 import { Link } from "@reach/router";
+import { useIntl } from "react-intl";
+import { DISCORD_URL } from "@/constants/discord-url";
+import { getPrivacyUrl } from "@/utils/get-privacy-url";
 import { ModalNews } from "../modal-news/modal-news";
 import { AskMusicNavbarButton } from "../ask-music-navbar-button/ask-music-navbar-button";
-
-const DISCORD_URL = "https://discord.gg/8eJMfkRD3E";
 
 const DiscordIcon = () => (
   <svg
@@ -45,6 +46,7 @@ const DiscordIcon = () => (
 
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   const location = useLocation();
+  const { locale } = useIntl();
 
   const profile_picture = characters.find(
     (character) => character.name === props.profile_picture,
@@ -140,6 +142,15 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 className="text-sm text-zinc-200 hover:text-zinc-50 hover:bg-zinc-700 rounded px-2 py-1.5 cursor-pointer outline-none"
               >
                 <FormattedMessage id="navbar/dropdown-menu/change-language" />
+              </DropdownMenuItem>
+
+              <DropdownMenuItem
+                asChild
+                className="text-sm text-zinc-200 hover:text-zinc-50 hover:bg-zinc-700 rounded px-2 py-1.5 cursor-pointer outline-none"
+              >
+                <Link to={getPrivacyUrl(locale)}>
+                  <FormattedMessage id="privacy/title" />
+                </Link>
               </DropdownMenuItem>
 
               {props.is_authenticated && (

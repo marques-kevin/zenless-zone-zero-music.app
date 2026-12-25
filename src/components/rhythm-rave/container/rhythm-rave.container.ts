@@ -4,6 +4,7 @@ import { SaveResultOutcome } from "@/redux/rhythm-rave/actions";
 import { RootState } from "@/redux/store";
 import { BestScores } from "../song-select";
 import { GameResult } from "@/lib/rhythm-rave/types";
+import { RhythmRaveEvents } from "@/types/analytics.type";
 
 const mapState = (state: RootState) => ({
   user_id: state.auth.user?.id,
@@ -18,6 +19,9 @@ const mapDispatch = (dispatch: any) => ({
   },
   onFetchBestScores: (): Promise<BestScores> =>
     dispatch(actions.rhythm_rave.$rhythm_rave_fetch_best_scores()),
+  onEvent: (event: RhythmRaveEvents) => {
+    dispatch(actions.global.$analytics(event));
+  },
   onSaveResult: (result: GameResult): Promise<SaveResultOutcome> =>
     dispatch(actions.rhythm_rave.$rhythm_rave_save_result(result)),
 });

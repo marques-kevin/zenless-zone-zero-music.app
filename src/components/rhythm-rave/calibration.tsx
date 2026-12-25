@@ -256,11 +256,22 @@ const CalibrationContent: React.FC<{
 export const Calibration: React.FC<{
   offset_ms: number;
   onChange: (value: number) => void;
+  /** Called on closing, with the new offset, when it is not the same. */
+  onChanged: (value: number) => void;
   /** The button. */
   children: React.ReactElement;
 }> = (props) => {
+  const initial_offset_ref = useRef(props.offset_ms);
+
   return (
-    <DialogPrimitive.Root>
+    <DialogPrimitive.Root
+      onOpenChange={(is_open) => {
+        if (is_open) initial_offset_ref.current = props.offset_ms;
+        else if (props.offset_ms !== initial_offset_ref.current) {
+          props.onChanged(props.offset_ms);
+        }
+      }}
+    >
       <DialogPrimitive.Trigger asChild>{props.children}</DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <CalibrationContent

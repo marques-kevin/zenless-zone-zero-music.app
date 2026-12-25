@@ -159,5 +159,17 @@
   "rhythm-rave/announcement/title": "New: the Rhythm Rave mini‑game",
   "rhythm-rave/announcement/description": "Hit the beat on six songs from the Zenless Zone Zero event. No account needed: sign in only if you want to keep your best scores.",
   "rhythm-rave/announcement/play": "Play now",
-  "rhythm-rave/announcement/later": "Later"
+  "rhythm-rave/announcement/later": "Later",
+  "privacy/title": "Privacy",
+  "privacy/seo/description": "What the ZZZ Music app stores about you, why, and how to have it deleted.",
+  "privacy/statistics/title": "Visit statistics",
+  "privacy/statistics/text": "We count the pages viewed, the actions in the app, the songs played and the Rhythm Rave games: song, score, missed passages, timing of your presses and sound offset. We also see your country, language, browser and type of device. This helps us improve the app. We run the tool, Umami, ourselves: it uses no cookies and does not receive your name, email address or account ID.",
+  "privacy/account/title": "If you sign in",
+  "privacy/account/text": "Signing in with Google gives us your name, email address and profile picture. We store them with what you save in the app: playlists, likes, favorite characters, music requests and best scores. This data is hosted by Firebase, a Google service. Your likes are public under a technical ID, without your name or email address.",
+  "privacy/device/title": "On your device",
+  "privacy/device/text": "Your browser keeps your settings, such as the sound offset, the announcements you have already seen and your session if you sign in.",
+  "privacy/services/title": "Other services",
+  "privacy/services/text": "Your browser downloads the fonts from Google and the music from Cloudflare. As with any website, they receive your IP address.",
+  "privacy/contact/title": "Contact",
+  "privacy/contact/text": "To ask a question or have your data deleted, write to us on Discord."
 }
