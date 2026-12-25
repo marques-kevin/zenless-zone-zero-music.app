@@ -25,16 +25,6 @@ const tick = {
 
 /** Close to the sounds of the original game, without any file to download. */
 const SOUNDS: Record<Sound, SoundSettings> = {
-  kick: {
-    volume: 0.45,
-    duration_s: 0.25,
-    filter: { type: "lowpass", frequency: 7000, Q: 0.7 },
-    // The pitch falls quickly. The noise is all that a phone speaker plays.
-    getSample: (time_s) =>
-      Math.sin(2 * Math.PI * (55 * time_s + 3 * (1 - Math.exp(-time_s * 45)))) *
-        Math.exp(-time_s * 16) +
-      noise() * 0.6 * Math.exp(-time_s * 70),
-  },
   tick: { ...tick, volume: 0.22 },
   "soft-tick": { ...tick, volume: 0.06 },
   clap: {

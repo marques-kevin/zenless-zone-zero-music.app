@@ -167,7 +167,7 @@ describe("getResult", () => {
 describe("getSounds", () => {
   it("plays a sound on each step, softer when closed, then claps the hit", () => {
     expect(getSounds(createGame(chart)).slice(7, 14)).toEqual([
-      { sound: "kick", time_s: 4.5 },
+      { sound: "tick", time_s: 4.5 },
       { sound: "soft-tick", time_s: 4.75 },
       { sound: "tick", time_s: 5 },
       { sound: "soft-tick", time_s: 5.25 },

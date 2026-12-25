@@ -28,7 +28,7 @@ export type Sequence = {
   open_discs: number[];
 };
 
-export type Sound = "kick" | "tick" | "soft-tick" | "clap";
+export type Sound = "tick" | "soft-tick" | "clap";
 
 /** A sound to play at a position of the track, whatever the player does. */
 export type GameSound = { sound: Sound; time_s: number };

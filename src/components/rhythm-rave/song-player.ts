@@ -34,7 +34,6 @@ export class SongPlayer {
     this.song.gain.value = SONG_VOLUME;
     this.song.connect(this.gain);
     this.instruments = {
-      kick: createInstrument(this.context, "kick", this.gain),
       tick: createInstrument(this.context, "tick", this.gain),
       "soft-tick": createInstrument(this.context, "soft-tick", this.gain),
       clap: createInstrument(this.context, "clap", this.gain),
