@@ -31,6 +31,7 @@ import {
   Woofers,
 } from "./scene";
 import { BestScores, SongSelect } from "./song-select";
+import { getPrivacyUrl } from "@/utils/get-privacy-url";
 import { useOffset } from "./use-offset";
 import { useRhythmRave } from "./use-rhythm-rave";
 
@@ -142,7 +143,14 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     resume,
     hit,
     quit,
-  } = useRhythmRave(chart, offset_ms, draw);
+  } = useRhythmRave(chart, offset_ms, draw, props.onEvent);
+
+  const reportCalibration = (value: number) =>
+    props.onEvent({
+      category: "rhythm-rave",
+      action: "calibrate",
+      data: { offset_ms: value },
+    });
 
   const { onPauseSitePlayer, onAnnouncementSeen } = props;
   useEffect(() => {
@@ -415,6 +423,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           has_error={phase === "error"}
           offset_ms={offset_ms}
           onOffsetChange={setOffset}
+          onCalibrated={reportCalibration}
+          privacy_url={getPrivacyUrl(locale)}
           onSelect={setSong}
           onStart={start}
         />
@@ -425,7 +435,11 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           <Button onClick={resume} autoFocus>
             <FormattedMessage id="rhythm-rave/resume" />
           </Button>
-          <Calibration offset_ms={offset_ms} onChange={setOffset}>
+          <Calibration
+            offset_ms={offset_ms}
+            onChange={setOffset}
+            onChanged={reportCalibration}
+          >
             <button
               type="button"
               className="flex items-center gap-2 rounded-full border-2 border-zinc-600 bg-zinc-900 px-6 py-2 font-extrabold italic outline-none hover:bg-zinc-700 focus-visible:ring-4 focus-visible:ring-white"

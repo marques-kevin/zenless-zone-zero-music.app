@@ -21,7 +21,7 @@ const wrap = (value: number, period: number, from: number) => {
   return (shifted < 0 ? shifted + period : shifted) + from;
 };
 
-const getMedian = (values: number[]) => {
+export const getMedian = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 === 0

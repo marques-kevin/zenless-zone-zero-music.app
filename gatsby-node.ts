@@ -3,6 +3,7 @@ import { GatsbyNode } from "gatsby";
 import * as path from "path";
 import * as fs from "fs";
 import { languagesAvailable } from "./src/constants/langs";
+import { getPrivacyUrl } from "./src/utils/get-privacy-url";
 import characters from "./cms/ladders/characters.json";
 import * as git from "git-rev-sync";
 
@@ -12,6 +13,8 @@ const CharactersLadderTemplate = path.resolve(
 );
 
 const RhythmRaveTemplate = path.resolve(`src/templates/games/rhythm-rave.tsx`);
+
+const PrivacyTemplate = path.resolve(`src/templates/privacy.tsx`);
 
 const getMessages = (lang: string): Record<string, string> => {
   const filePath = path.join(__dirname, `src/i18n/messages/${lang}.json`);
@@ -100,6 +103,20 @@ export const createPages: GatsbyNode["createPages"] = async ({
           characters: characters,
         },
         ...common_context,
+      },
+    });
+
+    createPage({
+      path: getPrivacyUrl(lang.id),
+      component: PrivacyTemplate,
+      context: {
+        lang: lang.id,
+        messages: common_context.messages,
+        otherLangs: languagesAvailable.map((lang) => ({
+          lang: lang.id,
+          url: getPrivacyUrl(lang.id),
+          isDefault: lang.id === "en",
+        })),
       },
     });
 

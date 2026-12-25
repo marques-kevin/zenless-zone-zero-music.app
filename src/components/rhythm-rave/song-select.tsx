@@ -1,7 +1,7 @@
 import React from "react";
 import clsx from "clsx";
 import { Link } from "gatsby";
-import { SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
+import { ShieldIcon, SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { RhythmRaveBestScore } from "@/interfaces/IRhythmRaveRepository";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
@@ -107,6 +107,8 @@ export const SongSelect: React.FC<{
   has_error: boolean;
   offset_ms: number;
   onOffsetChange: (value: number) => void;
+  onCalibrated: (value: number) => void;
+  privacy_url: string;
   onSelect: (song: Song) => void;
   onStart: () => void;
 }> = (props) => {
@@ -125,6 +127,16 @@ export const SongSelect: React.FC<{
         <h1 className="text-xl font-extrabold italic md:text-2xl">
           Rhythm Rave
         </h1>
+        <Link
+          to={props.privacy_url}
+          className="ml-auto rounded p-2 text-xs text-zinc-400 outline-none hover:text-zinc-50 focus-visible:ring-4 focus-visible:ring-white"
+        >
+          {/* The longest translations do not fit next to the title. */}
+          <ShieldIcon className="h-4 w-4 min-[400px]:hidden" />
+          <span className="sr-only underline min-[400px]:not-sr-only">
+            <FormattedMessage id="privacy/title" />
+          </span>
+        </Link>
       </div>
 
       <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col-reverse justify-end gap-3 overflow-y-auto p-3 landscape:flex-row landscape:items-stretch landscape:justify-center md:p-8 [@media(max-height:500px)]:p-2 md:landscape:max-h-[620px] md:landscape:my-auto">
@@ -161,6 +173,7 @@ export const SongSelect: React.FC<{
             <Calibration
               offset_ms={props.offset_ms}
               onChange={props.onOffsetChange}
+              onChanged={props.onCalibrated}
             >
               <button
                 type="button"

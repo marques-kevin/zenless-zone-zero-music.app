@@ -24,6 +24,19 @@ type AudioEvents = BaseEvent<
   { duration: number; track_id: string }
 >;
 
+type RhythmRaveGameData = {
+  track_id: string;
+  attempt: number;
+  perfect: number;
+  total: number;
+  perfect_percent: number;
+  /** Numbers of the missed sequences, from 1: "3,12". */
+  failed_sequences: string;
+  /** Median of the presses, negative when early. Absent without a press. */
+  press_delay_ms?: number;
+  offset_ms: number;
+};
+
 type AuthEvents = BaseEvent<"auth", "login"> | BaseEvent<"auth", "logout">;
 
 type ProfileEvents = BaseEvent<
@@ -38,6 +51,28 @@ type BuyMeCoffeeEvents =
   | BaseEvent<"buy-me-coffee", "button-navbar-clicked">
   | BaseEvent<"buy-me-coffee", "clicked-on-link">;
 
+export type RhythmRaveEvents =
+  | BaseEvent<
+      "rhythm-rave",
+      "start",
+      {
+        track_id: string;
+        /** 1 for the first game on this song since the page was opened. */
+        attempt: number;
+      }
+    >
+  | BaseEvent<"rhythm-rave", "finish", RhythmRaveGameData & { rank: string }>
+  | BaseEvent<
+      "rhythm-rave",
+      "quit",
+      RhythmRaveGameData & {
+        /** How far in the song the player stopped. */
+        progress_percent: number;
+      }
+    >
+  | BaseEvent<"rhythm-rave", "load-error", { track_id: string; reason: string }>
+  | BaseEvent<"rhythm-rave", "calibrate", { offset_ms: number }>;
+
 type GlobalEvents = BaseEvent<"global", "reload">;
 
 export type AnalyticsEntity =
@@ -48,4 +83,5 @@ export type AnalyticsEntity =
   | ProfileEvents
   | DownloadAppEvents
   | GlobalEvents
-  | BuyMeCoffeeEvents;
+  | BuyMeCoffeeEvents
+  | RhythmRaveEvents;
