@@ -9,6 +9,7 @@ import { Song, SONGS } from "@/lib/rhythm-rave/songs";
 import { Level } from "@/lib/rhythm-rave/types";
 import { formatTime } from "@/lib/utils";
 import { OffsetSetting } from "./offset-setting";
+import { Vinyl } from "./vinyl";
 
 /** By score key: one entry per song and level. */
 export type BestScores = Record<string, RhythmRaveBestScore>;
@@ -96,17 +97,7 @@ const RecordCard: React.FC<{
 }> = ({ song, level, best_score, is_loading, onLevelChange }) => (
   <div className="flex min-h-[7rem] basis-64 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-red-500 to-red-700 shadow-2xl landscape:h-full landscape:w-[42%] landscape:shrink-0 landscape:basis-auto">
     <div className="relative flex min-h-0 flex-1 justify-center overflow-hidden p-3 md:p-5 [@media(max-height:500px)]:p-2">
-      <div className="relative aspect-square h-full rounded-full border-4 border-zinc-950 shadow-xl">
-        <img
-          src={song.track.playlist_cover}
-          alt=""
-          className="h-full w-full rounded-full object-cover"
-        />
-        <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_20deg,transparent,#ffffff40_8%,transparent_17%_50%,#ffffff40_58%,transparent_67%)]" />
-        <div className="absolute inset-[36%] rounded-full border-4 border-zinc-950 bg-red-600 shadow-[inset_0_0_0_3px_#fca5a5]">
-          <div className="absolute inset-[30%] rounded-full border border-red-300 bg-red-700" />
-        </div>
-      </div>
+      <Vinyl cover={song.track.playlist_cover} className="h-full" />
       <div className="absolute bottom-2 left-2 -rotate-3 bg-lime-400 px-2 py-1 font-extrabold leading-tight text-zinc-950 shadow">
         <div className="text-[10px] uppercase">
           <FormattedMessage id="rhythm-rave/duration" />

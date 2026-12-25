@@ -150,5 +150,9 @@
   "rhythm-rave/offset": "Sound delay",
   "rhythm-rave/offset-value": "{offset} ms",
   "rhythm-rave/offset-help": "If the lights come before the music, for example with wireless headphones, move it to the right.",
-  "navbar/rhythm-rave": "Rhythm Rave"
+  "navbar/rhythm-rave": "Rhythm Rave",
+  "rhythm-rave/announcement/title": "New: the Rhythm Rave mini‑game",
+  "rhythm-rave/announcement/description": "Hit the beat on six songs from the Zenless Zone Zero event, in Easy or Hard. No account needed: sign in only if you want to keep your best scores.",
+  "rhythm-rave/announcement/play": "Play now",
+  "rhythm-rave/announcement/later": "Later"
 }

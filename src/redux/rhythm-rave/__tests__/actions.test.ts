@@ -3,6 +3,8 @@ import { RhythmRaveRepositoryInMemory } from "../../../repositories/rhythm-rave.
 import { GameResult, Level } from "../../../lib/rhythm-rave/types";
 import {
   $rhythm_rave_fetch_best_scores,
+  $rhythm_rave_fetch_if_announcement_seen,
+  $rhythm_rave_mark_announcement_seen,
   $rhythm_rave_save_result,
 } from "../actions";
 
@@ -133,5 +135,24 @@ describe("$rhythm_rave_fetch_best_scores", () => {
     const repository = new RhythmRaveRepositoryInMemory();
     vi.spyOn(repository, "fetch_best_scores").mockResolvedValue(failure as any);
     expect(await fetchScores(repository)).toEqual({});
+  });
+});
+
+describe("the announcement of the game", () => {
+  it("is seen once it has been marked as such", async () => {
+    const storage = new Map<string, string>();
+    const state = {
+      di: {
+        LocalstorageService: {
+          getItem: (key: string) => storage.get(key) ?? null,
+          setItem: (key: string, value: string) => storage.set(key, value),
+        },
+      },
+    };
+    const run = (thunk: any) => thunk(vi.fn(), () => state, undefined);
+
+    expect(await run($rhythm_rave_fetch_if_announcement_seen())).toBe(false);
+    run($rhythm_rave_mark_announcement_seen());
+    expect(await run($rhythm_rave_fetch_if_announcement_seen())).toBe(true);
   });
 });

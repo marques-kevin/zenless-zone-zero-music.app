@@ -24,6 +24,7 @@ import { ModalChangeProfilePicture } from "@/components/modal-change-profile-pic
 import { ModalChangePlaylistPicture } from "@/components/modal-change-playlist-picture/modal-change-playlist-picture";
 import { ModalChangePlaylistName } from "@/components/modal-change-playlist-name/modal-change-playlist-name";
 import { DownloadAppIosModal } from "@/components/download-app-ios-modal/download-app-ios-modal";
+import { RhythmRaveAnnouncement } from "@/components/rhythm-rave-announcement/rhythm-rave-announcement";
 import { NewsEntry } from "@/types/news.type";
 
 export const Home: React.FC<{
@@ -76,6 +77,7 @@ export const Home: React.FC<{
       <ModalPlaylistCreate />
       <ModalAskMusic />
       <PlaylistDetailsPaneMobile />
+      <RhythmRaveAnnouncement />
     </>
   );
 };

@@ -13,6 +13,9 @@ const mapDispatch = (dispatch: any) => ({
   onPauseSitePlayer: () => {
     dispatch(actions.player.player_set_playing({ is_playing: false }));
   },
+  onAnnouncementSeen: () => {
+    dispatch(actions.rhythm_rave.$rhythm_rave_mark_announcement_seen());
+  },
   onFetchBestScores: (): Promise<BestScores> =>
     dispatch(actions.rhythm_rave.$rhythm_rave_fetch_best_scores()),
   onSaveResult: (result: GameResult): Promise<SaveResultOutcome> =>

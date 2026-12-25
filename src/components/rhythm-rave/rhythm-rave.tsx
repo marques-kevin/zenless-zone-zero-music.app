@@ -146,10 +146,11 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     quit,
   } = useRhythmRave(chart, offset_ms, draw);
 
-  const { onPauseSitePlayer } = props;
+  const { onPauseSitePlayer, onAnnouncementSeen } = props;
   useEffect(() => {
     onPauseSitePlayer();
-  }, [onPauseSitePlayer]);
+    onAnnouncementSeen();
+  }, [onPauseSitePlayer, onAnnouncementSeen]);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
