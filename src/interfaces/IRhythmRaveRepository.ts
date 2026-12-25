@@ -13,7 +13,7 @@ export type RhythmRaveSavedScore = {
 };
 
 export interface IRhythmRaveRepository {
-  /** Best score of each song and level already played, by score key. */
+  /** Best score of each song already played, by title_id. */
   fetch_best_scores(params: {
     user_id: string;
   }): Promise<IRepositoryResponse<Record<string, RhythmRaveBestScore>>>;
@@ -21,8 +21,7 @@ export interface IRhythmRaveRepository {
   /** Writes the score only if it beats the best one, in a single step. */
   save_if_best(params: {
     user_id: string;
-    /** Song and level, see `getScoreKey`. */
-    score_key: string;
+    title_id: string;
     score: RhythmRaveBestScore;
   }): Promise<IRepositoryResponse<RhythmRaveSavedScore>>;
 }

@@ -4,17 +4,13 @@ import { Link } from "gatsby";
 import { SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { RhythmRaveBestScore } from "@/interfaces/IRhythmRaveRepository";
-import { getScoreKey } from "@/lib/rhythm-rave/best-score";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
-import { Level } from "@/lib/rhythm-rave/types";
 import { formatTime } from "@/lib/utils";
 import { Calibration } from "./calibration";
 import { Vinyl } from "./vinyl";
 
-/** By score key: one entry per song and level. */
+/** By title_id. */
 export type BestScores = Record<string, RhythmRaveBestScore>;
-
-const LEVELS: Level[] = ["easy", "hard"];
 
 const RankBadge: React.FC<{ score: RhythmRaveBestScore | undefined }> = ({
   score,
@@ -41,13 +37,6 @@ const SongList: React.FC<{
       <span>
         <FormattedMessage id="rhythm-rave/song-title" />
       </span>
-      <span className="flex text-center">
-        {LEVELS.map((level) => (
-          <span key={level} className="w-[3.75rem] whitespace-nowrap">
-            <FormattedMessage id={`rhythm-rave/level/${level}`} />
-          </span>
-        ))}
-      </span>
     </div>
     <ul className="min-h-0 space-y-2 overflow-y-auto p-3 md:space-y-3 md:p-4">
       {SONGS.map((song) => {
@@ -67,19 +56,7 @@ const SongList: React.FC<{
               )}
             >
               <span>{title}</span>
-              <span className="flex">
-                {LEVELS.map((level) => (
-                  <span key={level} className="flex w-[3.75rem] justify-center">
-                    <RankBadge
-                      score={
-                        props.best_scores[
-                          getScoreKey({ title_id: track.title_id, level })
-                        ]
-                      }
-                    />
-                  </span>
-                ))}
-              </span>
+              <RankBadge score={props.best_scores[track.title_id]} />
             </button>
           </li>
         );
@@ -90,11 +67,8 @@ const SongList: React.FC<{
 
 const RecordCard: React.FC<{
   song: Song;
-  level: Level;
   best_score: RhythmRaveBestScore | undefined;
-  is_loading: boolean;
-  onLevelChange: (level: Level) => void;
-}> = ({ song, level, best_score, is_loading, onLevelChange }) => (
+}> = ({ song, best_score }) => (
   <div className="flex min-h-[7rem] basis-64 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-red-500 to-red-700 shadow-2xl landscape:h-full landscape:w-[42%] landscape:shrink-0 landscape:basis-auto">
     <div className="relative flex min-h-0 flex-1 justify-center overflow-hidden p-3 md:p-5 [@media(max-height:500px)]:p-2">
       <Vinyl cover={song.track.playlist_cover} className="h-full" />
@@ -117,25 +91,6 @@ const RecordCard: React.FC<{
           </p>
         )}
       </div>
-      <div className="flex shrink-0 rounded-full border-2 border-zinc-700 bg-zinc-950 p-0.5">
-        {LEVELS.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={value === level}
-            disabled={is_loading}
-            onClick={() => onLevelChange(value)}
-            className={clsx(
-              "rounded-full px-3 py-1.5 text-sm font-extrabold italic outline-none focus-visible:ring-4 focus-visible:ring-white md:px-4",
-              value === level
-                ? "bg-red-500 text-zinc-950"
-                : "text-zinc-400 hover:text-white"
-            )}
-          >
-            <FormattedMessage id={`rhythm-rave/level/${value}`} />
-          </button>
-        ))}
-      </div>
     </div>
   </div>
 );
@@ -146,7 +101,6 @@ const pill_class =
 /** First screen of the game, where the player picks a song. */
 export const SongSelect: React.FC<{
   selected: Song;
-  level: Level;
   best_scores: BestScores;
   exit_url: string;
   is_loading: boolean;
@@ -154,7 +108,6 @@ export const SongSelect: React.FC<{
   offset_ms: number;
   onOffsetChange: (value: number) => void;
   onSelect: (song: Song) => void;
-  onLevelChange: (level: Level) => void;
   onStart: () => void;
 }> = (props) => {
   return (
@@ -183,12 +136,7 @@ export const SongSelect: React.FC<{
         />
         <RecordCard
           song={props.selected}
-          level={props.level}
-          best_score={
-            props.best_scores[getScoreKey(props.selected.charts[props.level])]
-          }
-          is_loading={props.is_loading}
-          onLevelChange={props.onLevelChange}
+          best_score={props.best_scores[props.selected.track.title_id]}
         />
       </div>
 

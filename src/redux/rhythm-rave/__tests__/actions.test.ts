@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RhythmRaveRepositoryInMemory } from "../../../repositories/rhythm-rave.repository.in-memory";
-import { GameResult, Level } from "../../../lib/rhythm-rave/types";
+import { GameResult } from "../../../lib/rhythm-rave/types";
 import {
   $rhythm_rave_fetch_best_scores,
   $rhythm_rave_fetch_if_announcement_seen,
@@ -11,9 +11,8 @@ import {
 const user = { id: "user-1", email: "user@test.com" };
 const failure = { error: true, code: "UNKNOWN_ERROR", message: "offline" };
 
-const resultOf = (perfect: number, level: Level = "hard"): GameResult => ({
+const resultOf = (perfect: number): GameResult => ({
   title_id: "pinking",
-  level,
   perfect,
   fail: 60 - perfect,
   total: 60,
@@ -66,17 +65,6 @@ describe("$rhythm_rave_save_result", () => {
       best,
     });
     expect(stored()).toBe(best);
-  });
-
-  it("keeps one best score per level", async () => {
-    await save(resultOf(50));
-    expect(await save(resultOf(20, "easy"))).toMatchObject({
-      is_new_best: true,
-    });
-    expect(stored()).toMatchObject({ perfect: 50 });
-    expect(repository.scores[`${user.id}/pinking--easy`]).toMatchObject({
-      perfect: 20,
-    });
   });
 
   it("does not count a first game without a perfect as a best", async () => {

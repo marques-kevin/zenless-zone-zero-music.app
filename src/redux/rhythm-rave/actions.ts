@@ -4,7 +4,6 @@ import {
   RhythmRaveBestScore,
   RhythmRaveSavedScore,
 } from "@/interfaces/IRhythmRaveRepository";
-import { getScoreKey } from "../../lib/rhythm-rave/best-score";
 import { RootState } from "../store";
 
 export type SaveResultOutcome =
@@ -27,7 +26,7 @@ export const $rhythm_rave_save_result =
     try {
       const saved = await di.RhythmRaveRepository.save_if_best({
         user_id: auth.user.id,
-        score_key: getScoreKey(result),
+        title_id: result.title_id,
         score: {
           perfect: result.perfect,
           total: result.total,
@@ -44,7 +43,7 @@ export const $rhythm_rave_save_result =
   };
 
 /**
- * Best scores of a signed-in player, by score key. Empty when they can't be
+ * Best scores of a signed-in player, by title_id. Empty when they can't be
  * read: the player can still play.
  */
 export const $rhythm_rave_fetch_best_scores =

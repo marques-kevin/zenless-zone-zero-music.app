@@ -1,4 +1,12 @@
-import { Chart, Game, GameResult, Judgement, Rank, Sequence } from "./types";
+import {
+  Chart,
+  Game,
+  GameResult,
+  GameSound,
+  Judgement,
+  Rank,
+  Sequence,
+} from "./types";
 
 export const PERFECT_WINDOW_S = 0.15;
 
@@ -29,7 +37,6 @@ export const createGame = (chart: Chart): Game => {
 
   return {
     title_id: chart.title_id,
-    level: chart.level,
     discs_count: chart.discs_count,
     sequences,
     judgements: sequences.map(() => null),
@@ -105,7 +112,6 @@ export const getResult = (game: Game): GameResult => {
 
   return {
     title_id: game.title_id,
-    level: game.level,
     perfect,
     fail,
     total,
@@ -116,11 +122,20 @@ export const getResult = (game: Game): GameResult => {
 export const getLastHit = (game: Game) =>
   Math.max(0, ...game.sequences.map((sequence) => sequence.hit_s));
 
-/** Time of every light of the game. */
-export const getLightTimes = (game: Game) =>
-  game.sequences.flatMap(({ start_s, step_s, open_discs }) =>
-    open_discs.map((disc) => start_s + (disc - 1) * step_s)
-  );
+/**
+ * Every sound of the game: one per step, then a clap on the beat of the hit,
+ * even when the player misses it.
+ */
+export const getSounds = (game: Game): GameSound[] =>
+  game.sequences.flatMap(({ start_s, step_s, hit_s, open_discs }) => [
+    ...Array.from({ length: game.discs_count }, (_, index) => ({
+      sound: open_discs.includes(index + 1)
+        ? ("tick" as const)
+        : ("soft-tick" as const),
+      time_s: start_s + index * step_s,
+    })),
+    { sound: "clap" as const, time_s: hit_s },
+  ]);
 
 /** Sequence shown on the board: the first one whose hit is still to come. */
 export const getBoardIndex = (game: Game, time_s: number) => {

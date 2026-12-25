@@ -1,6 +1,6 @@
 import { Chart } from "../types";
 
-// Tempo and first beat measured in the audio file. Both charts were composed
+// Tempo and first beat measured in the audio file. The chart was composed
 // for this site, with the hits on the strongest beats.
 const track = {
   title_id: "rhythm-rave-event-theme-uniforms-shark-tails-scissors",
@@ -9,9 +9,8 @@ const track = {
   discs_count: 6,
 };
 
-export const uniforms_shark_tails_scissors_hard_chart: Chart = {
+export const uniforms_shark_tails_scissors_chart: Chart = {
   ...track,
-  level: "hard",
   sequences: [
     { start_beat: 1, step_beats: 0.5, open_discs: [1, 3, 5] },
     { start_beat: 4, step_beats: 0.5, open_discs: [1, 3, 5] },
@@ -93,46 +92,5 @@ export const uniforms_shark_tails_scissors_hard_chart: Chart = {
     { start_beat: 190, step_beats: 0.5, open_discs: [1, 3, 5] },
     { start_beat: 193, step_beats: 0.5, open_discs: [1, 3, 5] },
     { start_beat: 196, step_beats: 0.5, open_discs: [1, 3, 5] },
-  ],
-};
-
-export const uniforms_shark_tails_scissors_easy_chart: Chart = {
-  ...track,
-  level: "easy",
-  sequences: [
-    { start_beat: 3, step_beats: 1, open_discs: [1, 2, 5, 6] },
-    { start_beat: 11, step_beats: 1, open_discs: [1, 3, 5] },
-    { start_beat: 19, step_beats: 1, open_discs: [1, 2, 5, 6] },
-    { start_beat: 27, step_beats: 1, open_discs: [1, 3, 5] },
-    { start_beat: 35, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 41, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 46, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 51, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 57, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 62, step_beats: 0.5, open_discs: [1, 3, 5] },
-    { start_beat: 67, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 73, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 78, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 83, step_beats: 0.5, open_discs: [3, 4, 5, 6] },
-    { start_beat: 89, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 94, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 99, step_beats: 0.5, open_discs: [3, 4, 5, 6] },
-    { start_beat: 105, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 110, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 115, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 121, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 126, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 131, step_beats: 0.5, open_discs: [1, 3, 5] },
-    { start_beat: 137, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 142, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 147, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 153, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 158, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 163, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 169, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 174, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 179, step_beats: 1, open_discs: [1, 3, 5] },
-    { start_beat: 187, step_beats: 1, open_discs: [1, 3, 5] },
-    { start_beat: 195, step_beats: 1, open_discs: [1, 3, 5] },
   ],
 };

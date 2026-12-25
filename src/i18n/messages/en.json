@@ -130,8 +130,6 @@
   "rhythm-rave/error": "The music could not be loaded. Press Start to try again.",
   "rhythm-rave/songs": "Songs",
   "rhythm-rave/song-title": "Song title",
-  "rhythm-rave/level/easy": "Easy",
-  "rhythm-rave/level/hard": "Hard",
   "rhythm-rave/duration": "Time",
   "rhythm-rave/calibrate": "Calibrate",
   "rhythm-rave/pause": "Pause",
@@ -159,7 +157,7 @@
   "rhythm-rave/calibration/close": "Close",
   "navbar/rhythm-rave": "Rhythm Rave",
   "rhythm-rave/announcement/title": "New: the Rhythm Rave mini‑game",
-  "rhythm-rave/announcement/description": "Hit the beat on six songs from the Zenless Zone Zero event, in Easy or Hard. No account needed: sign in only if you want to keep your best scores.",
+  "rhythm-rave/announcement/description": "Hit the beat on six songs from the Zenless Zone Zero event. No account needed: sign in only if you want to keep your best scores.",
   "rhythm-rave/announcement/play": "Play now",
   "rhythm-rave/announcement/later": "Later"
 }
