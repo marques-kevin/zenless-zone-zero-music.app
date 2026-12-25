@@ -13,6 +13,10 @@ const CLAP_BURSTS = [
   { at_s: 0.02, volume: 0.06, decay_s: 0.09 },
 ];
 
+/** Delay of the sound reported by the browser, not always the whole of it. */
+export const getOutputLatency = (context: AudioContext) =>
+  context.outputLatency || context.baseLatency || 0;
+
 /**
  * Plays one track on the Web Audio clock. The <audio> element of the site
  * reports its position too coarsely to judge a hit.
@@ -138,8 +142,11 @@ export class SongPlayer {
 
   /** Position in the track of the sound that reaches the player now. */
   getTime() {
-    const latency_s = this.context.outputLatency || this.context.baseLatency;
-    return this.context.currentTime - (latency_s || 0) - this.started_at_s;
+    return (
+      this.context.currentTime -
+      getOutputLatency(this.context) -
+      this.started_at_s
+    );
   }
 
   fadeOut() {

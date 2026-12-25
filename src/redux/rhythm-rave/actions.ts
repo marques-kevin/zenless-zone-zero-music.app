@@ -68,3 +68,19 @@ export const $rhythm_rave_fetch_best_scores =
       return {};
     }
   };
+
+const ANNOUNCEMENT_SEEN_KEY = "rhythm_rave_announcement_was_seen";
+
+export const $rhythm_rave_fetch_if_announcement_seen =
+  (): ThunkAction<Promise<boolean>, RootState, any, any> =>
+  async (_dispatch, getState) => {
+    const { di } = getState();
+    return !!(await di.LocalstorageService.getItem(ANNOUNCEMENT_SEEN_KEY));
+  };
+
+/** Also called when the game is opened: it needs no announcement any more. */
+export const $rhythm_rave_mark_announcement_seen =
+  (): ThunkAction<void, RootState, any, any> => (_dispatch, getState) => {
+    const { di } = getState();
+    di.LocalstorageService.setItem(ANNOUNCEMENT_SEEN_KEY, "true");
+  };
