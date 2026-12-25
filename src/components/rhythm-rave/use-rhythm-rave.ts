@@ -5,8 +5,7 @@ import {
   createGame,
   getBoardIndex,
   getLastHit,
-  getLightTimes,
-  getResult,
+  getSounds,
   press,
 } from "@/lib/rhythm-rave/engine";
 import { Chart, Game } from "@/lib/rhythm-rave/types";
@@ -66,7 +65,7 @@ export const useRhythmRave = (
     setBoardIndex(0);
     player_ref.current?.start(
       COUNT_IN_BEATS * beat_s - chart.first_beat_s,
-      getLightTimes(new_game),
+      getSounds(new_game),
     );
 
     // The tab may have been hidden while the track was loading.
@@ -136,9 +135,7 @@ export const useRhythmRave = (
 
       // The event can be handled a few milliseconds after the actual press.
       const age_s = Math.max(0, performance.now() - event_timestamp_ms) / 1000;
-      const perfect_before = getResult(game_ref.current).perfect;
       const next = press(game_ref.current, getTime(player) - age_s);
-      if (getResult(next).perfect > perfect_before) player.clap();
       if (next !== game_ref.current) setGame(next);
     },
     [getTime, setGame],

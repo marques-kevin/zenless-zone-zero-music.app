@@ -5,8 +5,8 @@ import {
   createGame,
   getBoardIndex,
   getLight,
-  getLightTimes,
   getResult,
+  getSounds,
   isAccelerationNext,
   press,
 } from "../engine";
@@ -164,6 +164,26 @@ describe("getResult", () => {
   });
 });
 
+describe("getSounds", () => {
+  it("plays a sound on each step, softer when closed, then claps the hit", () => {
+    expect(getSounds(createGame(chart)).slice(7, 14)).toEqual([
+      { sound: "kick", time_s: 4.5 },
+      { sound: "soft-tick", time_s: 4.75 },
+      { sound: "tick", time_s: 5 },
+      { sound: "soft-tick", time_s: 5.25 },
+      { sound: "tick", time_s: 5.5 },
+      { sound: "soft-tick", time_s: 5.75 },
+      { sound: "clap", time_s: 6 },
+    ]);
+  });
+
+  it("does not depend on the presses", () => {
+    const game = createGame(chart);
+    expect(getSounds(press(game, 3.9))).toEqual(getSounds(game));
+    expect(getSounds(advance(game, 10))).toEqual(getSounds(game));
+  });
+});
+
 describe("board", () => {
   it("shows a sequence until its hit", () => {
     const game = createGame(chart);
@@ -178,12 +198,6 @@ describe("board", () => {
       true,
       true,
       false,
-    ]);
-  });
-
-  it("lists the time of every light, closed discs excluded", () => {
-    expect(getLightTimes(createGame(chart)).slice(4, 9)).toEqual([
-      3, 3.5, 4.5, 5, 5.5,
     ]);
   });
 

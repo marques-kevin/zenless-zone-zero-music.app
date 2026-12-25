@@ -3,7 +3,7 @@ export type ChartSequence = {
   start_beat: number;
   /** Beats between two discs. */
   step_beats: number;
-  /** Discs that light up, from 1. A closed disc keeps its step, silently. */
+  /** Discs that light up, from 1. A closed disc keeps its step, with a softer sound. */
   open_discs: number[];
 };
 
@@ -27,6 +27,11 @@ export type Sequence = {
   hit_s: number;
   open_discs: number[];
 };
+
+export type Sound = "kick" | "tick" | "soft-tick" | "clap";
+
+/** A sound to play at a position of the track, whatever the player does. */
+export type GameSound = { sound: Sound; time_s: number };
 
 export type Judgement = "perfect" | "fail";
 
