@@ -6,7 +6,7 @@ import React, {
   useState,
 } from "react";
 import clsx from "clsx";
-import { HourglassIcon, PauseIcon, XIcon } from "lucide-react";
+import { HourglassIcon, PauseIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
 import { useIntl } from "react-intl";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { formatTime } from "@/lib/utils";
@@ -19,9 +19,9 @@ import { getScoreKey } from "@/lib/rhythm-rave/best-score";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
 import { Game, GameResult, Level } from "@/lib/rhythm-rave/types";
 import { connector, ContainerProps } from "./container/rhythm-rave.container";
+import { Calibration } from "./calibration";
 import { Disc, HitDisc } from "./disc";
 import { Gauge } from "./gauge";
-import { OffsetSetting } from "./offset-setting";
 import { Result } from "./result";
 import {
   Backdrop,
@@ -426,7 +426,15 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           <Button onClick={resume} autoFocus>
             <FormattedMessage id="rhythm-rave/resume" />
           </Button>
-          <OffsetSetting offset_ms={offset_ms} onChange={setOffset} />
+          <Calibration offset_ms={offset_ms} onChange={setOffset}>
+            <button
+              type="button"
+              className="flex items-center gap-2 rounded-full border-2 border-zinc-600 bg-zinc-900 px-6 py-2 font-extrabold italic outline-none hover:bg-zinc-700 focus-visible:ring-4 focus-visible:ring-white"
+            >
+              <SlidersHorizontalIcon className="h-4 w-4" />
+              <FormattedMessage id="rhythm-rave/calibrate" />
+            </button>
+          </Calibration>
         </Overlay>
       )}
 

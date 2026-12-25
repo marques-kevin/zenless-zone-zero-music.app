@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { LocalstorageServiceWindow } from "@/services/localstorage.service.window";
 
-export const MAX_OFFSET_MS = 300;
+export const MAX_OFFSET_MS = 400;
 
 const STORAGE_KEY = "rhythm-rave/offset-ms";
 const storage = new LocalstorageServiceWindow();
