@@ -19,7 +19,7 @@ import { Song, SONGS } from "@/lib/rhythm-rave/songs";
 import { Game, GameResult } from "@/lib/rhythm-rave/types";
 import { connector, ContainerProps } from "./container/rhythm-rave.container";
 import { Calibration } from "./calibration";
-import { Disc, HitDisc } from "./disc";
+import { Disc, DISC_SIZE, HitDisc } from "./disc";
 import { Gauge } from "./gauge";
 import { Result } from "./result";
 import {
@@ -267,8 +267,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       )}
 
       {/* Above the overlays, so that the exit is always reachable. */}
-      <div className="relative z-30 flex items-center justify-between gap-3 p-3 md:p-4">
-        <div className="w-10 shrink-0 md:w-36">
+      <div className="relative z-30 flex items-center justify-between gap-3 p-3 md:p-4 [@media(max-height:500px)]:px-6">
+        <div className="w-10 shrink-0 md:w-36 [@media(max-height:500px)]:w-32">
           {is_playing && (
             <button
               type="button"
@@ -286,7 +286,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
         {is_playing && <Gauge result={result} />}
 
-        <div className="flex shrink-0 items-center justify-end gap-2 md:w-36">
+        <div className="flex shrink-0 items-center justify-end gap-2 md:w-36 [@media(max-height:500px)]:w-32">
           {is_playing && (
             <div className="flex h-7 items-center gap-1 rounded-full border-2 border-zinc-700 bg-zinc-950 px-2 text-xs font-semibold tabular-nums md:px-3 md:text-sm">
               <HourglassIcon className="hidden h-4 w-4 text-amber-400 md:block" />
@@ -320,8 +320,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         )}
       </div>
 
-      <div className="relative flex flex-1 items-center px-2 md:px-12">
-        <div className="absolute inset-x-6 h-4 border-y-2 border-black bg-gradient-to-b from-zinc-500 via-zinc-800 to-zinc-950 shadow-[0_6px_14px_#000000b3] md:inset-x-16 md:h-7" />
+      <div className="relative flex flex-1 items-center px-3 md:px-12 [@media(max-height:500px)]:px-[8%]">
+        <div className="absolute inset-x-6 h-4 border-y-2 border-black bg-gradient-to-b from-zinc-500 via-zinc-800 to-zinc-950 shadow-[0_6px_14px_#000000b3] md:inset-x-16 md:h-7 [@media(max-height:500px)]:inset-x-[10%] [@media(max-height:500px)]:h-5" />
 
         <div className="relative flex h-full w-full items-center justify-between">
           {discs.map((disc, i) => (
@@ -345,12 +345,15 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                   glows_ref.current[i] = element;
                 }}
                 style={{ opacity: 0 }}
-                className="pointer-events-none absolute aspect-square w-[92%] max-w-[112px] rounded-full bg-[radial-gradient(circle,#fff7d680_25%,#fde68a26_50%,#fff7d6cc_70%)] shadow-[0_0_0_4px_#fff,0_0_22px_8px_#fff1b8] will-change-[opacity]"
+                className={clsx(
+                  "pointer-events-none absolute rounded-full bg-[radial-gradient(circle,#fff7d680_25%,#fde68a26_50%,#fff7d6cc_70%)] shadow-[0_0_0_4px_#fff,0_0_22px_8px_#fff1b8] will-change-[opacity]",
+                  DISC_SIZE,
+                )}
               />
             </div>
           ))}
 
-          <div className="relative flex h-full w-[16.5%] items-center md:w-[14.5%] justify-center">
+          <div className="relative flex h-full w-[16.5%] items-center justify-center md:w-[14.5%] [@media(max-height:500px)]:w-[14.5%]">
             <HitDisc />
 
             {last_judgement && is_playing && (
@@ -358,7 +361,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 {last_judgement === "perfect" && <PerfectBurst />}
                 <div
                   className={clsx(
-                    "absolute bottom-[calc(50%+2.25rem)] right-0 whitespace-nowrap text-lg font-extrabold italic duration-150 animate-in fade-in zoom-in-50 [text-shadow:0_0_5px_#000,0_0_3px_#000,0_3px_0_#000] motion-reduce:animate-none md:bottom-[calc(50%+4.25rem)] md:right-auto md:text-4xl",
+                    "absolute bottom-[calc(50%+2.25rem)] right-0 whitespace-nowrap text-lg font-extrabold italic duration-150 animate-in fade-in zoom-in-50 [text-shadow:0_0_5px_#000,0_0_3px_#000,0_3px_0_#000] motion-reduce:animate-none md:bottom-[calc(50%+4.25rem)] md:right-auto md:text-4xl [@media(max-height:500px)]:bottom-[calc(50%+3.5rem)] [@media(max-height:500px)]:right-auto [@media(max-height:500px)]:text-2xl",
                     last_judgement === "perfect"
                       ? "text-amber-300"
                       : "text-white",
@@ -388,7 +391,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       <div className="relative h-[22%] shrink-0">
         <div
           aria-hidden
-          className="absolute bottom-4 right-4 h-16 w-20 md:bottom-6 md:right-10 md:h-24 md:w-32"
+          className="absolute bottom-4 right-4 h-16 w-20 md:bottom-6 md:right-10 md:h-24 md:w-32 [@media(max-height:500px)]:bottom-4 [@media(max-height:500px)]:right-6 [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:w-20"
         >
           <div className="absolute bottom-0 h-3/5 w-full rounded-[50%] border-2 border-black bg-gradient-to-b from-zinc-500 to-zinc-900 shadow-[0_6px_16px_4px_#000000b3]" />
           <div className="absolute bottom-[10%] left-[7%] h-1/2 w-[86%] rounded-[50%] bg-zinc-950" />

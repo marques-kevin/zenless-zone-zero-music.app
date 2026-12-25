@@ -8,13 +8,18 @@ const VINYL =
 // A light rim, then a dark halo: the disc stands out on any part of the scene.
 const RIM = "0 0 0 2px #d4d4d8, 0 0 0 4px #09090b, 0 6px 14px 4px #00000099";
 
+/** Smaller on phones, to leave some space between the discs. */
+export const DISC_SIZE =
+  "aspect-square w-[86%] max-w-[112px] md:w-[92%] [@media(max-height:500px)]:w-[84%]";
+
 export const Disc: React.FC<{ is_open: boolean; color: string }> = (props) => (
   <div
     style={
       props.is_open ? { backgroundImage: VINYL, boxShadow: RIM } : undefined
     }
     className={clsx(
-      "relative flex aspect-square w-[92%] max-w-[112px] items-center justify-center rounded-full bg-zinc-950 transition-transform duration-100 motion-reduce:transition-none",
+      DISC_SIZE,
+      "relative flex items-center justify-center rounded-full bg-zinc-950 transition-transform duration-100 motion-reduce:transition-none",
       !props.is_open && "scale-[0.62] border-2 border-zinc-600",
     )}
   >
