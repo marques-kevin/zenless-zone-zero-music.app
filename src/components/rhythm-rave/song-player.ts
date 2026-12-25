@@ -1,3 +1,5 @@
+import { fetchAudio } from "@/lib/rhythm-rave/fetch-audio";
+
 const FADE_OUT_S = 1;
 // Leaves room for the claps, which would saturate over a song at full volume.
 const SONG_VOLUME = 0.65;
@@ -47,11 +49,7 @@ export class SongPlayer {
   }
 
   async load(url: string) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${response.status} on ${url}`);
-    this.buffer = await this.context.decodeAudioData(
-      await response.arrayBuffer(),
-    );
+    this.buffer = await this.context.decodeAudioData(await fetchAudio(url));
   }
 
   /**
