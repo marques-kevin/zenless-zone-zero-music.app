@@ -9,9 +9,8 @@ const track = {
 };
 
 /** Transcribed from a recorded game. */
-export const pinking_hard_chart: Chart = {
+export const pinking_chart: Chart = {
   ...track,
-  level: "hard",
   sequences: [
     { start_beat: 0, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
     { start_beat: 4, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
@@ -73,46 +72,5 @@ export const pinking_hard_chart: Chart = {
     { start_beat: 144, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
     { start_beat: 147.5, step_beats: 0.25, open_discs: [1, 2, 3, 5, 6] },
     { start_beat: 149.5, step_beats: 0.25, open_discs: [1, 2, 3, 5, 6] },
-  ],
-};
-
-/**
- * Composed for this site: slower lights and half as many hits, all of them
- * hits of the hard chart too.
- */
-export const pinking_easy_chart: Chart = {
-  ...track,
-  level: "easy",
-  sequences: [
-    { start_beat: 1, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 9, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 17, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 24, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 28, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 32, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 36, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 41, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 49, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 53, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 57, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 61, step_beats: 0.5, open_discs: [1, 3, 5] },
-    { start_beat: 65, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 69, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 76, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 80, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 85, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 89, step_beats: 0.5, open_discs: [1, 3, 5] },
-    { start_beat: 93, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 98, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 105, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 109, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 113, step_beats: 0.5, open_discs: [1, 3, 5] },
-    { start_beat: 120, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 124, step_beats: 0.5, open_discs: [1, 3, 5] },
-    { start_beat: 128, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 132, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 137, step_beats: 1, open_discs: [1, 2, 3, 4, 5, 6] },
-    { start_beat: 144, step_beats: 0.5, open_discs: [1, 2, 3, 5, 6] },
-    { start_beat: 148, step_beats: 0.5, open_discs: [1, 2, 3, 4, 5, 6] },
   ],
 };

@@ -15,9 +15,8 @@ import {
   getResult,
   isAccelerationNext,
 } from "@/lib/rhythm-rave/engine";
-import { getScoreKey } from "@/lib/rhythm-rave/best-score";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
-import { Game, GameResult, Level } from "@/lib/rhythm-rave/types";
+import { Game, GameResult } from "@/lib/rhythm-rave/types";
 import { connector, ContainerProps } from "./container/rhythm-rave.container";
 import { Calibration } from "./calibration";
 import { Disc, HitDisc } from "./disc";
@@ -94,8 +93,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   const { offset_ms, setOffset } = useOffset();
   const [song, setSong] = useState<Song>(SONGS[0]);
   const [best_scores, setBestScores] = useState<BestScores>({});
-  const [level, setLevel] = useState<Level>("easy");
-  const chart = song.charts[level];
+  const { chart } = song;
   const discs = useMemo(
     () => Array.from({ length: chart.discs_count }, (_, i) => i + 1),
     [chart],
@@ -183,7 +181,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       if (outcome.status === "saved") {
         setBestScores((scores) => ({
           ...scores,
-          [getScoreKey(result)]: outcome.best,
+          [result.title_id]: outcome.best,
         }));
       }
       return outcome;
@@ -408,7 +406,6 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       {is_selecting && (
         <SongSelect
           selected={song}
-          level={level}
           best_scores={best_scores}
           exit_url={exit_url}
           is_loading={phase === "loading"}
@@ -416,7 +413,6 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           offset_ms={offset_ms}
           onOffsetChange={setOffset}
           onSelect={setSong}
-          onLevelChange={setLevel}
           onStart={start}
         />
       )}

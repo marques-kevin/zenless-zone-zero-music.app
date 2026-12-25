@@ -13,13 +13,12 @@ import {
 import { Chart, Game } from "../types";
 import { Album22Tracks } from "../../../database/albums/2.2";
 import { CHARTS } from "../charts";
-import { pinking_easy_chart, pinking_hard_chart } from "../charts/pinking";
+import { pinking_chart } from "../charts/pinking";
 
 // 120 BPM, first beat at 1 s. Hits at 4 s, 6 s and 6.75 s: the third sequence
 // starts on the hit of the second one.
 const chart: Chart = {
   title_id: "test",
-  level: "hard",
   bpm: 120,
   first_beat_s: 1,
   discs_count: 6,
@@ -142,7 +141,6 @@ describe("getResult", () => {
     const game = advance(press(createGame(chart), 4), 10);
     expect(getResult(game)).toEqual({
       title_id: "test",
-      level: "hard",
       perfect: 1,
       fail: 2,
       total: 3,
@@ -211,30 +209,20 @@ describe("board", () => {
   });
 });
 
-describe("pinking charts", () => {
-  it.each([
-    { chart: pinking_easy_chart, count: 30, first_hit_s: 3.695 },
-    { chart: pinking_hard_chart, count: 60, first_hit_s: 1.695 },
-  ])("cover the whole track, $chart.level", (expected) => {
-    const { sequences } = createGame(expected.chart);
-    expect(sequences).toHaveLength(expected.count);
-    expect(sequences[0].hit_s).toBeCloseTo(expected.first_hit_s);
+describe("pinking chart", () => {
+  it("covers the whole track", () => {
+    const { sequences } = createGame(pinking_chart);
+    expect(sequences).toHaveLength(60);
+    expect(sequences[0].hit_s).toBeCloseTo(1.695);
     expect(sequences[sequences.length - 1].hit_s).toBeCloseTo(75.695);
   });
 });
 
-describe.each(
-  CHARTS.flatMap(({ easy, hard }) => [
-    { chart: easy, level: "easy", title_id: easy.title_id },
-    { chart: hard, level: "hard", title_id: hard.title_id },
-  ]),
-)("$title_id $level chart", ({ chart, level, title_id }) => {
+describe.each(CHARTS)("$title_id chart", (chart) => {
   const { sequences } = createGame(chart);
-  const end_s = Album22Tracks.find((t) => t.title_id === title_id)!.duration;
-
-  it("has its song and its level", () => {
-    expect(chart).toMatchObject({ level, title_id });
-  });
+  const end_s = Album22Tracks.find(
+    (t) => t.title_id === chart.title_id,
+  )!.duration;
 
   it("starts early and ends with the song", () => {
     expect(sequences[0].start_s).toBeGreaterThanOrEqual(0);
@@ -296,45 +284,10 @@ describe.each(
       expect(getResult(advance(game, end_s)).rank).not.toBe("S");
     });
   });
-});
 
-describe("pinking easy chart", () => {
-  it("only asks for hits of the hard one", () => {
-    const hits = createGame(pinking_hard_chart).sequences.map((s) => s.hit_s);
-    createGame(pinking_easy_chart).sequences.forEach(({ hit_s }) => {
-      expect(hits.some((hit) => Math.abs(hit - hit_s) < 0.001)).toBe(true);
-    });
-  });
-});
-
-describe.each(CHARTS)("$easy.title_id levels", ({ easy, hard }) => {
-  it("are slower and shorter on easy", () => {
-    expect(easy.sequences.length).toBeLessThan(hard.sequences.length * 0.6);
-    createGame(easy).sequences.forEach(({ step_s }) => {
-      expect(step_s).toBeGreaterThan(0.2);
-    });
-  });
-
-  it("leave half a second between a hit and the next light on easy", () => {
-    const { sequences } = createGame(easy);
-    sequences.slice(1).forEach(({ start_s }, index) => {
-      expect(start_s - sequences[index].hit_s).toBeGreaterThan(0.499);
-    });
-  });
-
-  it("never repeat a sequence more than four times in a row on easy", () => {
-    const shapes = easy.sequences.map(
-      ({ step_beats, open_discs }) => `${step_beats}:${open_discs.join()}`,
-    );
-    shapes.slice(4).forEach((_, index) => {
-      expect(new Set(shapes.slice(index, index + 5)).size).toBeGreaterThan(1);
-    });
-  });
-
-  it("never have a light before the last hit on hard", () => {
+  it("never has a light before the last hit", () => {
     // The transcribed one does, in one place.
-    if (hard === pinking_hard_chart) return;
-    const { sequences } = createGame(hard);
+    if (chart === pinking_chart) return;
     sequences.slice(1).forEach(({ start_s }, index) => {
       expect(start_s - sequences[index].hit_s).toBeGreaterThan(-0.001);
     });

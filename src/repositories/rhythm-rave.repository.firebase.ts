@@ -8,7 +8,7 @@ import {
 import { IRepositoryResponse } from "@/interfaces/IRepositoryResponse";
 import { compareToBest } from "@/lib/rhythm-rave/best-score";
 
-/** Best scores live in the user's own document, one entry per song and level. */
+/** Best scores live in the user's own document, one entry per song. */
 export class RhythmRaveRepositoryFirebase implements IRhythmRaveRepository {
   constructor(private firebase: FirebaseService) {}
 
@@ -27,7 +27,7 @@ export class RhythmRaveRepositoryFirebase implements IRhythmRaveRepository {
 
   async save_if_best(params: {
     user_id: string;
-    score_key: string;
+    title_id: string;
     score: RhythmRaveBestScore;
   }): Promise<IRepositoryResponse<RhythmRaveSavedScore>> {
     try {
@@ -38,14 +38,14 @@ export class RhythmRaveRepositoryFirebase implements IRhythmRaveRepository {
         const snapshot = await transaction.get(user_ref);
         const saved = compareToBest(
           params.score,
-          snapshot.data()?.rhythm_rave?.[params.score_key],
+          snapshot.data()?.rhythm_rave?.[params.title_id],
         );
 
         if (saved.is_new_best) {
           // The document also holds the profile picture: merge, never replace.
           transaction.set(
             user_ref,
-            { rhythm_rave: { [params.score_key]: params.score } },
+            { rhythm_rave: { [params.title_id]: params.score } },
             { merge: true },
           );
         }
