@@ -1,7 +1,7 @@
 export const CALIBRATION_BPM = 90;
 export const CALIBRATION_BEAT_S = 60 / CALIBRATION_BPM;
 export const CALIBRATION_BEATS_PER_BAR = 4;
-export const CALIBRATION_TAPS = 12;
+export const CALIBRATION_TAPS = 8;
 
 /** The first taps serve to find the beat: not measured. */
 const WARM_UP_TAPS = 2;
@@ -61,11 +61,4 @@ export const measureDelay = (taps_s: number[]): number | null => {
   );
   // `|| 0` turns -0 into 0.
   return Math.round((delay_s * 1000) / STEP_MS) * STEP_MS || 0;
-};
-
-/** Distance of a tap from the nearest last beat of a bar, negative if early. */
-export const getHitDistance = (time_s: number) => {
-  const bar_s = CALIBRATION_BEATS_PER_BAR * CALIBRATION_BEAT_S;
-  const hit_s = bar_s - CALIBRATION_BEAT_S;
-  return wrap(time_s - hit_s, bar_s, -bar_s / 2);
 };
