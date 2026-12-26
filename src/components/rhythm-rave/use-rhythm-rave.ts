@@ -30,7 +30,7 @@ const END_DELAY_S = 1;
 export const useRhythmRave = (
   chart: Chart,
   offset_ms: number,
-  onFrame: (game: Game, time_s: number) => void,
+  onFrame: (game: Game, time_s: number, beat: number) => void,
   onEvent: (event: RhythmRaveEvents) => void,
 ) => {
   const [phase, setPhaseState] = useState<Phase>("idle");
@@ -42,6 +42,7 @@ export const useRhythmRave = (
   const phase_ref = useRef<Phase>("idle");
   const game_ref = useRef(game);
   const player_ref = useRef<SongPlayer | null>(null);
+  const loading_ref = useRef<Promise<void> | null>(null);
   const on_frame_ref = useRef(onFrame);
   on_frame_ref.current = onFrame;
   const on_event_ref = useRef(onEvent);
@@ -123,29 +124,41 @@ export const useRhythmRave = (
     }
   }, [chart, beat_s, setGame, setPhase]);
 
+  /**
+   * Loads the song before the game starts. A failure is reported by `start`.
+   * Call it from a user gesture: browsers keep the sound locked otherwise.
+   */
+  const prepare = useCallback(() => {
+    if (player_ref.current) return;
+
+    const player = new SongPlayer();
+    const load = async () => {
+      const track = tracks.find((t) => t.title_id === chart.title_id);
+      if (!track) throw new Error(`Unknown track ${chart.title_id}`);
+      await player.load(getCdnUrl(track.source));
+    };
+    player_ref.current = player;
+    loading_ref.current = load();
+    loading_ref.current.catch(() => {});
+  }, [chart]);
+
   const start = useCallback(async () => {
     if (phase_ref.current === "loading" || phase_ref.current === "playing") {
       return;
     }
 
-    if (player_ref.current) {
-      player_ref.current.resume();
-      launch();
-      return;
-    }
-
-    setPhase("loading");
     let player: SongPlayer | null = null;
 
     try {
-      const track = tracks.find((t) => t.title_id === chart.title_id);
-      if (!track) throw new Error(`Unknown track ${chart.title_id}`);
-
-      player = new SongPlayer();
-      player_ref.current = player;
-      await player.load(getCdnUrl(track.source));
-      // The page may have been left during the download.
-      if (player_ref.current !== player) return;
+      prepare();
+      player = player_ref.current;
+      player?.resume();
+      if (!player?.is_loaded) {
+        setPhase("loading");
+        await loading_ref.current;
+        // The page may have been left during the download.
+        if (player_ref.current !== player) return;
+      }
       launch();
     } catch (error) {
       console.error(error);
@@ -159,7 +172,7 @@ export const useRhythmRave = (
         data: { track_id: chart.title_id, reason: String(error).slice(0, 200) },
       });
     }
-  }, [chart, launch, setPhase]);
+  }, [chart, launch, prepare, setPhase]);
 
   const pause = useCallback(() => {
     if (phase_ref.current !== "playing") return;
@@ -216,7 +229,11 @@ export const useRhythmRave = (
       setBoardIndex(getBoardIndex(next, time_s));
       setCountdown(Math.ceil((chart.first_beat_s - time_s) / beat_s));
       setRemaining(Math.ceil(Math.min(end_s, end_s - time_s)));
-      on_frame_ref.current(next, time_s);
+      on_frame_ref.current(
+        next,
+        time_s,
+        (time_s - chart.first_beat_s) / beat_s,
+      );
 
       if (time_s >= end_s) {
         player.fadeOut();
@@ -272,6 +289,7 @@ export const useRhythmRave = (
     // 3, 2, 1, 0 for the start signal, then nothing.
     countdown: countdown >= 0 && countdown < COUNT_IN_BEATS ? countdown : null,
     remaining_s,
+    prepare,
     start,
     pause,
     resume,

@@ -71,7 +71,17 @@ export type RhythmRaveEvents =
       }
     >
   | BaseEvent<"rhythm-rave", "load-error", { track_id: string; reason: string }>
-  | BaseEvent<"rhythm-rave", "calibrate", { offset_ms: number }>;
+  | BaseEvent<"rhythm-rave", "calibrate", { offset_ms: number }>
+  | BaseEvent<
+      "rhythm-rave",
+      "tutorial",
+      {
+        outcome: "finish" | "skip" | "quit";
+        /** The lesson the player was in, from 1. */
+        lesson: number;
+        misses: number;
+      }
+    >;
 
 type GlobalEvents = BaseEvent<"global", "reload">;
 

@@ -33,7 +33,9 @@ import {
 import { BestScores, SongSelect } from "./song-select";
 import { getPrivacyUrl } from "@/utils/get-privacy-url";
 import { useOffset } from "./use-offset";
+import { TutorialGuide, TutorialSignal } from "./tutorial";
 import { useRhythmRave } from "./use-rhythm-rave";
+import { isTutorialSeen, useTutorial } from "./use-tutorial";
 
 const DISC_COLORS = [
   "#d946ef",
@@ -101,7 +103,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   );
 
   const draw = useCallback(
-    (game: Game, time_s: number) => {
+    (game: Game, time_s: number, beat: number) => {
       discs.forEach((disc, i) => {
         const element = lights_ref.current[i];
         const glow = glows_ref.current[i];
@@ -126,24 +128,53 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
       moveScene(
         { fans: fans_ref.current, woofers: woofers_ref.current },
-        (time_s - chart.first_beat_s) / (60 / chart.bpm),
+        beat,
       );
     },
-    [chart, discs],
+    [discs],
   );
 
   const {
     phase,
-    game,
-    board_index,
     countdown,
     remaining_s,
+    prepare,
     start,
     pause,
     resume,
-    hit,
     quit,
+    ...song_game
   } = useRhythmRave(chart, offset_ms, draw, props.onEvent);
+
+  const { tutorial, ...guide } = useTutorial(
+    offset_ms,
+    draw,
+    props.onEvent,
+    start,
+  );
+  const is_tutorial = tutorial !== null;
+  // The tutorial is played on the board of the game.
+  const game = tutorial?.game ?? song_game.game;
+  const board_index = is_tutorial ? 0 : song_game.board_index;
+  const hit = is_tutorial ? guide.hit : song_game.hit;
+
+  const startTutorial = guide.start;
+  const openTutorial = useCallback(() => {
+    try {
+      // Both need the user gesture. The song loads during the tutorial.
+      prepare();
+      startTutorial();
+    } catch {
+      // Without sound, `start` shows the error.
+      start();
+    }
+  }, [prepare, start, startTutorial]);
+
+  const has_played = Object.keys(best_scores).length > 0;
+  const play = useCallback(() => {
+    if (has_played || isTutorialSeen()) start();
+    else openTutorial();
+  }, [has_played, openTutorial, start]);
 
   const reportCalibration = (value: number) =>
     props.onEvent({
@@ -198,25 +229,28 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   );
 
   const is_selecting =
-    phase === "idle" || phase === "loading" || phase === "error";
+    !is_tutorial &&
+    (phase === "idle" || phase === "loading" || phase === "error");
+  const is_playing = phase === "playing";
+  const is_hitting = is_playing || is_tutorial;
 
   // After an in-app navigation, Gatsby takes the focus away from Start.
   useEffect(() => {
-    if (phase !== "idle" && phase !== "error") return;
+    if (!is_selecting || phase === "loading") return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Space" || event.repeat) return;
       if ((event.target as Element).closest("a, button, input")) return;
       event.preventDefault();
-      start();
+      play();
     };
 
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [phase, start]);
+  }, [is_selecting, phase, play]);
 
   useEffect(() => {
-    if (phase !== "playing") return;
+    if (!is_hitting) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== "Space") return;
@@ -239,20 +273,19 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       document.removeEventListener("keyup", onKeyUp);
       setIsPressed(false);
     };
-  }, [phase, hit]);
+  }, [is_hitting, hit]);
 
   const result = getResult(game);
   const { open_discs } = game.sequences[board_index];
   const last_judged_index =
     game.judgements.filter((judgement) => judgement !== null).length - 1;
   const last_judgement = game.judgements[last_judged_index];
-  const is_playing = phase === "playing";
 
   return (
     <div
-      data-phase={phase}
+      data-phase={is_tutorial ? "tutorial" : phase}
       onPointerDown={(event) => {
-        if (!is_playing) return;
+        if (!is_hitting) return;
         setIsPressed(true);
         hit(event.timeStamp);
       }}
@@ -260,7 +293,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       onPointerCancel={() => setIsPressed(false)}
       className={clsx(
         "relative flex h-[100dvh] select-none flex-col overflow-hidden bg-zinc-950 text-zinc-50",
-        is_playing && "touch-none",
+        is_hitting && "touch-none",
       )}
     >
       <Backdrop />
@@ -270,7 +303,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       {/* Dims all the scenery, so that the discs and the lights lead. */}
       <div className="pointer-events-none absolute inset-0 bg-[#0b0214]/45" />
 
-      {result.perfect >= result.total / 2 && (
+      {!is_tutorial && result.perfect >= result.total / 2 && (
         <div className="pointer-events-none absolute inset-0 z-10 shadow-[inset_0_0_32px_6px_#a855f7] md:shadow-[inset_0_0_60px_10px_#a855f7]" />
       )}
 
@@ -308,7 +341,10 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
             <button
               type="button"
               onPointerDown={stopPropagation}
-              onClick={quit}
+              onClick={() => {
+                guide.quit();
+                quit();
+              }}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-950 hover:bg-zinc-800"
             >
               <XIcon className="h-5 w-5" />
@@ -363,8 +399,9 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
           <div className="relative flex h-full w-[16.5%] items-center justify-center md:w-[14.5%] [@media(max-height:500px)]:w-[14.5%]">
             <HitDisc />
+            {is_tutorial && <TutorialSignal count={guide.count} />}
 
-            {last_judgement && is_playing && (
+            {last_judgement && is_hitting && guide.count === null && (
               <React.Fragment key={last_judged_index}>
                 {last_judgement === "perfect" && <PerfectBurst />}
                 <div
@@ -414,6 +451,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         </div>
       </div>
 
+      {tutorial && <TutorialGuide tutorial={tutorial} onSkip={guide.skip} />}
+
       {is_selecting && (
         <SongSelect
           selected={song}
@@ -426,7 +465,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           onCalibrated={reportCalibration}
           privacy_url={getPrivacyUrl(locale)}
           onSelect={setSong}
-          onStart={start}
+          onStart={play}
+          onTutorial={openTutorial}
         />
       )}
 
