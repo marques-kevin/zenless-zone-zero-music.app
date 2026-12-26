@@ -1,6 +1,5 @@
 export const CALIBRATION_BPM = 90;
 export const CALIBRATION_BEAT_S = 60 / CALIBRATION_BPM;
-export const CALIBRATION_BEATS_PER_BAR = 4;
 export const CALIBRATION_TAPS = 8;
 
 /** The first taps serve to find the beat: not measured. */

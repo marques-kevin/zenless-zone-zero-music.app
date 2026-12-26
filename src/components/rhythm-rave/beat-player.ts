@@ -1,21 +1,26 @@
-import {
-  CALIBRATION_BEAT_S,
-  CALIBRATION_BEATS_PER_BAR,
-} from "@/lib/rhythm-rave/calibration";
+import { GameSound } from "@/lib/rhythm-rave/types";
 import { getOutputLatency } from "./song-player";
+import { createInstruments, playInstrument } from "./sounds";
 
 const START_DELAY_S = 0.4;
-const VOLUME = 0.7;
+const BEATS_PER_BAR = 4;
 
 /** Plays a bar of drums in a loop, without any file to download. */
-export class CalibrationPlayer {
+export class BeatPlayer {
   private context = new AudioContext();
+  private instruments = createInstruments(
+    this.context,
+    this.context.destination,
+  );
   private started_at_s: number;
 
   /** Call it from a user gesture: browsers keep the sound locked otherwise. */
-  constructor() {
+  constructor(
+    private beat_s: number,
+    volume: number,
+  ) {
     const gain = this.context.createGain();
-    gain.gain.value = VOLUME;
+    gain.gain.value = volume;
     gain.connect(this.context.destination);
 
     const source = this.context.createBufferSource();
@@ -30,15 +35,15 @@ export class CalibrationPlayer {
   /** A kick on each beat, higher and with a snare on the last one. */
   private createBar() {
     const { sampleRate } = this.context;
-    const beat_length = CALIBRATION_BEAT_S * sampleRate;
-    const length = Math.round(beat_length * CALIBRATION_BEATS_PER_BAR);
+    const beat_length = this.beat_s * sampleRate;
+    const length = Math.round(beat_length * BEATS_PER_BAR);
     const buffer = this.context.createBuffer(1, length, sampleRate);
     const samples = buffer.getChannelData(0);
 
     for (let i = 0; i < length; i += 1) {
       const beat = Math.floor(i / beat_length);
       const time_s = (i - beat * beat_length) / sampleRate;
-      const is_last = beat === CALIBRATION_BEATS_PER_BAR - 1;
+      const is_last = beat === BEATS_PER_BAR - 1;
       // The pitch falls quickly, which gives a sharp attack.
       const kick =
         Math.sin(
@@ -54,6 +59,13 @@ export class CalibrationPlayer {
     }
 
     return buffer;
+  }
+
+  /** Places sounds on the clock of the drums. */
+  schedule(sounds: GameSound[]) {
+    sounds.forEach(({ sound, time_s }) =>
+      playInstrument(this.instruments[sound], this.started_at_s + time_s),
+    );
   }
 
   /** Time since the first beat, as the browser believes it is heard. */

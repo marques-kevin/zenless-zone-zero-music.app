@@ -1,6 +1,6 @@
 import { fetchAudio } from "@/lib/rhythm-rave/fetch-audio";
 import { GameSound, Sound } from "@/lib/rhythm-rave/types";
-import { Instrument, createInstrument } from "./sounds";
+import { Instrument, createInstruments, playInstrument } from "./sounds";
 
 const FADE_OUT_S = 1;
 // Leaves room for the sounds of the game, which would saturate over a song at
@@ -33,16 +33,16 @@ export class SongPlayer {
     this.song = this.context.createGain();
     this.song.gain.value = SONG_VOLUME;
     this.song.connect(this.gain);
-    this.instruments = {
-      tick: createInstrument(this.context, "tick", this.gain),
-      "soft-tick": createInstrument(this.context, "soft-tick", this.gain),
-      clap: createInstrument(this.context, "clap", this.gain),
-    };
+    this.instruments = createInstruments(this.context, this.gain);
     this.resume();
   }
 
   async load(url: string) {
     this.buffer = await this.context.decodeAudioData(await fetchAudio(url));
+  }
+
+  get is_loaded() {
+    return this.buffer !== null;
   }
 
   /**
@@ -62,16 +62,9 @@ export class SongPlayer {
     this.source.connect(this.song);
     this.started_at_s = this.context.currentTime + delay_s;
     this.source.start(this.started_at_s);
-    this.scheduled = sounds.map((sound) => this.schedule(sound));
-  }
-
-  private schedule({ sound, time_s }: GameSound) {
-    const { buffer, input } = this.instruments[sound];
-    const source = this.context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(input);
-    source.start(this.started_at_s + time_s);
-    return source;
+    this.scheduled = sounds.map(({ sound, time_s }) =>
+      playInstrument(this.instruments[sound], this.started_at_s + time_s),
+    );
   }
 
   /** Position in the track of the sound that reaches the player now. */

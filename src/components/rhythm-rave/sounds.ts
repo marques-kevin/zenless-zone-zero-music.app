@@ -43,8 +43,7 @@ const SOUNDS: Record<Sound, SoundSettings> = {
 
 export type Instrument = { buffer: AudioBuffer; input: AudioNode };
 
-/** Prepares a sound: play its buffer into its input. */
-export const createInstrument = (
+const createInstrument = (
   context: AudioContext,
   sound: Sound,
   output: AudioNode,
@@ -66,4 +65,25 @@ export const createInstrument = (
   input.connect(gain).connect(output);
 
   return { buffer, input };
+};
+
+export const createInstruments = (
+  context: AudioContext,
+  output: AudioNode,
+): Record<Sound, Instrument> => ({
+  tick: createInstrument(context, "tick", output),
+  "soft-tick": createInstrument(context, "soft-tick", output),
+  clap: createInstrument(context, "clap", output),
+});
+
+/** Plays a sound at a time of the clock of its context. */
+export const playInstrument = (
+  { buffer, input }: Instrument,
+  at_s: number,
+) => {
+  const source = input.context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(input);
+  source.start(at_s);
+  return source;
 };

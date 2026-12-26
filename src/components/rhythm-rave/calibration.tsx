@@ -8,10 +8,11 @@ import {
   CALIBRATION_TAPS,
   measureDelay,
 } from "@/lib/rhythm-rave/calibration";
-import { CalibrationPlayer } from "./calibration-player";
+import { BeatPlayer } from "./beat-player";
 import { HitDisc } from "./disc";
 import { MAX_OFFSET_MS } from "./use-offset";
 
+const VOLUME = 0.7;
 const OFFSET_STEP_MS = 10;
 /** Without a tap for this long, the next one starts a new measure. */
 const REST_MS = 1500;
@@ -109,13 +110,13 @@ const CalibrationContent: React.FC<{
   onChange: (value: number) => void;
 }> = (props) => {
   const content_ref = useRef<HTMLDivElement>(null);
-  const player_ref = useRef<CalibrationPlayer | null>(null);
+  const player_ref = useRef<BeatPlayer | null>(null);
   const last_tap_ms_ref = useRef(0);
   const [taps, setTaps] = useState<number[]>([]);
   const [status, setStatus] = useState<Status>("tapping");
 
   useEffect(() => {
-    const player = new CalibrationPlayer();
+    const player = new BeatPlayer(CALIBRATION_BEAT_S, VOLUME);
     player_ref.current = player;
 
     const onVisibilityChange = () => {
