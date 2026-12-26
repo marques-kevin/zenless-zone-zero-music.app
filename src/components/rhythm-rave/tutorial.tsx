@@ -62,7 +62,7 @@ export const TutorialGuide: React.FC<{
           >
             <FormattedMessage id={`rhythm-rave/tutorial/${text}`} />
           </p>
-          {text === "watch" && (
+          {(text === "watch" || text === "missed") && (
             <p
               dir="auto"
               className="mt-1 text-xs font-semibold text-zinc-200 min-[360px]:text-sm md:text-base"

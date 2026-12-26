@@ -438,6 +438,18 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           aria-hidden
           className="absolute bottom-4 right-4 h-16 w-20 md:bottom-6 md:right-10 md:h-24 md:w-32 [@media(max-height:500px)]:bottom-4 [@media(max-height:500px)]:right-6 [@media(max-height:500px)]:h-16 [@media(max-height:500px)]:w-20"
         >
+          {/* Only with a mouse: touch screens rarely come with a keyboard. */}
+          <kbd
+            dir="auto"
+            className={clsx(
+              "absolute bottom-1 right-full mr-3 hidden whitespace-nowrap rounded-lg border-2 bg-zinc-900 px-5 py-1.5 font-sans text-base font-extrabold md:mr-5 md:px-8 md:text-lg [@media(hover:hover)_and_(pointer:fine)]:block",
+              is_pressed
+                ? "translate-y-1 border-amber-300 text-amber-300"
+                : "border-zinc-400 text-zinc-50 shadow-[0_4px_0_#a1a1aa]",
+            )}
+          >
+            <FormattedMessage id="rhythm-rave/space-key" />
+          </kbd>
           <div className="absolute bottom-0 h-3/5 w-full rounded-[50%] border-2 border-black bg-gradient-to-b from-zinc-500 to-zinc-900 shadow-[0_6px_16px_4px_#000000b3]" />
           <div className="absolute bottom-[10%] left-[7%] h-1/2 w-[86%] rounded-[50%] bg-zinc-950" />
           <div

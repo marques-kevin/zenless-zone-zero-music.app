@@ -177,7 +177,9 @@ export const SongSelect: React.FC<{
             ) : (
               <p dir="auto">
                 <FormattedMessage id="rhythm-rave/rules" />{" "}
-                <FormattedMessage id="rhythm-rave/controls" />
+                <span className="font-bold text-zinc-50">
+                  <FormattedMessage id="rhythm-rave/controls" />
+                </span>
               </p>
             )}
           </div>
