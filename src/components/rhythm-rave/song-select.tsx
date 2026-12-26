@@ -1,7 +1,7 @@
 import React from "react";
 import clsx from "clsx";
 import { Link } from "gatsby";
-import { ShieldIcon, SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
+import { GraduationCapIcon, ShieldIcon, SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { RhythmRaveBestScore } from "@/interfaces/IRhythmRaveRepository";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
@@ -111,6 +111,7 @@ export const SongSelect: React.FC<{
   privacy_url: string;
   onSelect: (song: Song) => void;
   onStart: () => void;
+  onTutorial: () => void;
 }> = (props) => {
   return (
     <div className="absolute inset-0 z-40 flex flex-col bg-zinc-800">
@@ -127,9 +128,20 @@ export const SongSelect: React.FC<{
         <h1 className="text-xl font-extrabold italic md:text-2xl">
           Rhythm Rave
         </h1>
+        <button
+          type="button"
+          disabled={props.is_loading}
+          onClick={props.onTutorial}
+          className="ml-auto flex items-center gap-2 rounded-full border-2 border-zinc-600 bg-zinc-900 px-3 py-1 text-sm font-extrabold italic outline-none hover:bg-zinc-700 focus-visible:ring-4 focus-visible:ring-white disabled:opacity-60"
+        >
+          <GraduationCapIcon className="h-4 w-4 shrink-0" />
+          <span className="sr-only min-[480px]:not-sr-only">
+            <FormattedMessage id="rhythm-rave/tutorial/title" />
+          </span>
+        </button>
         <Link
           to={props.privacy_url}
-          className="ml-auto rounded p-2 text-xs text-zinc-400 outline-none hover:text-zinc-50 focus-visible:ring-4 focus-visible:ring-white"
+          className="rounded p-2 text-xs text-zinc-400 outline-none hover:text-zinc-50 focus-visible:ring-4 focus-visible:ring-white"
         >
           {/* The longest translations do not fit next to the title. */}
           <ShieldIcon className="h-4 w-4 min-[400px]:hidden" />
