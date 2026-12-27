@@ -15,6 +15,7 @@ export const RETRY_WINDOW_S = 0.3;
 
 /** Share of perfect hits needed for each rank, best rank first. */
 export const RANK_THRESHOLDS: Array<{ rank: Rank; ratio: number }> = [
+  { rank: "S+", ratio: 1 },
   { rank: "S", ratio: 0.75 },
   { rank: "A", ratio: 0.2 },
   { rank: "B", ratio: 0.1 },
@@ -104,18 +105,23 @@ export const press = (current_game: Game, time_s: number): Game => {
   return in_progress === -1 ? game : judge(game, in_progress, "fail");
 };
 
+/** null below the last threshold. */
+export const getRank = (perfect: number, total: number): Rank | null => {
+  const ratio = total === 0 ? 0 : perfect / total;
+  return RANK_THRESHOLDS.find((r) => ratio >= r.ratio)?.rank ?? null;
+};
+
 export const getResult = (game: Game): GameResult => {
   const total = game.judgements.length;
   const perfect = game.judgements.filter((j) => j === "perfect").length;
   const fail = game.judgements.filter((j) => j === "fail").length;
-  const ratio = total === 0 ? 0 : perfect / total;
 
   return {
     title_id: game.title_id,
     perfect,
     fail,
     total,
-    rank: RANK_THRESHOLDS.find((r) => ratio >= r.ratio)?.rank ?? null,
+    rank: getRank(perfect, total),
   };
 };
 
