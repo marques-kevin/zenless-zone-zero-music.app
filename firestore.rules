@@ -61,7 +61,15 @@ service cloud.firestore {
           'rhythm-rave-event-theme-my-curse-my-fate': 73,
           'rhythm-rave-event-theme-original-me': 78,
           'rhythm-rave-event-theme-uniforms-shark-tails-scissors': 80,
-          'rhythm-rave-event-theme-wonderland-trickery': 95
+          'rhythm-rave-event-theme-wonderland-trickery': 95,
+          'come-alive': 75,
+          'endless-construction-day': 65,
+          '60-percent-daily': 58,
+          'hugo--boss-theme': 82,
+          'derailed-order-night': 76,
+          'derailed-order-day': 77,
+          '60-percent-daily-leisure': 74,
+          'gatcha-theme': 79
         }[titleId];
       }
 

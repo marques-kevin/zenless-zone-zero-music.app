@@ -4,6 +4,7 @@ import {
   advance,
   createGame,
   getBoardIndex,
+  getDuration,
   getLight,
   getResult,
   getSounds,
@@ -11,7 +12,7 @@ import {
   press,
 } from "../engine";
 import { Chart, Game } from "../types";
-import { Album22Tracks } from "../../../database/albums/2.2";
+import { tracks } from "../../../database/tracks";
 import { CHARTS } from "../charts";
 import { pinking_chart } from "../charts/pinking";
 
@@ -183,6 +184,13 @@ describe("getSounds", () => {
   });
 });
 
+describe("getDuration", () => {
+  it("counts from the start of the sound to the last hit", () => {
+    expect(getDuration(chart)).toBeCloseTo(6.75);
+    expect(getDuration({ ...chart, start_s: 0.5 })).toBeCloseTo(6.25);
+  });
+});
+
 describe("board", () => {
   it("shows a sequence until its hit", () => {
     const game = createGame(chart);
@@ -221,16 +229,25 @@ describe("pinking chart", () => {
 
 describe.each(CHARTS)("$title_id chart", (chart) => {
   const { sequences } = createGame(chart);
-  const end_s = Album22Tracks.find(
-    (t) => t.title_id === chart.title_id,
-  )!.duration;
+  const start_s = chart.start_s ?? 0;
+  const end_s = tracks.find((t) => t.title_id === chart.title_id)!.duration;
 
-  it("starts early and ends with the song", () => {
-    expect(sequences[0].start_s).toBeGreaterThanOrEqual(0);
-    expect(sequences[0].hit_s).toBeLessThan(6);
+  it("starts early and ends before the song", () => {
+    expect(sequences[0].start_s).toBeGreaterThanOrEqual(start_s);
+    expect(sequences[0].hit_s).toBeLessThan(start_s + 6);
     const last_hit_s = sequences[sequences.length - 1].hit_s;
-    expect(last_hit_s).toBeGreaterThan(end_s - 6);
     expect(last_hit_s).toBeLessThan(end_s - 1);
+  });
+
+  it("lasts about as long as the songs of the event", () => {
+    expect(getDuration(chart)).toBeGreaterThan(70);
+    expect(getDuration(chart)).toBeLessThan(110);
+  });
+
+  it("starts the sound during the count-in, not before", () => {
+    const lead_s = chart.first_beat_s - start_s;
+    expect(lead_s).toBeGreaterThanOrEqual(0);
+    expect(lead_s).toBeLessThanOrEqual((4 * 60) / chart.bpm);
   });
 
   it("can be played without a miss", () => {
@@ -279,7 +296,7 @@ describe.each(CHARTS)("$title_id chart", (chart) => {
 
     phases.forEach((phase_s) => {
       let game = createGame(chart);
-      for (let time_s = phase_s; time_s < end_s; time_s += 1 / rate) {
+      for (let time_s = start_s + phase_s; time_s < end_s; time_s += 1 / rate) {
         game = press(game, time_s);
       }
       expect(["S", "S+"]).not.toContain(getResult(advance(game, end_s)).rank);

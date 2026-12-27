@@ -87,21 +87,27 @@ export const useRhythmRave = (
     if (!is_running_ref.current || !player) return;
     is_running_ref.current = false;
 
-    const end_s = getLastHit(game_ref.current) + END_DELAY_S;
-    const progress = Math.max(0, Math.min(1, getTime(player) / end_s));
+    const start_s = chart.start_s ?? 0;
+    const duration_s = getLastHit(game_ref.current) + END_DELAY_S - start_s;
+    const played_s = getTime(player) - start_s;
+    const progress = Math.max(0, Math.min(1, played_s / duration_s));
     on_event_ref.current({
       category: "rhythm-rave",
       action: "quit",
       data: { ...getStats(), progress_percent: Math.round(progress * 100) },
     });
-  }, [getStats, getTime]);
+  }, [chart, getStats, getTime]);
 
   const launch = useCallback(() => {
     const new_game = createGame(chart);
     setGame(new_game);
     setBoardIndex(0);
     player_ref.current?.start(
-      COUNT_IN_BEATS * beat_s - chart.first_beat_s,
+      {
+        start_s: chart.start_s ?? 0,
+        first_beat_s: chart.first_beat_s,
+        count_in_s: COUNT_IN_BEATS * beat_s,
+      },
       getSounds(new_game),
     );
 
@@ -228,7 +234,7 @@ export const useRhythmRave = (
 
       setBoardIndex(getBoardIndex(next, time_s));
       setCountdown(Math.ceil((chart.first_beat_s - time_s) / beat_s));
-      setRemaining(Math.ceil(Math.min(end_s, end_s - time_s)));
+      setRemaining(Math.ceil(end_s - Math.max(chart.start_s ?? 0, time_s)));
       on_frame_ref.current(
         next,
         time_s,

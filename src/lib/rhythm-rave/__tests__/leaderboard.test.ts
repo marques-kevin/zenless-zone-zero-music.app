@@ -32,7 +32,7 @@ describe("getLeaderboardEntries", () => {
 
   it("has the same number of hits as the Firestore rules", () => {
     const rules = readFileSync("firestore.rules", "utf-8");
-    const totals = [...rules.matchAll(/'(rhythm-rave-event-[\w-]+)': (\d+)/g)];
+    const totals = [...rules.matchAll(/'([\w-]+)': (\d+)/g)];
     expect(
       Object.fromEntries(totals.map(([, id, total]) => [id, Number(total)])),
     ).toEqual(
