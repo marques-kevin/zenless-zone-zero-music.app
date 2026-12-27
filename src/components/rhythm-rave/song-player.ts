@@ -3,6 +3,8 @@ import { GameSound, Sound } from "@/lib/rhythm-rave/types";
 import { Instrument, createInstruments, playInstrument } from "./sounds";
 
 const FADE_OUT_S = 1;
+/** Avoids a click when a song starts from its middle. */
+const FADE_IN_S = 0.03;
 // Leaves room for the sounds of the game, which would saturate over a song at
 // full volume.
 const SONG_VOLUME = 0.6;
@@ -46,11 +48,14 @@ export class SongPlayer {
   }
 
   /**
-   * Starts the track after a delay, during which the time is negative. The
-   * sounds of the game are placed on the same clock as the track, never on the
+   * Starts the track at `start_s`, so that the clock reaches `first_beat_s`
+   * after `count_in_s`. The sounds of the game are placed on the same clock as the track, never on the
    * presses, so that they always stay on the beat.
    */
-  start(delay_s: number, sounds: GameSound[]) {
+  start(
+    params: { start_s: number; first_beat_s: number; count_in_s: number },
+    sounds: GameSound[],
+  ) {
     if (!this.buffer) return;
 
     this.source?.disconnect();
@@ -60,8 +65,17 @@ export class SongPlayer {
     this.source = this.context.createBufferSource();
     this.source.buffer = this.buffer;
     this.source.connect(this.song);
-    this.started_at_s = this.context.currentTime + delay_s;
-    this.source.start(this.started_at_s);
+    this.started_at_s =
+      this.context.currentTime + params.count_in_s - params.first_beat_s;
+
+    const source_start_s = this.started_at_s + params.start_s;
+    this.source.start(source_start_s, params.start_s);
+    this.song.gain.cancelScheduledValues(0);
+    this.song.gain.setValueAtTime(0, source_start_s);
+    this.song.gain.linearRampToValueAtTime(
+      SONG_VOLUME,
+      source_start_s + FADE_IN_S,
+    );
     this.scheduled = sounds.map(({ sound, time_s }) =>
       playInstrument(this.instruments[sound], this.started_at_s + time_s),
     );

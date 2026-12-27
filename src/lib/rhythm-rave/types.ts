@@ -12,6 +12,11 @@ export type Chart = {
   bpm: number;
   /** Position of the first beat in the audio file. */
   first_beat_s: number;
+  /**
+   * Position in the audio file where the sound starts, for a song played from
+   * its middle. At most 4 beats, the count-in, before the first beat.
+   */
+  start_s?: number;
   /** Discs that light up, without the final one that the player hits. */
   discs_count: number;
   sequences: ChartSequence[];

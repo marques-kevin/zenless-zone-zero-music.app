@@ -4,6 +4,7 @@ import { Link } from "gatsby";
 import { GraduationCapIcon, ShieldIcon, SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { RhythmRaveBestScore } from "@/interfaces/IRhythmRaveRepository";
+import { getDuration } from "@/lib/rhythm-rave/engine";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
 import { formatTime } from "@/lib/utils";
 import { Calibration } from "./calibration";
@@ -76,7 +77,7 @@ const RecordCard: React.FC<{
         <div className="text-[10px] uppercase">
           <FormattedMessage id="rhythm-rave/duration" />
         </div>
-        <div className="tabular-nums">{formatTime(song.track.duration)}</div>
+        <div className="tabular-nums">{formatTime(getDuration(song.chart))}</div>
       </div>
     </div>
     <div className="flex shrink-0 items-center justify-between gap-3 bg-zinc-900 px-4 py-2 md:py-3 [@media(max-height:500px)]:py-1">

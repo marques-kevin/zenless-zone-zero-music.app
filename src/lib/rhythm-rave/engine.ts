@@ -122,6 +122,10 @@ export const getResult = (game: Game): GameResult => {
 export const getLastHit = (game: Game) =>
   Math.max(0, ...game.sequences.map((sequence) => sequence.hit_s));
 
+/** Seconds of the song that are played, up to the last hit. */
+export const getDuration = (chart: Chart) =>
+  getLastHit(createGame(chart)) - (chart.start_s ?? 0);
+
 /**
  * Every sound of the game: one per step, then a clap on the beat of the hit,
  * even when the player misses it.

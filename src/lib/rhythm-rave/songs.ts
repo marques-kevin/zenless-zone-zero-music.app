@@ -11,7 +11,7 @@ export type Song = {
 
 const TITLE_PREFIX = "Rhythm Rave Event Theme - ";
 
-/** The songs of the event. */
+/** The songs of the event, then the most liked ones of the site. */
 export const SONGS: Song[] = CHARTS.flatMap((chart) => {
   const track = tracks.find((t) => t.title_id === chart.title_id);
   if (!track) return [];
