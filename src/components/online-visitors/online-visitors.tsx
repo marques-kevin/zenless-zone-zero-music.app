@@ -1,5 +1,5 @@
 import React, { useEffect } from "react";
-import { FormattedNumber, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 import { connector, ContainerProps } from "./container/online-visitors.container";
 
 const REFRESH_MS = 60 * 1000;
@@ -38,17 +38,10 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
 
   return (
     <div
-      title={label}
       className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-zinc-800 px-3 py-1.5 text-sm tabular-nums text-zinc-200"
     >
       <OnlineDot />
-      {/* The search bar leaves little room on medium screens. */}
-      <span aria-hidden className="hidden md:inline xl:hidden">
-        <FormattedNumber value={props.online_visitors} />
-      </span>
-      <span dir="auto" className="md:sr-only xl:not-sr-only">
-        {label}
-      </span>
+      <span dir="auto">{label}</span>
     </div>
   );
 };

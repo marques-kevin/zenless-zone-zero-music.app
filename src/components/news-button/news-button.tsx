@@ -16,10 +16,10 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   return (
     <button
       onClick={props.onClick}
-      className="relative outline-none w-11 h-11 md:w-8 md:h-8 flex items-center justify-center rounded hover:bg-zinc-700"
+      className="relative outline-none w-11 h-11 flex items-center justify-center rounded hover:bg-zinc-700"
     >
       {should_show_new_news_icon && (
-        <div className="absolute top-1.5 right-1.5 md:top-0 md:right-0 h-2 w-2 rounded-full bg-red-500" />
+        <div className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-red-500" />
       )}
       <BellIcon className="h-5 w-5" />
       <span className="sr-only">

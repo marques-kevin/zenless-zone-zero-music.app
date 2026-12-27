@@ -1,0 +1,47 @@
+import React from "react";
+import {
+  connector,
+  ContainerProps,
+} from "./container/modal-buy-me-coffee.container";
+import { CoffeeIcon } from "lucide-react";
+import { Modal, ModalDescription, ModalTitle } from "../ui/modal";
+import { Button } from "../ui/button";
+import { useModal } from "@/hooks/use-modal";
+import { MODAL_KEYS } from "@/constants/modal-keys";
+import ReactMarkdown from "react-markdown";
+import { useIntl } from "react-intl";
+
+const Wrapper: React.FC<ContainerProps> = (props) => {
+  const { formatMessage } = useIntl();
+  const { isOpen } = useModal(MODAL_KEYS["buy-me-coffee"]);
+
+  return (
+    <Modal isOpen={isOpen} onClose={props.onClose}>
+      <ModalTitle>
+        {formatMessage({ id: "buy-me-coffee-button/title" })}
+      </ModalTitle>
+      <ModalDescription>
+        <ReactMarkdown>
+          {formatMessage({
+            id: "buy-me-coffee-button/description",
+          })}
+        </ReactMarkdown>
+      </ModalDescription>
+      <div className="mt-4">
+        <a
+          href="https://www.buymeacoffee.com/kevinmarques"
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={props.onClickLink}
+        >
+          <Button>
+            <CoffeeIcon className="w-5 h-5" />{" "}
+            {formatMessage({ id: "buy-me-coffee-button/buy-me-a-coffee" })}
+          </Button>
+        </a>
+      </div>
+    </Modal>
+  );
+};
+
+export const ModalBuyMeCoffee = connector(Wrapper);

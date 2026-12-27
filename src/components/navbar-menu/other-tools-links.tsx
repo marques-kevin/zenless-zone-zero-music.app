@@ -1,14 +1,7 @@
 import React from "react";
 
-import { ExternalLinkIcon, LayoutGridIcon } from "lucide-react";
+import { ExternalLinkIcon } from "lucide-react";
 
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuPortal,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from "../ui/dropdown-menu";
 import { FormattedMessage } from "../formatted-message/formatted-message";
 import { tinycardoUrl } from "@/constants/config";
 
@@ -61,26 +54,3 @@ export const OtherToolsLinks: React.FC = () => (
     ))}
   </>
 );
-
-export const NavbarOtherTools: React.FC = (props) => {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger>
-        <div className="relative outline-none w-8 h-8 flex items-center justify-center rounded hover:bg-zinc-700">
-          <LayoutGridIcon className="h-5 w-5" />
-        </div>
-      </DropdownMenuTrigger>
-      <DropdownMenuPortal>
-        <DropdownMenuContent className="max-w-[400px] w-full mt-1 bg-zinc-800 rounded py-4">
-          <div className="text-sm text-zinc-200 mx-4 border-b border-zinc-700 pb-2">
-            <FormattedMessage id="navbar-other-tools/title" />
-          </div>
-
-          <div className="grid grid-cols-1 gap-2 mt-4">
-            <OtherToolsLinks />
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenuPortal>
-    </DropdownMenu>
-  );
-};

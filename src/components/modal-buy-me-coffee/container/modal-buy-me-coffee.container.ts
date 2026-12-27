@@ -7,15 +7,6 @@ import { MODAL_KEYS } from "@/constants/modal-keys";
 const mapState = (state: RootState) => ({});
 
 const mapDispatch = (dispatch: any) => ({
-  onOpen: () => {
-    dispatch(
-      actions.global.$analytics({
-        category: "buy-me-coffee",
-        action: "button-navbar-clicked",
-      })
-    );
-    dispatch(actions.modals.$open({ key: MODAL_KEYS["buy-me-coffee"] }));
-  },
   onClickLink: () => {
     dispatch(
       actions.global.$analytics({
