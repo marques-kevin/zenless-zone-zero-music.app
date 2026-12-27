@@ -8,6 +8,7 @@ import { getCdnUrl } from "@/utils/get-cdn-url";
 
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const reported_track_ref = useRef<typeof props.current_track | null>(null);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -20,6 +21,11 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   }, [props.is_playing, props.current_track]);
 
   useEffect(() => {
+    // The page opens with a random track, which nobody has played yet.
+    if (!props.is_playing) return;
+    if (reported_track_ref.current === props.current_track) return;
+    reported_track_ref.current = props.current_track;
+
     const service = new AnalyticsServiceUmami();
 
     service.send({
@@ -29,7 +35,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         track_id: props.current_track.title_id,
       },
     });
-  }, [props.current_track]);
+  }, [props.is_playing, props.current_track]);
 
   useEffect(() => {
     try {

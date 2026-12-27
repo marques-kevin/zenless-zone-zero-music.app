@@ -37,10 +37,6 @@ async function getUmamiToken(): Promise<string> {
   const baseUrl = endpoint.endsWith("/") ? endpoint.slice(0, -1) : endpoint;
   const loginUrl = `${baseUrl}/api/auth/login`;
 
-  console.log("UMAMI_USERNAME:", UMAMI_USERNAME);
-  console.log("UMAMI_PASSWORD:", UMAMI_PASSWORD);
-  console.log("Login URL:", loginUrl);
-
   const response = await fetch(loginUrl, {
     method: "POST",
     headers: {

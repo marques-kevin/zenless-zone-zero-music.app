@@ -70,6 +70,22 @@ jobs:
           FIREBASE_CLIENT_EMAIL: ${{ secrets.FIREBASE_CLIENT_EMAIL }}
           FIREBASE_PRIVATE_KEY: ${{ secrets.FIREBASE_PRIVATE_KEY }}
 
+      # Read by functions/api/online.ts. Without them, the site only hides the
+      # number of people online, so a failure must not stop the deployment.
+      - name: Give the online counter access to Umami
+        continue-on-error: true
+        run: |
+          jq -n '{UMAMI_ENDPOINT: env.UMAMI_ENDPOINT, UMAMI_WEBSITE_ID: env.UMAMI_WEBSITE_ID, UMAMI_USERNAME: env.UMAMI_USERNAME, UMAMI_PASSWORD: env.UMAMI_PASSWORD}' \
+            | npx wrangler pages secret bulk --project-name "zenless-zone-zero-music-app"
+        env:
+          UMAMI_ENDPOINT: ${{ secrets.UMAMI_ENDPOINT }}
+          UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID }}
+          UMAMI_USERNAME: ${{ secrets.UMAMI_USERNAME }}
+          UMAMI_PASSWORD: ${{ secrets.UMAMI_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      # Also deploys the functions/ folder.
       - name: Deploy to Cloudflare Pages
         run: npx wrangler pages deploy public --project-name "zenless-zone-zero-music-app"
         env:

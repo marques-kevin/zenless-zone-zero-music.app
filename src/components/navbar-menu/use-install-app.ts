@@ -1,11 +1,10 @@
-import React, { useEffect, useState } from "react";
-import {
-  connector,
-  ContainerProps,
-} from "./container/download-app-button.container";
-import { FormattedMessage } from "@/components/formatted-message/formatted-message";
+import { useEffect, useState } from "react";
 
-const Wrapper: React.FC<ContainerProps> = (props) => {
+/** Installs the site as an app, where the browser allows it. */
+export const useInstallApp = (params: {
+  onClick: () => void;
+  onOpenDownloadAppIOSModal: () => void;
+}) => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstalled, setIsInstalled] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
@@ -44,10 +43,10 @@ const Wrapper: React.FC<ContainerProps> = (props) => {
   }, []);
 
   const onInstall = async () => {
-    props.onClick();
+    params.onClick();
 
     if (isIOS) {
-      return props.onOpenDownloadAppIOSModal();
+      return params.onOpenDownloadAppIOSModal();
     }
 
     if (!deferredPrompt) return;
@@ -60,17 +59,9 @@ const Wrapper: React.FC<ContainerProps> = (props) => {
     }
   };
 
-  // Don't show button if already installed or can't install (except for iOS)
-  if (isInstalled || (!deferredPrompt && !isIOS)) return null;
-
-  return (
-    <button
-      onClick={onInstall}
-      className="relative text-sm text-zinc-200 hover:text-zinc-50 hover:bg-zinc-700 rounded px-2 py-1.5 cursor-pointer outline-none"
-    >
-      <FormattedMessage id="download-app-ios-button/title" />
-    </button>
-  );
+  return {
+    // Not once installed, nor when the browser cannot install (except iOS).
+    can_install: !isInstalled && (!!deferredPrompt || isIOS),
+    install: onInstall,
+  };
 };
-
-export const DownloadAppButton = connector(Wrapper);

@@ -18,6 +18,7 @@ import { SelectLanguageModal } from "@/components/select-language-modal/select-l
 import { AudioGlobalHtmlComponent } from "@/components/audio-global-html-component/audio-global-html-component";
 import { PlayerBar } from "@/components/player-bar/player-bar";
 import { KeyboardEventsListener } from "@/components/keyboard-events-listener/keyboard-events-listener";
+import { ModalAskMusic } from "@/components/modal-ask-music/modal-ask-music";
 import { AutoUpdateChecks } from "@/components/auto-update-checks/auto-update-checks";
 import { DownloadAppIosModal } from "@/components/download-app-ios-modal/download-app-ios-modal";
 import { ModalChangeProfilePicture } from "@/components/modal-change-profile-picture/modal-change-profile-picture";
@@ -480,6 +481,7 @@ const CharactersLadderPage: React.FC<Props> = (props) => {
 
       <LadderSelectionModal />
       <ModalRequestLogin />
+      <ModalAskMusic />
       <SelectLanguageModal />
       <AutoUpdateChecks git_version={props.pageContext.git_version} />
       <DownloadAppIosModal />
