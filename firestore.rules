@@ -18,18 +18,26 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys();
     }
 
+    // Same rule as in src/lib/rhythm-rave/player-name.ts.
+    function isPlayerName(name) {
+      return name is string
+        && name.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _.-]{1,23}');
+    }
+
     match /users/{userId} {
       function hasValidFields() {
         return request.resource.data.get('profile_picture', '') is string
-          && request.resource.data.get('rhythm_rave', {}) is map;
+          && request.resource.data.get('rhythm_rave', {}) is map
+          && (!('player_name' in request.resource.data)
+            || isPlayerName(request.resource.data.player_name));
       }
 
       allow get: if isOwner(userId);
       allow create: if isOwner(userId)
-        && request.resource.data.keys().hasOnly(['profile_picture', 'rhythm_rave'])
+        && request.resource.data.keys().hasOnly(['profile_picture', 'rhythm_rave', 'player_name'])
         && hasValidFields();
       allow update: if isOwner(userId)
-        && changedKeys().hasOnly(['profile_picture', 'rhythm_rave'])
+        && changedKeys().hasOnly(['profile_picture', 'rhythm_rave', 'player_name'])
         && hasValidFields();
 
       match /playlists/{playlistId} {
@@ -41,6 +49,30 @@ service cloud.firestore {
         allow update: if isOwner(userId)
           && changedKeys().hasOnly(['playlist_name', 'playlist_cover', 'tracks']);
       }
+    }
+
+    // Public copies of the best scores, under a nickname.
+    match /rhythm-rave-leaderboards/{titleId}/players/{userId} {
+      // Hits in each song. To change with the charts: a test compares them.
+      function hitsCount() {
+        return {
+          'rhythm-rave-event-theme-pinking': 60,
+          'rhythm-rave-event-theme-burning-desires': 70,
+          'rhythm-rave-event-theme-my-curse-my-fate': 73,
+          'rhythm-rave-event-theme-original-me': 78,
+          'rhythm-rave-event-theme-uniforms-shark-tails-scissors': 80,
+          'rhythm-rave-event-theme-wonderland-trickery': 95
+        }[titleId];
+      }
+
+      allow read: if true;
+      allow create, update: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['name', 'perfect', 'total'])
+        && isPlayerName(request.resource.data.name)
+        && request.resource.data.total == hitsCount()
+        && request.resource.data.perfect is int
+        && request.resource.data.perfect >= 1
+        && request.resource.data.perfect <= hitsCount();
     }
 
     match /ladders/{userId} {
