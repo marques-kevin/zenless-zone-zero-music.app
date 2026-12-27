@@ -1,5 +1,6 @@
 import { PlayIcon } from "@heroicons/react/24/solid";
 import React from "react";
+import { FormattedNumber, useIntl } from "react-intl";
 import { connector, ContainerProps } from "./containers/tracks-list.container";
 import clsx from "clsx";
 import { EllipsisIcon, HeartIcon, PauseIcon, Headphones } from "lucide-react";
@@ -10,7 +11,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
+import { getMonthPlays } from "@/lib/site-stats";
 import { PlayingAnimationBars } from "../playing-animation-bars/playing-animation-bars";
+
+const Plays: React.FC<{ count: number }> = ({ count }) => {
+  const label = useIntl().formatMessage({ id: "stats/track-plays" }, { count });
+
+  return (
+    <span title={label} className="inline-flex items-center gap-1.5 tabular-nums">
+      <span aria-hidden>
+        <FormattedNumber value={count} />
+      </span>
+      <span className="sr-only">{label}</span>
+      <Headphones className="h-4 w-4 text-zinc-400" />
+    </span>
+  );
+};
 
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   return (
@@ -18,6 +34,9 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       {props.tracks.map((_, i) => {
         const is_current_track = props.current_track?.title_id === _.title_id;
         const is_playing = props.is_playing && is_current_track;
+        const plays = props.show_number_listened
+          ? getMonthPlays(_.title_id)
+          : undefined;
 
         return (
           <div
@@ -82,7 +101,14 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 >
                   {_.title}
                 </div>
-                <div className="text-sm text-zinc-500">{_.artist}</div>
+                <div className="flex flex-wrap gap-x-3 text-sm text-zinc-500">
+                  {_.artist}
+                  {plays !== undefined && (
+                    <span className="md:hidden">
+                      <Plays count={plays} />
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="absolute group right-0 flex items-center text-zinc-400">
@@ -93,12 +119,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                       <HeartIcon className="h-4 w-4 text-red-400 fill-red-400" />
                     </div>
                   )}
-                  {props.show_number_listened && (
-                    <div className="flex items-center gap-2">
-                      {_.number_of_plays}
-                      <Headphones className="h-4 w-4 text-zinc-400" />
-                    </div>
-                  )}
+                  {plays !== undefined && <Plays count={plays} />}
                   {props.show_duration && (
                     <div>
                       {Math.floor(_.duration / 60)}:

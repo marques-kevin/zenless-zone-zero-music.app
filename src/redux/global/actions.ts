@@ -46,6 +46,32 @@ export const $fetch_if_update_is_available = (
   };
 };
 
+export const set_online_visitors = (
+  payload: types.global_set_online_visitors_action["payload"]
+): types.GlobalActionTypes => ({
+  type: types.global_set_online_visitors,
+  payload,
+});
+
+export const $fetch_online_visitors = () => {
+  return async (
+    dispatch: ThunkDispatch<RootState, unknown, types.GlobalActionTypes>
+  ) => {
+    let online_visitors: number | null = null;
+
+    try {
+      const response = await fetch("/api/online");
+      const { visitors } = await response.json();
+      // The visitor who asks is online, even if Umami is blocked for them.
+      if (typeof visitors === "number") online_visitors = Math.max(1, visitors);
+    } catch {
+      // The count is hidden. The local server does not have this address.
+    }
+
+    dispatch(set_online_visitors({ online_visitors }));
+  };
+};
+
 export const $reload = () => {
   return async (
     dispatch: ThunkDispatch<RootState, unknown, types.GlobalActionTypes>,

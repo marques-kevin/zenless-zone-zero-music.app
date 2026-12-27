@@ -263,5 +263,6 @@ Redux Toolkit with feature-based slices:
 - `yarn ladder:stats` - Generate ladder statistics
 - `yarn mp3` - Download music from YouTube
 - `yarn typecheck` - Type check without building
+- `yarn site-stats` - Refresh the numbers shown on the home page and in the game, from Umami
 - `yarn test` - Run tests
 

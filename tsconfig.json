@@ -109,6 +109,8 @@
   },
   "include": [
     "./src/**/*",
+    "./functions/**/*",
+    "./tests/functions/**/*",
     "./gatsby-node.ts",
     "./gatsby-config.ts",
     "./plugins/**/*"

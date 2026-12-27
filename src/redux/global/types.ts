@@ -16,6 +16,15 @@ export interface global_set_deployed_git_version_action {
   };
 }
 
+export const global_set_online_visitors = "global_set_online_visitors";
+export interface global_set_online_visitors_action {
+  type: typeof global_set_online_visitors;
+  payload: {
+    online_visitors: number | null;
+  };
+}
+
 export type GlobalActionTypes =
+  | global_set_online_visitors_action
   | global_set_current_git_version_action
   | global_set_deployed_git_version_action;

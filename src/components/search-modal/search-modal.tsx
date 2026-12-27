@@ -51,6 +51,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           )}
           show_cover
           show_duration
+          show_number_listened
         />
       </div>
     </div>

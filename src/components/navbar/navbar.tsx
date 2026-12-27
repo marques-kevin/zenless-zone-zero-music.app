@@ -29,6 +29,7 @@ import { Link } from "@reach/router";
 import { useIntl } from "react-intl";
 import { DISCORD_URL } from "@/constants/discord-url";
 import { getPrivacyUrl } from "@/utils/get-privacy-url";
+import { OnlineVisitors } from "../online-visitors/online-visitors";
 import { ModalNews } from "../modal-news/modal-news";
 import { AskMusicNavbarButton } from "../ask-music-navbar-button/ask-music-navbar-button";
 
@@ -65,6 +66,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         {!location.pathname.includes("/ladders/characters") && (
           <NavbarSearchInput />
         )}
+        <OnlineVisitors />
       </div>
 
       <div className="flex items-center min-[360px]:gap-1 md:gap-2">

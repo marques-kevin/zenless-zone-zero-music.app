@@ -1,11 +1,10 @@
 import "dotenv/config";
 
 import { writeFile } from "fs/promises";
+import { getUmamiToken } from "./lib/umami";
 
 const UMAMI_WEBSITE_ID = process.env.UMAMI_WEBSITE_ID;
 const UMAMI_ENDPOINT = process.env.UMAMI_ENDPOINT;
-const UMAMI_USERNAME = process.env.UMAMI_USERNAME;
-const UMAMI_PASSWORD = process.env.UMAMI_PASSWORD;
 
 if (!UMAMI_WEBSITE_ID) {
   throw new Error("Missing UMAMI_WEBSITE_ID in .env");
@@ -13,12 +12,6 @@ if (!UMAMI_WEBSITE_ID) {
 
 if (!UMAMI_ENDPOINT) {
   throw new Error("Missing UMAMI_ENDPOINT in .env");
-}
-
-if (!UMAMI_USERNAME || !UMAMI_PASSWORD) {
-  throw new Error(
-    "Missing Umami credentials. Set UMAMI_USERNAME and UMAMI_PASSWORD in .env"
-  );
 }
 
 type MostPlayedSongEntry = {
@@ -31,42 +24,6 @@ type MostPlayedSongsOutput = {
   total_tracks: number;
   songs: MostPlayedSongEntry[];
 };
-
-async function getUmamiToken(): Promise<string> {
-  const endpoint = UMAMI_ENDPOINT!;
-  const baseUrl = endpoint.endsWith("/") ? endpoint.slice(0, -1) : endpoint;
-  const loginUrl = `${baseUrl}/api/auth/login`;
-
-  console.log("UMAMI_USERNAME:", UMAMI_USERNAME);
-  console.log("UMAMI_PASSWORD:", UMAMI_PASSWORD);
-  console.log("Login URL:", loginUrl);
-
-  const response = await fetch(loginUrl, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    body: JSON.stringify({
-      username: UMAMI_USERNAME,
-      password: UMAMI_PASSWORD,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `Umami login failed: ${response.status} ${response.statusText}. ${errorText}`
-    );
-  }
-
-  const data = await response.json();
-  if (!data.token) {
-    throw new Error("Umami login response missing token");
-  }
-
-  return data.token;
-}
 
 async function fetch_most_played_songs(): Promise<
   { total: number; track_id: string }[]

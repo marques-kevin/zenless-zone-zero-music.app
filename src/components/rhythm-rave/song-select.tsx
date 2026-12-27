@@ -5,6 +5,7 @@ import { GraduationCapIcon, ShieldIcon, SlidersHorizontalIcon, Undo2Icon } from 
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { RhythmRaveBestScore } from "@/interfaces/IRhythmRaveRepository";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
+import { getRhythmRaveGames } from "@/lib/site-stats";
 import { formatTime } from "@/lib/utils";
 import { Calibration } from "./calibration";
 import { Vinyl } from "./vinyl";
@@ -82,6 +83,12 @@ const RecordCard: React.FC<{
     <div className="flex shrink-0 items-center justify-between gap-3 bg-zinc-900 px-4 py-2 md:py-3 [@media(max-height:500px)]:py-1">
       <div>
         <h2 className="font-extrabold md:text-xl">{song.title}</h2>
+        <p dir="auto" className="text-xs text-zinc-400">
+          <FormattedMessage
+            id="rhythm-rave/games-played"
+            values={{ count: getRhythmRaveGames(song.track.title_id) }}
+          />
+        </p>
         {best_score && (
           <p className="text-xs font-semibold tabular-nums text-zinc-300">
             <FormattedMessage
