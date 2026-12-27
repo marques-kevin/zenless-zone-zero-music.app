@@ -1,31 +1,25 @@
 import React from "react";
 import clsx from "clsx";
 import { Link } from "gatsby";
-import { GraduationCapIcon, ShieldIcon, SlidersHorizontalIcon, Undo2Icon } from "lucide-react";
+import {
+  GraduationCapIcon,
+  ShieldIcon,
+  SlidersHorizontalIcon,
+  TrophyIcon,
+  Undo2Icon,
+} from "lucide-react";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { RhythmRaveBestScore } from "@/interfaces/IRhythmRaveRepository";
 import { getDuration } from "@/lib/rhythm-rave/engine";
 import { Song, SONGS } from "@/lib/rhythm-rave/songs";
 import { formatTime } from "@/lib/utils";
 import { Calibration } from "./calibration";
+import { Leaderboard, LeaderboardProps } from "./leaderboard";
+import { RankBadge } from "./rank-badge";
 import { Vinyl } from "./vinyl";
 
 /** By title_id. */
 export type BestScores = Record<string, RhythmRaveBestScore>;
-
-const RankBadge: React.FC<{ score: RhythmRaveBestScore | undefined }> = ({
-  score,
-}) => (
-  <span className="flex h-9 w-10 shrink-0 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-950 text-xl font-extrabold italic md:h-11 md:w-11 md:text-2xl">
-    {score?.rank ? (
-      <span className="bg-gradient-to-br from-white via-sky-200 to-blue-500 bg-clip-text pr-0.5 text-transparent">
-        {score.rank}
-      </span>
-    ) : (
-      <span className="text-zinc-600">–</span>
-    )}
-  </span>
-);
 
 const SongList: React.FC<{
   selected: Song;
@@ -69,7 +63,9 @@ const SongList: React.FC<{
 const RecordCard: React.FC<{
   song: Song;
   best_score: RhythmRaveBestScore | undefined;
-}> = ({ song, best_score }) => (
+  is_loading: boolean;
+  leaderboard: LeaderboardProps;
+}> = ({ song, best_score, is_loading, leaderboard }) => (
   <div className="flex min-h-[7rem] basis-64 flex-col overflow-hidden rounded-md border-2 border-zinc-950 bg-gradient-to-br from-red-500 to-red-700 shadow-2xl landscape:h-full landscape:w-[42%] landscape:shrink-0 landscape:basis-auto">
     <div className="relative flex min-h-0 flex-1 justify-center overflow-hidden p-3 md:p-5 [@media(max-height:500px)]:p-2">
       <Vinyl cover={song.track.playlist_cover} className="h-full" />
@@ -92,6 +88,16 @@ const RecordCard: React.FC<{
           </p>
         )}
       </div>
+      <Leaderboard song={song} {...leaderboard}>
+        <button
+          type="button"
+          disabled={is_loading}
+          className="flex min-h-[2.5rem] shrink-0 items-center gap-2 rounded-full border-2 border-amber-400 bg-zinc-950 px-4 py-1 text-sm font-extrabold italic text-amber-300 outline-none hover:bg-zinc-800 focus-visible:ring-4 focus-visible:ring-white disabled:opacity-60"
+        >
+          <TrophyIcon className="h-4 w-4 shrink-0" />
+          <FormattedMessage id="rhythm-rave/leaderboard/title" />
+        </button>
+      </Leaderboard>
     </div>
   </div>
 );
@@ -113,6 +119,7 @@ export const SongSelect: React.FC<{
   onSelect: (song: Song) => void;
   onStart: () => void;
   onTutorial: () => void;
+  leaderboard: LeaderboardProps;
 }> = (props) => {
   return (
     <div className="absolute inset-0 z-40 flex flex-col bg-zinc-800">
@@ -162,6 +169,8 @@ export const SongSelect: React.FC<{
         <RecordCard
           song={props.selected}
           best_score={props.best_scores[props.selected.track.title_id]}
+          is_loading={props.is_loading}
+          leaderboard={props.leaderboard}
         />
       </div>
 

@@ -7,6 +7,7 @@ const RANK_COLORS: Record<Rank, string> = {
   B: "text-sky-400",
   A: "text-fuchsia-400",
   S: "text-orange-400",
+  "S+": "text-amber-300",
 };
 
 // The gauge is full at the best rank.

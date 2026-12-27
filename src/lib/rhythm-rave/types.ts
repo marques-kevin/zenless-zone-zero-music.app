@@ -45,7 +45,7 @@ export type Game = {
   judgements: Array<Judgement | null>;
 };
 
-export type Rank = "S" | "A" | "B";
+export type Rank = "S+" | "S" | "A" | "B";
 
 export type GameResult = {
   title_id: string;

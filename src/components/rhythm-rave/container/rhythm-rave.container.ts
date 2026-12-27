@@ -3,6 +3,7 @@ import { actions } from "@/redux/actions";
 import { SaveResultOutcome } from "@/redux/rhythm-rave/actions";
 import { RootState } from "@/redux/store";
 import { BestScores } from "../song-select";
+import { Leaderboard } from "@/lib/rhythm-rave/leaderboard";
 import { GameResult } from "@/lib/rhythm-rave/types";
 import { RhythmRaveEvents } from "@/types/analytics.type";
 
@@ -24,6 +25,13 @@ const mapDispatch = (dispatch: any) => ({
   },
   onSaveResult: (result: GameResult): Promise<SaveResultOutcome> =>
     dispatch(actions.rhythm_rave.$rhythm_rave_save_result(result)),
+  onFetchLeaderboard: (title_id: string): Promise<Leaderboard | null> =>
+    dispatch(actions.rhythm_rave.$rhythm_rave_fetch_leaderboard(title_id)),
+  onSetPlayerName: (name: string): Promise<boolean> =>
+    dispatch(actions.rhythm_rave.$rhythm_rave_set_player_name(name)),
+  onSignIn: () => {
+    dispatch(actions.auth.$authenticateWithGoogle());
+  },
 });
 
 export const connector = connect(mapState, mapDispatch);

@@ -1,4 +1,5 @@
 import { ThunkAction } from "redux-thunk";
+import { Leaderboard } from "@/lib/rhythm-rave/leaderboard";
 import { GameResult } from "@/lib/rhythm-rave/types";
 import {
   RhythmRaveBestScore,
@@ -12,6 +13,26 @@ export type SaveResultOutcome =
   | ({ status: "saved" } & RhythmRaveSavedScore);
 
 /**
+ * The leaderboards are only a copy of the best scores. A failure is not shown:
+ * they are brought up to date again the next time the game is opened.
+ */
+const $rhythm_rave_publish_scores =
+  (): ThunkAction<Promise<void>, RootState, any, any> =>
+  async (_dispatch, getState) => {
+    const { di, auth } = getState();
+    if (!auth.user) return;
+
+    try {
+      const published = await di.RhythmRaveRepository.publish_scores({
+        user_id: auth.user.id,
+      });
+      if (published.error) console.error(published.message);
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
+/**
  * Keeps the result of a signed-in player when it beats their best score.
  * Never throws, and never asks to sign in.
  */
@@ -19,7 +40,7 @@ export const $rhythm_rave_save_result =
   (
     result: GameResult,
   ): ThunkAction<Promise<SaveResultOutcome>, RootState, any, any> =>
-  async (_dispatch, getState) => {
+  async (dispatch, getState) => {
     const { di, auth } = getState();
     if (!auth.user) return { status: "signed_out" };
 
@@ -34,6 +55,10 @@ export const $rhythm_rave_save_result =
         },
       });
       if (saved.error) return { status: "error" };
+
+      if (saved.data.is_new_best) {
+        await dispatch($rhythm_rave_publish_scores());
+      }
 
       return { status: "saved", ...saved.data };
     } catch (error) {
@@ -53,7 +78,7 @@ export const $rhythm_rave_fetch_best_scores =
     any,
     any
   > =>
-  async (_dispatch, getState) => {
+  async (dispatch, getState) => {
     const { di, auth } = getState();
     if (!auth.user) return {};
 
@@ -61,10 +86,56 @@ export const $rhythm_rave_fetch_best_scores =
       const scores = await di.RhythmRaveRepository.fetch_best_scores({
         user_id: auth.user.id,
       });
-      return scores.error ? {} : scores.data;
+      if (scores.error) return {};
+
+      // Scores made before the leaderboards existed, or not published in time.
+      if (Object.keys(scores.data).length > 0) {
+        dispatch($rhythm_rave_publish_scores());
+      }
+
+      return scores.data;
     } catch (error) {
       console.error(error);
       return {};
+    }
+  };
+
+/** Public leaderboard of a song, null when it can't be read. */
+export const $rhythm_rave_fetch_leaderboard =
+  (
+    title_id: string,
+  ): ThunkAction<Promise<Leaderboard | null>, RootState, any, any> =>
+  async (_dispatch, getState) => {
+    const { di, auth } = getState();
+
+    try {
+      const leaderboard = await di.RhythmRaveRepository.fetch_leaderboard({
+        title_id,
+        user_id: auth.user?.id ?? null,
+      });
+      return leaderboard.error ? null : leaderboard.data;
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
+  };
+
+/** Returns false when the name could not be saved. */
+export const $rhythm_rave_set_player_name =
+  (player_name: string): ThunkAction<Promise<boolean>, RootState, any, any> =>
+  async (_dispatch, getState) => {
+    const { di, auth } = getState();
+    if (!auth.user) return false;
+
+    try {
+      const saved = await di.RhythmRaveRepository.set_player_name({
+        user_id: auth.user.id,
+        player_name,
+      });
+      return !saved.error;
+    } catch (error) {
+      console.error(error);
+      return false;
     }
   };
 

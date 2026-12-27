@@ -20,6 +20,9 @@ import { AuthRepositoryFirebase } from "@/repositories/auth.repository.firebase"
 import { LadderRepositoryFirebase } from "@/repositories/ladder.repository.firebase";
 import { LikesRepositoryFirebase } from "@/repositories/likes.repository.firebase";
 import { PlaylistsRepositoryFirebase } from "@/repositories/playlists.repository.firebase";
+import { RhythmRaveRepositoryFirebase } from "@/repositories/rhythm-rave.repository.firebase";
+import { CHARTS } from "@/lib/rhythm-rave/charts";
+import { getDefaultPlayerName } from "@/lib/rhythm-rave/player-name";
 import { FirebaseService } from "@/services/firebase.service";
 import { Track } from "@/types/track.type";
 import { encode_url_as_firestore_doc_id } from "@/utils/youtube-url";
@@ -50,6 +53,7 @@ const connectAs = (uid: string | null) => {
     playlists: new PlaylistsRepositoryFirebase(service),
     likes: new LikesRepositoryFirebase(service),
     ladder: new LadderRepositoryFirebase(service),
+    rhythm_rave: new RhythmRaveRepositoryFirebase(service),
     ask_musics: new AskMusicsRepositoryFirebase(service),
   };
 };
@@ -430,6 +434,130 @@ describe("ask-musics", () => {
     await expectDenied(setDoc(doc(visitor.db, request_path), valid));
     await expectDenied(getDoc(doc(visitor.db, request_path)));
     await setDoc(ref, valid);
+  });
+});
+
+describe("rhythm-rave-leaderboards", () => {
+  const { title_id, sequences } = CHARTS[0];
+  const total = sequences.length;
+  const path = (uid: string, title = title_id) =>
+    `rhythm-rave-leaderboards/${title}/players/${uid}`;
+
+  const play = async (player: typeof alice, user_id: string, perfect: number) => {
+    const score = { perfect, total, rank: null };
+    const { rhythm_rave } = player;
+    const saved = await rhythm_rave.save_if_best({ user_id, title_id, score });
+    expect(saved.error).toBe(false);
+    expect((await rhythm_rave.publish_scores({ user_id })).error).toBe(false);
+  };
+
+  it("accepts a full score on every song", async () => {
+    const scores = Object.fromEntries(
+      CHARTS.map((chart) => {
+        const count = chart.sequences.length;
+        return [chart.title_id, { perfect: count, total: count, rank: "S+" }];
+      }),
+    );
+    await server.doc("users/alice").set({ rhythm_rave: scores });
+    const { rhythm_rave } = alice;
+    expect((await rhythm_rave.publish_scores({ user_id: "alice" })).error).toBe(
+      false,
+    );
+    for (const chart of CHARTS) {
+      expect(await stored(path("alice", chart.title_id))).toEqual({
+        name: getDefaultPlayerName("alice"),
+        perfect: chart.sequences.length,
+        total: chart.sequences.length,
+      });
+    }
+  });
+
+  it("shows everyone the players, best first", async () => {
+    await play(alice, "alice", 10);
+    await play(bob, "bob", 20);
+    await play(bob, "bob", 15);
+
+    const read = (player: typeof alice, user_id: string | null) =>
+      player.rhythm_rave.fetch_leaderboard({ title_id, user_id });
+    const players = [
+      { user_id: "bob", perfect: 20, position: 1 },
+      { user_id: "alice", perfect: 10, position: 2 },
+    ];
+    expect(await read(visitor, null)).toMatchObject({
+      data: { players, me: null },
+    });
+    expect(await read(alice, "alice")).toMatchObject({
+      data: { players, me: players[1] },
+    });
+  });
+
+  it("gives their position to a player below the list", async () => {
+    const batch = server.batch();
+    for (let i = 0; i < 55; i += 1) {
+      const entry = { name: `player ${i}`, perfect: 30, total };
+      batch.set(server.doc(path(`p${i}`)), entry);
+    }
+    await batch.commit();
+    await play(alice, "alice", 10);
+
+    const response = await alice.rhythm_rave.fetch_leaderboard({
+      title_id,
+      user_id: "alice",
+    });
+    if (response.error) throw new Error(response.message);
+    expect(response.data.players).toHaveLength(50);
+    expect(response.data.me).toMatchObject({ perfect: 10, position: 56 });
+  });
+
+  it("changes the name everywhere, and keeps it for the next scores", async () => {
+    await play(alice, "alice", 10);
+    const player_name = "Zoé の été-2";
+    const renamed = await alice.rhythm_rave.set_player_name({
+      user_id: "alice",
+      player_name,
+    });
+    expect(renamed.error).toBe(false);
+    expect(await stored(path("alice"))).toMatchObject({ name: player_name });
+    await play(alice, "alice", 12);
+    expect(await stored(path("alice"))).toEqual({
+      name: player_name,
+      perfect: 12,
+      total,
+    });
+  });
+
+  it("refuses names, scores and songs that do not exist", async () => {
+    const valid = { name: "Alice", perfect: 10, total };
+    const ref = doc(alice.db, path("alice"));
+    for (const change of [
+      { name: "" },
+      { name: "a" },
+      { name: "a".repeat(25) },
+      { name: "<b>Alice" },
+      { name: "a\u202Eb" },
+      { name: 1 },
+      { perfect: 0 },
+      { perfect: total + 1 },
+      { perfect: 1.5 },
+      { perfect: "10" },
+      { total: total + 1 },
+      { extra: 1 },
+    ]) {
+      await expectDenied(setDoc(ref, { ...valid, ...change }));
+    }
+    await expectDenied(setDoc(doc(alice.db, path("alice", "other")), valid));
+    const user_ref = doc(alice.db, "users/alice");
+    await expectDenied(setDoc(user_ref, { player_name: "<b>" }));
+    await setDoc(ref, valid);
+  });
+
+  it("refuses to write for another player, or to delete", async () => {
+    const valid = { name: "Alice", perfect: 10, total };
+    await server.doc(path("alice")).set(valid);
+    for (const { db } of [bob, visitor]) {
+      await expectDenied(setDoc(doc(db, path("alice")), valid));
+    }
+    await expectDenied(deleteDoc(doc(alice.db, path("alice"))));
   });
 });
 

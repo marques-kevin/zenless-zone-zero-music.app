@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
+import { Song } from "@/lib/rhythm-rave/songs";
 import { GameResult } from "@/lib/rhythm-rave/types";
 import { SaveResultOutcome } from "@/redux/rhythm-rave/actions";
+import { Leaderboard, LeaderboardProps } from "./leaderboard";
 
 // A player may still be tapping Space when the game ends.
 const RESTART_DELAY_MS = 1000;
@@ -27,10 +29,12 @@ const button_class =
 
 export const Result: React.FC<{
   result: GameResult;
+  song: Song;
+  leaderboard: LeaderboardProps;
   onSongs: () => void;
   onSave: (result: GameResult) => Promise<SaveResultOutcome>;
   onRestart: () => void;
-}> = ({ result, onSongs, onSave, onRestart }) => {
+}> = ({ result, song, leaderboard, onSongs, onSave, onRestart }) => {
   const restart_ref = useRef<HTMLButtonElement>(null);
   const [can_restart, setCanRestart] = useState(false);
 
@@ -112,6 +116,12 @@ export const Result: React.FC<{
           <button type="button" onClick={onSongs} className={button_class}>
             <FormattedMessage id="rhythm-rave/songs" />
           </button>
+          <Leaderboard song={song} {...leaderboard}>
+            {/* Not before the score is saved: it would be missing. */}
+            <button type="button" disabled={!outcome} className={button_class}>
+              <FormattedMessage id="rhythm-rave/leaderboard/title" />
+            </button>
+          </Leaderboard>
         </div>
       </div>
     </div>

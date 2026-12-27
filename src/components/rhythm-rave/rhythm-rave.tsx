@@ -228,6 +228,13 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     [onSaveResult],
   );
 
+  const leaderboard = {
+    user_id: user_id ?? null,
+    onFetch: props.onFetchLeaderboard,
+    onSetName: props.onSetPlayerName,
+    onSignIn: props.onSignIn,
+  };
+
   const is_selecting =
     !is_tutorial &&
     (phase === "idle" || phase === "loading" || phase === "error");
@@ -479,6 +486,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           onSelect={setSong}
           onStart={play}
           onTutorial={openTutorial}
+          leaderboard={leaderboard}
         />
       )}
 
@@ -506,6 +514,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
       {phase === "finished" && (
         <Result
           result={result}
+          song={song}
+          leaderboard={leaderboard}
           onSongs={quit}
           onSave={saveResult}
           onRestart={start}

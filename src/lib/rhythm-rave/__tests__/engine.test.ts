@@ -151,7 +151,7 @@ describe("getResult", () => {
 
   it("ranks on the share of perfect hits", () => {
     const rank = (perfect: number) => getResult(withPerfects(perfect, 60)).rank;
-    expect([5, 6, 11, 12, 44, 45, 60].map(rank)).toEqual([
+    expect([5, 6, 11, 12, 44, 45, 59, 60].map(rank)).toEqual([
       null,
       "B",
       "B",
@@ -159,6 +159,7 @@ describe("getResult", () => {
       "A",
       "S",
       "S",
+      "S+",
     ]);
   });
 });
@@ -257,7 +258,7 @@ describe.each(CHARTS)("$title_id chart", (chart) => {
     expect(getResult(game)).toMatchObject({
       perfect: sequences.length,
       fail: 0,
-      rank: "S",
+      rank: "S+",
     });
   });
 
@@ -298,7 +299,7 @@ describe.each(CHARTS)("$title_id chart", (chart) => {
       for (let time_s = start_s + phase_s; time_s < end_s; time_s += 1 / rate) {
         game = press(game, time_s);
       }
-      expect(getResult(advance(game, end_s)).rank).not.toBe("S");
+      expect(["S", "S+"]).not.toContain(getResult(advance(game, end_s)).rank);
     });
   });
 

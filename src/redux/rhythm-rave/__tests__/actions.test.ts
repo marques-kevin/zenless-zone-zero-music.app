@@ -4,8 +4,10 @@ import { GameResult } from "../../../lib/rhythm-rave/types";
 import {
   $rhythm_rave_fetch_best_scores,
   $rhythm_rave_fetch_if_announcement_seen,
+  $rhythm_rave_fetch_leaderboard,
   $rhythm_rave_mark_announcement_seen,
   $rhythm_rave_save_result,
+  $rhythm_rave_set_player_name,
 } from "../actions";
 
 const user = { id: "user-1", email: "user@test.com" };
@@ -123,6 +125,82 @@ describe("$rhythm_rave_fetch_best_scores", () => {
     const repository = new RhythmRaveRepositoryInMemory();
     vi.spyOn(repository, "fetch_best_scores").mockResolvedValue(failure as any);
     expect(await fetchScores(repository)).toEqual({});
+  });
+});
+
+describe("the leaderboards", () => {
+  const title_id = "rhythm-rave-event-theme-pinking";
+  const score = { perfect: 50, total: 60, rank: "S" as const };
+  let repository: RhythmRaveRepositoryInMemory;
+
+  const run = (thunk: any, user_id: string | null) => {
+    const state = {
+      di: { RhythmRaveRepository: repository },
+      auth: { user: user_id ? { id: user_id } : null },
+    };
+    const dispatch = (action: any): any =>
+      action(dispatch, () => state, undefined);
+    return dispatch(thunk);
+  };
+  const save = (user_id: string, perfect: number) =>
+    run(
+      $rhythm_rave_save_result({ ...resultOf(perfect), title_id }),
+      user_id,
+    );
+  const read = (user_id: string | null) =>
+    run($rhythm_rave_fetch_leaderboard(title_id), user_id);
+
+  beforeEach(() => {
+    repository = new RhythmRaveRepositoryInMemory();
+  });
+
+  it("list a new best score under a generated name", async () => {
+    await save("user-1", 50);
+    await save("user-2", 60);
+    await save("user-2", 10);
+
+    const { players, me } = await read("user-1");
+    expect(players).toMatchObject([
+      { user_id: "user-2", perfect: 60, position: 1 },
+      { user_id: "user-1", perfect: 50, position: 2 },
+    ]);
+    expect(me).toEqual(players[1]);
+    expect(me.name).toMatch(/^[a-z]+-[a-z]+-[a-z]+$/);
+    expect((await read(null)).me).toBeNull();
+  });
+
+  it("list the scores made before they existed", async () => {
+    repository.scores = { [`user-1/${title_id}`]: score };
+    await run($rhythm_rave_fetch_best_scores(), "user-1");
+    await vi.waitFor(async () =>
+      expect((await read("user-1")).me).toMatchObject({ perfect: 50 }),
+    );
+  });
+
+  it("show the name that the player chose", async () => {
+    await save("user-1", 50);
+    expect(await run($rhythm_rave_set_player_name("Zoe"), "user-1")).toBe(true);
+    await save("user-1", 55);
+    expect((await read("user-1")).me).toMatchObject({
+      name: "Zoe",
+      perfect: 55,
+    });
+  });
+
+  it("never lose a saved score when they can't be written", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(repository, "publish_scores").mockRejectedValue(new Error("x"));
+    expect(await save("user-1", 50)).toMatchObject({ status: "saved" });
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("report a failure to read them or to save a name", async () => {
+    vi.spyOn(repository, "fetch_leaderboard").mockResolvedValue(failure as any);
+    vi.spyOn(repository, "set_player_name").mockResolvedValue(failure as any);
+    expect(await read("user-1")).toBeNull();
+    expect(await run($rhythm_rave_set_player_name("Zoe"), "user-1")).toBe(
+      false,
+    );
   });
 });
 
