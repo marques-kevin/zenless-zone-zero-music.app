@@ -11,7 +11,6 @@ import { uniqBy } from "lodash";
 import { useModal } from "@/hooks/use-modal";
 import { FormattedMessage } from "../formatted-message/formatted-message";
 import { tracks } from "@/database/tracks";
-import { SiteStats } from "../site-stats/site-stats";
 import { TracksList } from "../tracks-list/tracks-list";
 
 const tracks_recently_added = tracks
@@ -37,9 +36,6 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
             <h1 className="mb-4 text-2xl pl-1 font-medium">
               <FormattedMessage id="central-bar/zenless-zone-zero-soundtrack" />
             </h1>
-            <div className="mb-6 px-1">
-              <SiteStats />
-            </div>
             <div className="grid grid-cols-2 xl:grid-cols-5 md:grid-cols-1 lg:grid-cols-2 gap-0">
               {official_playlists
                 .filter((playlist) => playlist.playlist_type === "jukebox")
@@ -179,7 +175,6 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
             <div className="grid pb-4 px-2">
               <TracksList
                 tracks={tracks_recently_added}
-                show_number_listened={true}
                 show_duration={true}
                 show_cover={true}
                 can_be_removed_from_playlist={false}

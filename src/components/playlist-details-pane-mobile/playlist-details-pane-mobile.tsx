@@ -200,7 +200,6 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
                 can_be_removed_from_playlist={!is_official_playlist}
                 playlist={props.playlist}
                 show_duration={true}
-                show_number_listened={true}
               />
             </div>
           </div>

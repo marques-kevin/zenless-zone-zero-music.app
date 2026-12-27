@@ -17,7 +17,6 @@
     "ladder:stats": "tsx scripts/generate-ladder-stats.ts",
     "top-100": "tsx scripts/generate-top-liked-songs.ts",
     "most-played": "tsx scripts/generate-most-played-songs.ts",
-    "site-stats": "tsx scripts/generate-site-stats.ts",
     "clean": "gatsby clean",
     "typecheck": "tsc --noEmit",
     "test": "vitest",

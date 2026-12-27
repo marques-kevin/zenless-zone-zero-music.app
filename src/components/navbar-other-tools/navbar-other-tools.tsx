@@ -31,6 +31,37 @@ const Item = (props: {
   );
 };
 
+const TOOLS = [
+  {
+    id: "leveling-calculator",
+    href: "https://zenless.tools/leveling-calculator?utm_source=zenless-zone-zero-music-app",
+  },
+  {
+    id: "comic-generator",
+    href: "https://zenless.tools/comic-generator?utm_source=zenless-zone-zero-music-app",
+  },
+  {
+    id: "chat-generator",
+    href: "https://zenless.tools/chat-generator?utm_source=zenless-zone-zero-music-app",
+  },
+  { id: "tinycardo", href: tinycardoUrl },
+] as const;
+
+export const OtherToolsLinks: React.FC = () => (
+  <>
+    {TOOLS.map(({ id, href }) => (
+      <Item
+        key={id}
+        title={<FormattedMessage id={`navbar-other-tools/${id}/title`} />}
+        description={
+          <FormattedMessage id={`navbar-other-tools/${id}/description`} />
+        }
+        href={href}
+      />
+    ))}
+  </>
+);
+
 export const NavbarOtherTools: React.FC = (props) => {
   return (
     <DropdownMenu>
@@ -46,42 +77,7 @@ export const NavbarOtherTools: React.FC = (props) => {
           </div>
 
           <div className="grid grid-cols-1 gap-2 mt-4">
-            <Item
-              title={
-                <FormattedMessage id="navbar-other-tools/leveling-calculator/title" />
-              }
-              description={
-                <FormattedMessage id="navbar-other-tools/leveling-calculator/description" />
-              }
-              href="https://zenless.tools/leveling-calculator?utm_source=zenless-zone-zero-music-app"
-            />
-            <Item
-              title={
-                <FormattedMessage id="navbar-other-tools/comic-generator/title" />
-              }
-              description={
-                <FormattedMessage id="navbar-other-tools/comic-generator/description" />
-              }
-              href="https://zenless.tools/comic-generator?utm_source=zenless-zone-zero-music-app"
-            />
-            <Item
-              title={
-                <FormattedMessage id="navbar-other-tools/chat-generator/title" />
-              }
-              description={
-                <FormattedMessage id="navbar-other-tools/chat-generator/description" />
-              }
-              href="https://zenless.tools/chat-generator?utm_source=zenless-zone-zero-music-app"
-            />
-            <Item
-              title={
-                <FormattedMessage id="navbar-other-tools/tinycardo/title" />
-              }
-              description={
-                <FormattedMessage id="navbar-other-tools/tinycardo/description" />
-              }
-              href={tinycardoUrl}
-            />
+            <OtherToolsLinks />
           </div>
         </DropdownMenuContent>
       </DropdownMenuPortal>

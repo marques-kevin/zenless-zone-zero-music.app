@@ -51,14 +51,6 @@ jobs:
           UMAMI_USERNAME: ${{ secrets.UMAMI_USERNAME }}
           UMAMI_PASSWORD: ${{ secrets.UMAMI_PASSWORD }}
 
-      - name: Generate site stats
-        run: yarn site-stats
-        env:
-          UMAMI_ENDPOINT: ${{ secrets.UMAMI_ENDPOINT }}
-          UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID }}
-          UMAMI_USERNAME: ${{ secrets.UMAMI_USERNAME }}
-          UMAMI_PASSWORD: ${{ secrets.UMAMI_PASSWORD }}
-
       - name: Build
         run: yarn build
         env:

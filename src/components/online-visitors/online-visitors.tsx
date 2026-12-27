@@ -4,17 +4,14 @@ import { connector, ContainerProps } from "./container/online-visitors.container
 
 const REFRESH_MS = 60 * 1000;
 
-export const OnlineDot: React.FC = () => (
+const OnlineDot: React.FC = () => (
   <span className="relative flex h-2 w-2 shrink-0">
     <span className="absolute h-full w-full animate-ping rounded-full bg-green-400 opacity-75 motion-reduce:animate-none" />
     <span className="h-2 w-2 rounded-full bg-green-500" />
   </span>
 );
 
-/**
- * Keeps the number of people online up to date, and shows it on large screens.
- * Render it once per page: the other places read the number from the store.
- */
+/** Shows how many people are on the site, and keeps it up to date. */
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   const intl = useIntl();
 
@@ -42,13 +39,16 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   return (
     <div
       title={label}
-      className="hidden items-center gap-2 rounded-full bg-zinc-800 px-3 py-1.5 text-sm tabular-nums text-zinc-200 md:flex"
+      className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-zinc-800 px-3 py-1.5 text-sm tabular-nums text-zinc-200"
     >
       <OnlineDot />
-      <span aria-hidden>
+      {/* The search bar leaves little room on medium screens. */}
+      <span aria-hidden className="hidden md:inline xl:hidden">
         <FormattedNumber value={props.online_visitors} />
       </span>
-      <span className="sr-only">{label}</span>
+      <span dir="auto" className="md:sr-only xl:not-sr-only">
+        {label}
+      </span>
     </div>
   );
 };
