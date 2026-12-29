@@ -38,6 +38,25 @@ export const getCharges = (game: Game, time_s: number) => {
   return charges;
 };
 
+/**
+ * Which way the holds pull the camera, from -1 to 1: down for the bottom lane,
+ * up for the top one. Two holds pull against each other: it stays straight.
+ */
+export const getPull = (game: Game, time_s: number) => {
+  const charges = getCharges(game, time_s);
+  return game.level.notes.reduce((pull, note, i) => {
+    if (note.type !== "hold" || charges[note.lane] === undefined) return pull;
+    const [first, last] = game.by_note[i];
+    const is_held = first.judgement && first.judgement !== "miss";
+    if (!is_held || last.judgement) return pull;
+    const others = Object.keys(charges).length > 1;
+    if (others) return 0;
+    const way = (note.lane === "bottom" ? 1 : -1) * (note.side === "right" ? 1 : -1);
+    // Most of it at once, then more as it charges.
+    return way * (0.55 + 0.45 * charges[note.lane]!);
+  }, 0);
+};
+
 export const getCharge = (from_s: number, end_s: number, time_s: number) =>
   Math.max(0, Math.min(1, (time_s - from_s) / Math.max(0.01, end_s - from_s)));
 

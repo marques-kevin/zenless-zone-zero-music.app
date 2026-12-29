@@ -15,6 +15,8 @@ export type Camera = {
   heat: number;
   party: number;
   flip: number;
+  /** Of the cinema bands, from 0 to 1. */
+  tightness: number;
 };
 
 export type Impact = {
@@ -36,11 +38,14 @@ export const STILL: Camera = {
   heat: 0,
   party: 0,
   flip: 0,
+  tightness: 0.35,
 };
 
 const DEGREE = Math.PI / 180;
 /** The strike circles and the next enemies must stay in the picture. */
 export const MAX_ZOOM = 1.13;
+/** With a hold: enough to feel it, and both lanes stay easy to read. */
+export const PULL_ANGLE = 3;
 export const MAX_ANGLE = 6 * DEGREE;
 
 const IMPACT_S = 0.2;
@@ -92,15 +97,17 @@ export const getCamera = (params: {
   focus: number;
   /** What the holds have stored: see `getTension`. */
   tension?: number;
+  /** Smoothed: see `getPull`. */
+  pull?: number;
   impact: Impact | null;
 }): Camera => {
-  const { time_s, staging, focus, impact, tension = 0 } = params;
+  const { time_s, staging, focus, impact, tension = 0, pull = 0 } = params;
   const beat = (time_s * params.bpm) / 60;
   const beat_s = 60 / params.bpm;
   const since_beat_s = (((beat % 1) + 1) % 1) * beat_s;
 
   // Still and straight, unless the level, a new framing or a hit moves it.
-  let angle = staging.lean;
+  let angle = staging.lean + PULL_ANGLE * pull;
   let zoom =
     staging.zoom +
     0.01 * staging.pulse * fade(since_beat_s, beat_s) +
@@ -132,6 +139,11 @@ export const getCamera = (params: {
     heat: staging.heat,
     party: staging.party,
     flip: staging.flip,
+    // They close when the level gets closer or darker, and open with it.
+    tightness: Math.max(
+      0,
+      Math.min(1, 0.35 + 0.65 * staging.dark + 5 * (staging.zoom - 1)),
+    ),
   };
 };
 

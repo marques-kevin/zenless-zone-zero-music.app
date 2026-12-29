@@ -1,6 +1,7 @@
 import { getAccuracy } from "@/lib/two-lanes/engine";
 import { Game } from "@/lib/two-lanes/types";
 import { getPop } from "./effects";
+import { pose, Poses } from "./panel";
 import { getHudHeight, isPortrait, Screen } from "./stage";
 
 const COLORS = {
@@ -72,6 +73,7 @@ export class Hud {
     game: Game,
     time_s: number,
     is_still: boolean,
+    poses: Poses,
   ) {
     this.follow(game, time_s);
     if (is_still) this.shown_score = game.score;
@@ -82,7 +84,11 @@ export class Hud {
     context.textBaseline = "alphabetic";
     context.lineJoin = "round";
 
+    context.save();
+    pose(context, poses.life, { x: width / 2, y: LIFE_Y });
     drawLife(context, screen, game.life);
+    context.restore();
+    pose(context, poses.ground, { x: width / 2, y: height });
     if (game.is_safe) {
       // The tutorial has no score: its explanations take this place.
     } else if (isPortrait(screen)) {
@@ -240,11 +246,25 @@ const drawAccuracy = (
   context.restore();
 };
 
+/** Middle of the life bar. */
+const LIFE_Y = 25;
+
+/** A sign that hangs from two cables. */
 const drawLife = (context: Context, screen: Screen, life: number) => {
   const width = Math.min(320, screen.width * 0.44);
   const x = (screen.width - width) / 2;
+  context.strokeStyle = COLORS.dim;
+  context.lineWidth = 3;
+  context.beginPath();
+  [0.12, 0.88].forEach((t) => {
+    context.moveTo(x + width * t, -60);
+    context.lineTo(x + width * t, 17);
+  });
+  context.stroke();
+  context.fillStyle = COLORS.dim;
+  context.fillRect(x - 7, 13, width + 14, 24);
   context.fillStyle = COLORS.ink;
-  context.fillRect(x - 3, 17, width + 6, 16);
+  context.fillRect(x - 4, 16, width + 8, 18);
   context.fillStyle = life > 30 ? COLORS.fill : COLORS.low;
   context.fillRect(x, 20, (width * life) / 100, 10);
 };

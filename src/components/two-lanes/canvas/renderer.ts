@@ -1,6 +1,8 @@
 import { getHeroLane } from "@/lib/two-lanes/engine";
 import { getStaging } from "@/lib/two-lanes/shots";
 import { Game, GameEvent, Judgement, Lane, Note, Side } from "@/lib/two-lanes/types";
+import { drawLetterbox } from "./letterbox";
+import { getPoses } from "./panel";
 import { drawBackdrop, getSkyColor } from "./backdrop";
 import {
   Camera,
@@ -27,6 +29,7 @@ import {
   drawTrail,
   getCharge,
   getCharges,
+  getPull,
   getTension,
   Release,
   RELEASE_S,
@@ -36,6 +39,7 @@ import { Art, Frame, getFrames, HeroPose, Images } from "./sprites";
 import {
   BAR_OFFSET,
   getBarX,
+  getCloseness,
   getEnemyX,
   getLaneY,
   getRingRadius,
@@ -128,6 +132,7 @@ export class Renderer {
   private hurt_s = NEVER_S;
   private impact: Impact | null = null;
   private focus = 0;
+  private pull = 0;
   /** Of the hero and the enemies: bigger when seen from the ground. */
   private figure_scale = 1;
   private hud = new Hud();
@@ -154,6 +159,7 @@ export class Renderer {
     this.impact = null;
     this.hud.reset();
     this.focus = 0;
+    this.pull = 0;
     this.last_draw_s = NEVER_S;
   }
 
@@ -387,9 +393,34 @@ export class Renderer {
     drawBackdrop(context, stage, { ...camera, time_s, beat, pulse });
     context.restore();
 
+    context.save();
     aim(context, stage, camera);
     context.fillStyle = COLORS.ink;
     context.fillRect(-stage.width, stage.ground_y + 50, stage.width * 3, stage.height);
+    context.restore();
+
+    context.save();
+    context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
+    // The statistics are part of the street, under everything that is played.
+    const still = { pan: 0, closeness: 1 };
+    const framing = { pan: stage.pan, closeness: getCloseness(stage, screen) };
+    const poses = getPoses(
+      screen,
+      camera,
+      this.is_motion_reduced ? still : framing,
+    );
+    drawLetterbox(context, screen, { ...camera, pulse }, poses);
+    this.hud.draw(
+      context,
+      screen,
+      game,
+      time_s,
+      this.is_motion_reduced,
+      poses,
+    );
+    context.restore();
+
+    aim(context, stage, camera);
     this.drawBars(context, stage, game, time_s);
     // Under the enemies, so that the next ones stay readable.
     this.releases = this.releases.filter(({ from_s }) => time_s - from_s < RELEASE_S);
@@ -412,9 +443,6 @@ export class Renderer {
     );
     context.restore();
     this.drawLabels(context, stage, time_s);
-
-    context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
-    this.hud.draw(context, screen, game, time_s, this.is_motion_reduced);
   }
 
   private film(game: Game, stage: Stage, time_s: number): Camera {
@@ -422,12 +450,14 @@ export class Renderer {
     this.last_draw_s = time_s;
     if (this.is_motion_reduced) return STILL;
     this.focus = smoothFocus(this.focus, getFocusGoal(game, time_s), elapsed_s);
+    this.pull = smoothFocus(this.pull, getPull(game, time_s), elapsed_s);
     return getCamera({
       time_s,
       bpm: game.level.bpm,
       staging: getStaging(game.level.camera ?? [], time_s),
       focus: this.focus,
       tension: getTension(getCharges(game, time_s)),
+      pull: this.pull,
       impact: this.impact,
     });
   }

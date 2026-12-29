@@ -54,44 +54,47 @@ describe.each(levels)("framing of $title", (level) => {
     "keeps both lanes in the picture, even at an angle, at $width",
     (screen) => {
       level.notes.forEach(({ side, time_s }) => {
-        for (const left_s of [0.8, 0.5, 0.25, 0]) {
-          const now_s = time_s - left_s;
-          const framed = getStage(level, now_s, screen);
-          const {
-            angle,
-            zoom,
-            x: slide_x,
-            y,
-          } = getCamera({
-            time_s: now_s,
-            bpm: level.bpm,
-            staging: getStaging(level.camera ?? [], now_s),
-            focus: 0,
-            impact: null,
-          });
-          const stage = { ...framed, speed: framed.speed / zoom };
-          const pivot_x = stage.hero_x + BAR_OFFSET * stage.pan;
-          const pivot_y = stage.ground_y - LANE_GAP / 2;
-          const x = (getEnemyX(stage, side, time_s, now_s) - pivot_x) * zoom;
-          // The circle, and the hero behind it.
-          const bar_x = pivot_x + slide_x;
-          const enemy_x = bar_x + x;
-          expect(stage.hero_x + slide_x).toBeGreaterThan(40);
-          if (left_s < 0.8) {
-            expect(enemy_x).toBeGreaterThan(0);
-            expect(enemy_x).toBeLessThan(stage.width);
+        for (const left_s of [0.8, 0.5, 0.25, 0])
+          // Even with a hold that pulls the camera on top of its own angle.
+          for (const pull of [-1, 0, 1]) {
+            const now_s = time_s - left_s;
+            const framed = getStage(level, now_s, screen);
+            const {
+              angle,
+              zoom,
+              x: slide_x,
+              y,
+            } = getCamera({
+              time_s: now_s,
+              bpm: level.bpm,
+              staging: getStaging(level.camera ?? [], now_s),
+              focus: 0,
+              pull,
+              impact: null,
+            });
+            const stage = { ...framed, speed: framed.speed / zoom };
+            const pivot_x = stage.hero_x + BAR_OFFSET * stage.pan;
+            const pivot_y = stage.ground_y - LANE_GAP / 2;
+            const x = (getEnemyX(stage, side, time_s, now_s) - pivot_x) * zoom;
+            // The circle, and the hero behind it.
+            const bar_x = pivot_x + slide_x;
+            const enemy_x = bar_x + x;
+            expect(stage.hero_x + slide_x).toBeGreaterThan(40);
+            if (left_s < 0.8) {
+              expect(enemy_x).toBeGreaterThan(0);
+              expect(enemy_x).toBeLessThan(stage.width);
+            }
+            (["top", "bottom"] as const).forEach((lane) => {
+              const lane_y = (getLaneY(stage, lane) - pivot_y) * zoom;
+              const seen_y =
+                pivot_y + y + x * Math.sin(angle) + lane_y * Math.cos(angle);
+              expect(seen_y * stage.scale).toBeGreaterThan(20);
+              // At most, the lower half of an enemy goes behind the statistics.
+              expect(seen_y * stage.scale).toBeLessThan(
+                screen.height - getHudHeight(screen) + 20 * stage.scale,
+              );
+            });
           }
-          (["top", "bottom"] as const).forEach((lane) => {
-            const lane_y = (getLaneY(stage, lane) - pivot_y) * zoom;
-            const seen_y =
-              pivot_y + y + x * Math.sin(angle) + lane_y * Math.cos(angle);
-            expect(seen_y * stage.scale).toBeGreaterThan(20);
-            // At most, the lower half of an enemy goes behind the statistics.
-            expect(seen_y * stage.scale).toBeLessThan(
-              screen.height - getHudHeight(screen) + 20 * stage.scale,
-            );
-          });
-        }
       });
     },
   );

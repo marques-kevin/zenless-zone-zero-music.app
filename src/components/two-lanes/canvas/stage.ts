@@ -72,6 +72,10 @@ const getSpeed = (screen: Screen) => {
   return (hero_x - (BAR_OFFSET - ENTRY) * scale) / WIDE_LEAD_S;
 };
 
+/** 1 with both sides, more when the camera frames one of them. */
+export const getCloseness = (stage: Stage, screen: Screen) =>
+  stage.scale / getFrame("both", screen).scale;
+
 export const getStage = (level: Level, time_s: number, screen: Screen): Stage => {
   const { from, to, progress } = getFraming(level.shots, time_s);
   const a = getFrame(from, screen);
