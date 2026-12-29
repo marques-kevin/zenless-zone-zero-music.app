@@ -14,6 +14,22 @@ const PARTY: Color[] = [
   [20, 78, 84],
 ];
 
+/** Every other tower, up in the air. */
+const ASLEEP: Color[] = [
+  [24, 52, 88],
+  [40, 40, 84],
+];
+/** Every other tower, when they swing. */
+const SWING: Color[] = [
+  [98, 36, 66],
+  [34, 44, 78],
+];
+/** From the bottom to the top of the wave. */
+const WAVE: Color[] = [
+  [22, 40, 42],
+  [92, 74, 26],
+];
+
 const STEP = 140;
 const WIDTH = 96;
 const EMBERS = 22;
@@ -23,6 +39,16 @@ const mix = (from: Color, to: Color, t: number) =>
 
 const mixParty = (i: number, party: number) =>
   mix(FAR, PARTY[(i + 50) % PARTY.length], party);
+
+const CREST_EVERY = 4;
+
+/** From 0 to 1: how much a tower is on the wave. It moves on the beat only. */
+const getCrest = (i: number, beat: number, pulse: number) => {
+  // Quick at the start of the beat, then in place.
+  const step = Math.floor(beat) - pulse ** 6;
+  const distance = (((i - step) % CREST_EVERY) + CREST_EVERY) % CREST_EVERY;
+  return Math.max(0, 1 - Math.min(distance, CREST_EVERY - distance) / 1.6);
+};
 
 /** Stays dark whatever the heat: the enemies are read over it. */
 export const getSkyColor = (heat: number) => mix(SKY, SKY_ON_FIRE, heat);
@@ -40,9 +66,16 @@ export const drawBackdrop = (
     heat: number;
     party: number;
     flip: number;
+    float: number;
+    wave: number;
+    flat: number;
+    swing: number;
   },
 ) => {
   const { time_s, beat, pulse, low, heat, party, flip } = look;
+  const { float, wave, flat, swing } = look;
+  // Quick at the start of the beat, then in place.
+  const side = (Math.floor(beat) % 2 ? 1 : -1) * (1 - 2 * pulse ** 6);
   const ground_y = stage.ground_y + 50;
   // Wider than the screen, for when the camera leans or steps back.
   // It slides when the camera turns to the other side, less than the hero.
@@ -59,28 +92,36 @@ export const drawBackdrop = (
     const own_jump = heat * (20 + (((i + 50) * 41) % 50));
     const is_turn = (i + Math.floor(beat)) % 2 === 0;
     const jump = pulse * (10 + own_jump + (is_turn ? party * 45 : 0));
-    const height = (150 + size + jump) * (1 + low * 1.3);
+    // The top of the wave goes one tower further on each beat.
+    const crest = wave && getCrest(i, beat, pulse);
+    const height =
+      (150 + size * (1 - wave) + jump + wave * crest * 170) *
+      (1 + low * 1.3) *
+      (1 - 0.97 * flat);
+    const rise = float * (60 + (((i + 50) * 53) % 90) + pulse * 14);
+    const bottom_y = ground_y + 80 - float * 80 - rise;
+    const roof_y = ground_y - height - rise;
     const x = i * STEP + shift;
     // From the ground, the towers lean towards each other as they go up.
-    const top_x = x + (stage.width / 2 - x - WIDTH / 2) * 0.35 * low;
+    const top_x =
+      x +
+      (stage.width / 2 - x - WIDTH / 2) * 0.35 * low +
+      swing * side * (i % 2 ? 46 : -46);
     const top_width = WIDTH * (1 - low * 0.45);
     const color = mix(FAR, FAR_ON_FIRE, heat);
     context.fillStyle = party ? mixParty(i, party) : color;
+    if (float) context.fillStyle = mix(FAR, ASLEEP[(i + 50) % 2], float);
+    if (swing) context.fillStyle = mix(FAR, SWING[(i + 50) % 2], swing);
+    if (wave) context.fillStyle = mix(WAVE[0], WAVE[1], wave * crest);
     context.beginPath();
-    context.moveTo(x, toY(ground_y + 80));
-    context.lineTo(top_x, toY(ground_y - height));
+    context.moveTo(x, toY(bottom_y));
+    context.lineTo(top_x, toY(roof_y));
     // The roof grows into a flame.
-    context.lineTo(top_x + top_width * 0.3, toY(ground_y - height - 70 * heat));
-    context.lineTo(
-      top_x + top_width * 0.55,
-      toY(ground_y - height - 15 * heat),
-    );
-    context.lineTo(
-      top_x + top_width * 0.75,
-      toY(ground_y - height - 45 * heat),
-    );
-    context.lineTo(top_x + top_width, toY(ground_y - height));
-    context.lineTo(x + WIDTH, toY(ground_y + 80));
+    context.lineTo(top_x + top_width * 0.3, toY(roof_y - 70 * heat));
+    context.lineTo(top_x + top_width * 0.55, toY(roof_y - 15 * heat));
+    context.lineTo(top_x + top_width * 0.75, toY(roof_y - 45 * heat));
+    context.lineTo(top_x + top_width, toY(roof_y));
+    context.lineTo(x + WIDTH, toY(bottom_y));
     context.fill();
   }
 

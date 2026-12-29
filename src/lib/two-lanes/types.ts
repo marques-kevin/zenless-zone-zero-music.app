@@ -53,6 +53,14 @@ export type CameraMove = {
   party?: number;
   /** From 0 to 1: the towers hang from the top, upside down. */
   flip?: number;
+  /** From 0 to 1: the towers leave the ground, each one to its own height. */
+  float?: number;
+  /** From 0 to 1: a wave of tall towers runs through the town, beat by beat. */
+  wave?: number;
+  /** From 0 to 1: the towers sink into the ground. */
+  flat?: number;
+  /** From 0 to 1: the towers lean to one side then the other, on each beat. */
+  swing?: number;
 };
 
 export type Level = {
@@ -62,6 +70,8 @@ export type Level = {
   source?: string;
   title: string;
   bpm: number;
+  /** Where the song starts in the audio file: its beginning by default. */
+  start_s?: number;
   /** Position in the audio file of the time 0 of the level. */
   first_beat_s: number;
   notes: Note[];

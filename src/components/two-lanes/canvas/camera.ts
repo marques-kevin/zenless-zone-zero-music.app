@@ -15,6 +15,10 @@ export type Camera = {
   heat: number;
   party: number;
   flip: number;
+  float: number;
+  wave: number;
+  flat: number;
+  swing: number;
   /** Of the cinema bands, from 0 to 1. */
   tightness: number;
 };
@@ -38,6 +42,10 @@ export const STILL: Camera = {
   heat: 0,
   party: 0,
   flip: 0,
+  float: 0,
+  wave: 0,
+  flat: 0,
+  swing: 0,
   tightness: 0.35,
 };
 
@@ -75,7 +83,8 @@ export const getFocusGoal = (game: Game, time_s: number) => {
     if (note.type !== "hold" && note.type !== "series") continue;
     const targets = game.by_note[i];
     const last = targets[targets.length - 1];
-    const is_started = !!targets[0].judgement && targets[0].judgement !== "miss";
+    const is_started =
+      !!targets[0].judgement && targets[0].judgement !== "miss";
     if (!is_started || last.judgement) continue;
     if (note.type === "series") goal = Math.max(goal, 1);
     // Closer as it charges, and closer still with two at once.
@@ -85,9 +94,11 @@ export const getFocusGoal = (game: Game, time_s: number) => {
 };
 
 export const smoothFocus = (focus: number, goal: number, elapsed_s: number) =>
-  focus + (goal - focus) * (1 - Math.exp(-Math.max(0, elapsed_s) / FOCUS_SMOOTH_S));
+  focus +
+  (goal - focus) * (1 - Math.exp(-Math.max(0, elapsed_s) / FOCUS_SMOOTH_S));
 
-const clamp = (value: number, max: number) => Math.max(-max, Math.min(max, value));
+const clamp = (value: number, max: number) =>
+  Math.max(-max, Math.min(max, value));
 
 export const getCamera = (params: {
   time_s: number;
@@ -122,7 +133,8 @@ export const getCamera = (params: {
       zoom -= 0.035 * kick;
       y += 12 * kick * Math.cos(age_s * 60);
     } else {
-      const way = (impact.side === "right" ? 1 : -1) * (impact.lane === "top" ? -1 : 1);
+      const way =
+        (impact.side === "right" ? 1 : -1) * (impact.lane === "top" ? -1 : 1);
       zoom += 0.055 * kick;
       angle += 1.5 * way * kick;
     }
@@ -139,6 +151,10 @@ export const getCamera = (params: {
     heat: staging.heat,
     party: staging.party,
     flip: staging.flip,
+    float: staging.float,
+    wave: staging.wave,
+    flat: staging.flat,
+    swing: staging.swing,
     // They close when the level gets closer or darker, and open with it.
     tightness: Math.max(
       0,

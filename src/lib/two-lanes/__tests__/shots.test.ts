@@ -3,7 +3,10 @@ import { MAX_ZOOM } from "../../../components/two-lanes/canvas/camera";
 import { getLastTime } from "../engine";
 import { apt_level } from "../levels/apt";
 import { burning_desires_level } from "../levels/burning-desires";
+import { i_ask_level } from "../levels/i-ask";
 import { no_batidao_level } from "../levels/no-batidao";
+import { pinking_level } from "../levels/pinking";
+import { yidhari_level } from "../levels/yidhari";
 import {
   getFraming,
   getHiddenNotes,
@@ -21,7 +24,14 @@ const tap = (time_s: number, side: Side): Note => ({
   time_s,
   side,
 });
-const songs = [burning_desires_level, no_batidao_level, apt_level];
+const songs = [
+  burning_desires_level,
+  no_batidao_level,
+  apt_level,
+  yidhari_level,
+  i_ask_level,
+  pinking_level,
+];
 
 describe("shots", () => {
   it("starts wide, then goes to the first shot on the count-in", () => {

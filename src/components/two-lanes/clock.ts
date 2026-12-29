@@ -55,7 +55,7 @@ export const createSongClock = (level: Level): Clock => {
     start: () =>
       player.start(
         {
-          start_s: 0,
+          start_s: level.start_s ?? 0,
           first_beat_s: level.first_beat_s,
           count_in_s: CALM_S - getOpening(level.bpm),
         },

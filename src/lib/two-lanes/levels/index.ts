@@ -1,11 +1,19 @@
 import { Level } from "../types";
 import { apt_level } from "./apt";
 import { burning_desires_level } from "./burning-desires";
+import { i_ask_level } from "./i-ask";
 import { no_batidao_level } from "./no-batidao";
+import { pinking_level } from "./pinking";
+import { yidhari_level } from "./yidhari";
 
 /** Playable online: their music is on the CDN of the site. To add one, write
  * its level in this folder and list it here. */
-const PUBLIC_LEVELS: Level[] = [burning_desires_level];
+const PUBLIC_LEVELS: Level[] = [
+  burning_desires_level,
+  yidhari_level,
+  i_ask_level,
+  pinking_level,
+];
 
 /**
  * Only with `yarn start`: the rights to publish these musics are not confirmed.

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { apt_level } from "../../../../lib/two-lanes/levels/apt";
 import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
+import { i_ask_level } from "../../../../lib/two-lanes/levels/i-ask";
 import { no_batidao_level } from "../../../../lib/two-lanes/levels/no-batidao";
+import { pinking_level } from "../../../../lib/two-lanes/levels/pinking";
+import { yidhari_level } from "../../../../lib/two-lanes/levels/yidhari";
 import { getStaging } from "../../../../lib/two-lanes/shots";
 import { getCamera, MAX_ZOOM } from "../camera";
 import {
@@ -16,7 +19,7 @@ import {
   STRIKE_RADIUS,
 } from "../stage";
 
-const levels = [burning_desires_level, no_batidao_level, apt_level];
+const levels = [burning_desires_level, no_batidao_level, apt_level, yidhari_level, i_ask_level, pinking_level];
 const screens = [
   { width: 1280, height: 720 },
   { width: 757, height: 384 },
