@@ -1,8 +1,9 @@
 import { getAccuracy, getHeroLane } from "@/lib/two-lanes/engine";
 import { Game, GameEvent, Lane, Note, Side } from "@/lib/two-lanes/types";
+import { Art, Frame, getFrames, HeroPose, Images } from "./sprites";
 import { getBarX, getEnemyX, getLaneY, getStage, LANE_GAP, Stage } from "./stage";
 
-// Placeholder shapes and colours: the final art replaces this file only.
+// Simple shapes, drawn for everything that has no picture in the art.
 const COLORS = {
   sky: "#10131f",
   far: "#1a2032",
@@ -26,8 +27,23 @@ const LABEL_S = 0.55;
 const SWING_S = 0.16;
 const SHAKE_S = 0.18;
 const RADIUS = 34;
+/** How long a picture of a hit stays, longer than the move itself. */
+const HIT_POSE_S = 0.24;
+const HURT_POSE_S = 0.35;
+/** From the strike circle of the bottom lane down to the ground. */
+const FOOT_OFFSET = 50;
+/** Sizes in the world. The hero's one is its idle pose, the others follow. */
+const HERO_HEIGHT = 150;
+const ENEMY_HEIGHT: Record<Note["type"], number> = {
+  tap: 92,
+  hold: 92,
+  bounce: 98,
+  series: 120,
+  giant: LANE_GAP + 110,
+  trap: 86,
+};
 
-type Flying = { x: number; y: number; sign: number; from_s: number; color: string };
+type Flying = { x: number; y: number; sign: number; from_s: number; note: Note };
 type Label = { text: string; lane: Lane | null; from_s: number; color: string };
 
 export type Labels = Record<"perfect" | "great" | "good" | "miss" | "dodge", string>;
@@ -39,6 +55,8 @@ export class Renderer {
   private hurt_s = NEVER_S;
   private shake_s = NEVER_S;
   private facing: Side = "right";
+  private art: Art | null = null;
+  private images: Images = new Map();
   is_motion_reduced = false;
 
   constructor(
@@ -51,6 +69,38 @@ export class Renderer {
     this.labels = [];
     this.facing = "right";
     this.hurt_s = this.shake_s = this.swing.from_s = NEVER_S;
+  }
+
+  /** Can be called at any time, to change the hero or the enemies. */
+  setArt(art: Art | null, images: Images = new Map()) {
+    this.art = art;
+    this.images = images;
+  }
+
+  private getEnemyFrame(note: Note) {
+    const frame = this.art?.enemies[note.type];
+    return frame && this.images.has(frame.src) ? frame : null;
+  }
+
+  private drawEnemy(
+    context: CanvasRenderingContext2D,
+    note: Note,
+    x: number,
+    y: number,
+    color: string,
+    angle = 0,
+  ) {
+    const frame = this.getEnemyFrame(note);
+    const image = frame && this.images.get(frame.src);
+    if (!image) return drawShape(context, note, x, y, color, angle);
+    const height = ENEMY_HEIGHT[note.type];
+    const width = (height * frame.width) / frame.height;
+    context.save();
+    context.translate(x, y);
+    if (note.side === "left") context.scale(-1, 1);
+    context.rotate(angle);
+    context.drawImage(image, -width / 2, -height / 2, width, height);
+    context.restore();
   }
 
   private getScreen() {
@@ -116,7 +166,7 @@ export class Renderer {
           y: getLaneY(stage, target.lane),
           sign: note.side === "right" ? 1 : -1,
           from_s: time_s,
-          color: getColor(note),
+          note,
         });
       }
     });
@@ -229,7 +279,7 @@ export class Renderer {
         context.fillStyle = color;
         context.fillRect(Math.min(from_x, end_x), y - 11, Math.abs(end_x - from_x), 22);
         drawStar(context, end_x, y, 30, COLORS.hot);
-        drawShape(context, note, from_x, y, color);
+        this.drawEnemy(context, note, from_x, y, color);
         drawRing(context, is_started ? end_x : from_x, y, next.time_s - time_s);
       } else if (note.type === "bounce" && is_started) {
         // Up in the air between its two hits.
@@ -239,7 +289,7 @@ export class Renderer {
         const sign = note.side === "right" ? 1 : -1;
         const arc_x = bar_x + sign * Math.sin(t * Math.PI) * 130;
         const arc_y = from_y + (y - from_y) * t - Math.sin(t * Math.PI) * 90;
-        drawShape(context, note, arc_x, arc_y, color, t * 9);
+        this.drawEnemy(context, note, arc_x, arc_y, color, t * 9);
         drawRing(context, bar_x, y, next.time_s - time_s);
       } else if (note.type === "series") {
         note.hits_s.slice(next.step + (is_started ? 0 : 1)).forEach((hit_s) => {
@@ -248,14 +298,14 @@ export class Renderer {
           context.fillRect(hit_x - 11, y - 11, 22, 22);
         });
         const body_x = is_started ? bar_x : x;
-        drawShape(context, note, body_x, y, color);
+        this.drawEnemy(context, note, body_x, y, color);
         drawRing(context, body_x, y, next.time_s - time_s);
       } else if (note.type === "giant") {
         const start_x = getEnemyX(stage, note.side, note.time_s, time_s);
         const is_here = time_s >= note.time_s;
         const hits = game.giant_hits[i] ?? 0;
         const giant_x = is_here ? bar_x : start_x;
-        drawShape(context, note, giant_x, y, color);
+        this.drawEnemy(context, note, giant_x, y, color);
         // What is left of it.
         context.fillStyle = COLORS.hot;
         const left = 1 - hits / note.hits_needed;
@@ -263,7 +313,7 @@ export class Renderer {
       } else {
         const is_hot =
           note.type !== "trap" && Math.abs(next.time_s - time_s) < HOT_S;
-        drawShape(context, note, x, y, is_hot ? COLORS.hot : color);
+        this.drawEnemy(context, note, x, y, is_hot ? COLORS.hot : color);
         if (note.type !== "trap") drawRing(context, x, y, next.time_s - time_s);
       }
     }
@@ -280,6 +330,7 @@ export class Renderer {
     const sign = this.facing === "right" ? 1 : -1;
     const y = getLaneY(stage, lane) - 14;
     const is_hurt = time_s - this.hurt_s < 0.3;
+    if (this.drawHeroSprite(context, stage, game, time_s)) return;
 
     context.save();
     context.translate(stage.hero_x + sign * swing * 22, y);
@@ -299,9 +350,65 @@ export class Renderer {
     context.restore();
   }
 
+  private getHeroPose(game: Game, time_s: number): HeroPose {
+    if (time_s >= this.hurt_s && time_s - this.hurt_s < HURT_POSE_S) return "hurt";
+    const is_holding = game.targets.some(
+      ({ kind, judgement, note_index }) =>
+        kind === "release" &&
+        !judgement &&
+        game.by_note[note_index][0].judgement !== null &&
+        game.by_note[note_index][0].judgement !== "miss",
+    );
+    if (time_s - this.swing.from_s < HIT_POSE_S) {
+      return this.swing.lane === "top" ? "high" : "low";
+    }
+    if (is_holding) return "hold";
+    return time_s < 0 ? "idle" : "run";
+  }
+
+  /** Returns false when there is no picture to draw. */
+  private drawHeroSprite(
+    context: CanvasRenderingContext2D,
+    stage: Stage,
+    game: Game,
+    time_s: number,
+  ) {
+    if (!this.art) return false;
+    const { hero } = this.art;
+    const pose = this.getHeroPose(game, time_s);
+    const frames = getFrames(hero, pose);
+    const beat = (time_s * game.level.bpm) / 60;
+    // Four pictures per beat, so that the steps follow the music.
+    const step = this.is_motion_reduced ? 0 : Math.floor(Math.max(0, beat) * 4);
+    const frame: Frame = frames[step % frames.length];
+    const image = this.images.get(frame.src);
+    if (!image) return false;
+
+    const sign = this.facing === "right" ? 1 : -1;
+    const scale = HERO_HEIGHT / hero.poses.idle[0].height;
+    const swing = Math.max(0, 1 - (time_s - this.swing.from_s) / SWING_S);
+    // A hero without running pictures hops on the beat instead.
+    const is_still = frames === hero.poses.idle && !this.is_motion_reduced;
+    const hop = is_still ? Math.abs(Math.sin(beat * Math.PI)) * 7 : 0;
+    const y = getLaneY(stage, getHeroLane(game, time_s)) + FOOT_OFFSET - hop;
+
+    context.save();
+    context.translate(stage.hero_x + sign * swing * 18, y);
+    context.scale(sign * scale, scale);
+    context.drawImage(
+      image,
+      -frame.body_x,
+      -frame.foot_y,
+      frame.width,
+      frame.height,
+    );
+    context.restore();
+    return true;
+  }
+
   private drawFlying(context: CanvasRenderingContext2D, time_s: number) {
     this.flying = this.flying.filter(({ from_s }) => time_s - from_s < FLY_S);
-    this.flying.forEach(({ x, y, sign, from_s, color }) => {
+    this.flying.forEach(({ x, y, sign, from_s, note }) => {
       const age_s = time_s - from_s;
       const t = age_s / FLY_S;
       context.globalAlpha = 1 - t;
@@ -311,15 +418,9 @@ export class Renderer {
       context.arc(x, y, RADIUS + t * 90, 0, Math.PI * 2);
       context.stroke();
       if (!this.is_motion_reduced) {
-        context.save();
-        context.translate(
-          x + sign * age_s * 900,
-          y - age_s * 620 + age_s * age_s * 900,
-        );
-        context.rotate(age_s * 14);
-        context.fillStyle = color;
-        context.fillRect(-20, -20, 40, 40);
-        context.restore();
+        const fly_x = x + sign * age_s * 900;
+        const fly_y = y - age_s * 620 + age_s * age_s * 900;
+        this.drawEnemy(context, note, fly_x, fly_y, getColor(note), age_s * 14);
       }
       context.globalAlpha = 1;
     });
@@ -341,7 +442,7 @@ export class Renderer {
       context.lineJoin = "round";
       context.strokeStyle = COLORS.ink;
       context.fillStyle = color;
-      const y = getLaneY(stage, lane) - 78 - t * 14;
+      const y = getLaneY(stage, lane) - (this.art ? 122 : 78) - t * 14;
       context.strokeText(text, x, y);
       context.fillText(text, x, y);
       context.globalAlpha = 1;

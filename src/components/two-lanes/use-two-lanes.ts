@@ -11,6 +11,7 @@ import { LessonId, getLesson, tutorial_level } from "@/lib/two-lanes/tutorial";
 import { GameEvent, Lane, Level, Result } from "@/lib/two-lanes/types";
 import { TwoLanesEvents } from "@/types/analytics.type";
 import { Labels, Renderer } from "./canvas/renderer";
+import { Art, loadImages } from "./canvas/sprites";
 import {
   COUNT_IN_BEATS,
   Clock,
@@ -44,9 +45,11 @@ export const useTwoLanes = (params: {
   level: Level;
   offset_ms: number;
   labels: Labels;
+  /** null: simple shapes. */
+  art?: Art | null;
   onEvent: (event: TwoLanesEvents) => void;
 }) => {
-  const { canvas_ref, level, labels } = params;
+  const { canvas_ref, level, labels, art = null } = params;
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [mode, setMode] = useState<Mode>("song");
   const [result, setResult] = useState<Result | null>(null);
@@ -217,6 +220,24 @@ export const useTwoLanes = (params: {
       window.removeEventListener("resize", redraw);
     };
   }, [canvas_ref, labels, getTime]);
+
+  useEffect(() => {
+    let is_current = true;
+    const show = (...params: Parameters<Renderer["setArt"]>) => {
+      renderer_ref.current?.setArt(...params);
+      if (["playing", "paused"].includes(phase_ref.current)) return;
+      renderer_ref.current?.draw(game_ref.current, -9);
+    };
+    if (!art) show(null);
+    else {
+      loadImages(art).then((images) => {
+        if (is_current) show(art, images);
+      });
+    }
+    return () => {
+      is_current = false;
+    };
+  }, [art, canvas_ref, labels]);
 
   useEffect(() => {
     if (phase !== "playing") return;
