@@ -115,28 +115,6 @@ export const drawBurst = (
   context.restore();
 };
 
-/** While an enemy is held. */
-export const drawSparks = (
-  context: Context,
-  x: number,
-  y: number,
-  time_s: number,
-  color: string,
-) => {
-  context.strokeStyle = color;
-  context.lineWidth = 4;
-  context.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const t = (time_s * 3.5 + i * 0.37) % 1;
-    const angle = i * 2.4 + Math.floor(time_s * 3.5 + i * 0.37) * 1.7;
-    const near = 34 + t * 34;
-    const far = near + 14 * (1 - t);
-    context.moveTo(x + Math.cos(angle) * near, y + Math.sin(angle) * near);
-    context.lineTo(x + Math.cos(angle) * far, y + Math.sin(angle) * far);
-  }
-  context.stroke();
-};
-
 /** The trace of a move, drawn even when nothing is hit. */
 export const drawSwoosh = (
   context: Context,

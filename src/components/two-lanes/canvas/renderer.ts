@@ -11,7 +11,6 @@ import {
 import {
   Burst,
   drawBurst,
-  drawSparks,
   drawSwoosh,
   getFlight,
   getPop,
@@ -19,6 +18,16 @@ import {
   HIT_STOP_S,
   POP_S,
 } from "./effects";
+import {
+  drawCharge,
+  drawRelease,
+  drawTrail,
+  getCharge,
+  getCharges,
+  getTension,
+  Release,
+  RELEASE_S,
+} from "./charge";
 import { Hud } from "./hud";
 import { Art, Frame, getFrames, HeroPose, Images } from "./sprites";
 import { BAR_OFFSET, getBarX, getEnemyX, getLaneY, getStage, LANE_GAP, Stage } from "./stage";
@@ -101,6 +110,7 @@ export class Renderer {
   private flying: Flying[] = [];
   private bursts: Burst[] = [];
   private passing: Passing[] = [];
+  private releases: Release[] = [];
   private pressed_s: Record<Lane, number> = { top: NEVER_S, bottom: NEVER_S };
   private labels: Label[] = [];
   private swing: { from_s: number; lane: Lane } = { from_s: NEVER_S, lane: "bottom" };
@@ -123,6 +133,7 @@ export class Renderer {
     this.flying = [];
     this.bursts = [];
     this.passing = [];
+    this.releases = [];
     this.pressed_s = { top: NEVER_S, bottom: NEVER_S };
     this.labels = [];
     this.facing = "right";
@@ -223,10 +234,13 @@ export class Renderer {
           size: HIT_LOOKS[judgement].label_size,
         },
       ];
+      const charge = this.addRelease(game, event);
       if (!is_dodge) {
+        // A hold bites when it is caught, and kicks back with what it stored.
+        const is_caught = note.type === "hold" && target.step === 0;
         this.impact = {
           from_s: time_s,
-          force: FORCES[judgement],
+          force: FORCES[judgement] * (is_caught ? 1.4 : 1 + charge * 0.7),
           side: note.side,
           lane: target.lane,
           is_miss: judgement === "miss",
@@ -268,6 +282,24 @@ export class Renderer {
         });
       }
     });
+  }
+
+  /** Returns what a hold had stored when its button went up. */
+  private addRelease(game: Game, event: GameEvent & { type: "judged" }) {
+    const { note, target, judgement, time_s } = event;
+    if (note.type !== "hold" || target.step === 0) return 0;
+    const [first] = game.by_note[target.note_index];
+    const charge = getCharge(first.judged_s, note.end_s, time_s);
+    const stage = getStage(game.level, time_s, this.getScreen());
+    const x = getBarX(stage, note.side);
+    const y = getLaneY(stage, note.lane);
+    const sign = note.side === "right" ? 1 : -1;
+    this.releases.push({ x, y, sign, from_s: time_s, charge, judgement });
+    if (judgement === "miss") {
+      // Let go too early: the enemy drops without any strength.
+      this.flying.push({ x, y, sign, from_s: time_s, note, judgement: "good" });
+    }
+    return charge;
   }
 
   private addBurst(
@@ -313,6 +345,11 @@ export class Renderer {
     context.fillStyle = COLORS.ink;
     context.fillRect(-stage.width, stage.ground_y + 50, stage.width * 3, stage.height);
     this.drawBars(context, stage, game, time_s);
+    // Under the enemies, so that the next ones stay readable.
+    this.releases = this.releases.filter(({ from_s }) => time_s - from_s < RELEASE_S);
+    this.releases.forEach((release) =>
+      drawRelease(context, release, time_s, this.is_motion_reduced),
+    );
     this.drawNotes(context, stage, game, time_s);
     this.drawPassing(context, stage, time_s);
     this.drawHero(context, stage, game, time_s);
@@ -337,6 +374,7 @@ export class Renderer {
       bpm: game.level.bpm,
       duo: stage.duo,
       focus: this.focus,
+      tension: getTension(getCharges(game, time_s)),
       impact: this.impact,
     });
   }
@@ -420,13 +458,31 @@ export class Renderer {
           ? bar_x
           : getEnemyX(stage, note.side, note.time_s, time_s);
         const end_x = getEnemyX(stage, note.side, note.end_s, time_s);
-        context.fillStyle = color;
-        context.fillRect(Math.min(from_x, end_x), y - 11, Math.abs(end_x - from_x), 22);
-        drawStar(context, end_x, y, 30, COLORS.hot);
-        this.drawEnemy(context, note, from_x, y, color);
-        if (is_started && !this.is_motion_reduced) {
-          drawSparks(context, bar_x, y, time_s, COLORS.hot);
+        const is_still = this.is_motion_reduced;
+        const charge = is_started
+          ? getCharge(targets[0].judged_s, note.end_s, time_s)
+          : null;
+        drawTrail(context, { from_x, end_x, y }, charge, time_s, is_still);
+        if (charge !== null) {
+          const is_double = Object.keys(getCharges(game, time_s)).length > 1;
+          const beat = (time_s * game.level.bpm) / 60;
+          const look = { time_s, beat, is_double, is_still };
+          drawCharge(context, { x: from_x, y }, charge, look);
         }
+        drawStar(context, end_x, y, 30 + 10 * (charge ?? 0), COLORS.hot);
+        // It struggles more and more, and swells.
+        const age_s = time_s - targets[0].judged_s;
+        const crush = charge === null || is_still ? 0 : getPop(age_s);
+        const shiver = is_still ? 0 : (charge ?? 0) * 5;
+        const swell = 1 + 0.3 * (charge ?? 0);
+        context.save();
+        context.translate(
+          from_x + Math.sin(time_s * 97) * shiver,
+          y + Math.sin(time_s * 83) * shiver * 0.6,
+        );
+        context.scale(swell * (1 - crush * 0.4), swell * (1 + crush * 0.3));
+        this.drawEnemy(context, note, 0, 0, crush > 0.3 ? COLORS.tap : color);
+        context.restore();
         drawRing(context, is_started ? end_x : from_x, y, next.time_s - time_s);
       } else if (note.type === "bounce" && is_started) {
         // Up in the air between its two hits.
@@ -497,6 +553,13 @@ export class Renderer {
     if (this.drawHeroSprite(context, stage, game, time_s)) return;
 
     const bend = this.getBend(game, time_s);
+    // Braced against the enemy while it holds one, shaking more and more.
+    const charge = getCharges(game, time_s)[lane];
+    const brace = charge === undefined || is_hurt ? 0 : 1;
+    const shiver =
+      brace && !this.is_motion_reduced
+        ? Math.sin(time_s * 91) * (1 + 3 * (charge ?? 0))
+        : 0;
     if (!this.is_motion_reduced) {
       const swing_y = getLaneY(stage, this.swing.lane);
       const age_s = time_s - this.swing.from_s;
@@ -505,10 +568,10 @@ export class Renderer {
 
     context.save();
     // From the feet, so that they stay in place when the knees bend.
-    context.translate(stage.hero_x + sign * (swing * 22 - hurt * 26), y + 44);
+    context.translate(stage.hero_x + sign * (swing * 22 - hurt * 26) + shiver, y + 44);
     context.scale(sign * (1 + bend / 2), 1 - bend);
     context.translate(0, -44);
-    context.rotate(swing * 0.25 - hurt * 0.35);
+    context.rotate(Math.max(swing * 0.25, brace * 0.3) - hurt * 0.35);
     context.strokeStyle = COLORS.ink;
     context.lineWidth = 6;
     const drawFist = (x: number, fist_y: number) => {
@@ -524,8 +587,8 @@ export class Renderer {
     context.stroke();
     context.fill();
     // Both fists up on guard. The front one goes out for a hit.
-    drawFist(14, 2 + bend * 60);
-    drawFist(32 + swing * 34, -12 + swing * 8 + bend * 60);
+    drawFist(14 + brace * 30, 2 + bend * 60);
+    drawFist(32 + Math.max(swing * 34, brace * 28), -12 + swing * 8 + bend * 60);
     context.restore();
   }
 

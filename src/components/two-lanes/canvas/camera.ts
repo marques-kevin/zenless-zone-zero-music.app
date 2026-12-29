@@ -1,4 +1,5 @@
 import { Game, Lane, Side } from "@/lib/two-lanes/types";
+import { getCharges, getTension } from "./charge";
 
 /** How the world is filmed. It only changes the picture, never the timing. */
 export type Camera = { zoom: number; angle: number; y: number };
@@ -48,9 +49,11 @@ export const getFocusGoal = (game: Game, time_s: number) => {
     const last = targets[targets.length - 1];
     const is_started = !!targets[0].judgement && targets[0].judgement !== "miss";
     if (!is_started || last.judgement) continue;
-    goal = Math.max(goal, note.type === "hold" ? 0.8 : 1);
+    if (note.type === "series") goal = Math.max(goal, 1);
+    // Closer as it charges, and closer still with two at once.
+    else goal = Math.max(goal, getTension(getCharges(game, time_s)) / 1.2);
   }
-  return goal;
+  return Math.min(1, goal);
 };
 
 export const smoothFocus = (focus: number, goal: number, elapsed_s: number) =>
@@ -64,9 +67,11 @@ export const getCamera = (params: {
   /** 0 on one side, 1 on two: see `Stage`. */
   duo: number;
   focus: number;
+  /** What the holds have stored: see `getTension`. */
+  tension?: number;
   impact: Impact | null;
 }): Camera => {
-  const { time_s, duo, focus, impact } = params;
+  const { time_s, duo, focus, impact, tension = 0 } = params;
   const beat = (time_s * params.bpm) / 60;
   const beat_s = 60 / params.bpm;
   const since_beat_s = (((beat % 1) + 1) % 1) * beat_s;
@@ -78,14 +83,15 @@ export const getCamera = (params: {
   // Tips over while it moves back to show both sides.
   angle -= 2.2 * Math.sin(duo * Math.PI);
   let zoom = 1 + 0.01 * fade(since_beat_s, beat_s) + FOCUS_ZOOM * focus;
-  let y = 0;
+  // A tremor that grows with the charge.
+  let y = Math.sin(time_s * 88) * 2.2 * tension;
 
   if (impact) {
     const age_s = time_s - impact.from_s;
     const kick = fade(age_s, IMPACT_S) * impact.force;
     if (impact.is_miss) {
       zoom -= 0.035 * kick;
-      y = 12 * kick * Math.cos(age_s * 60);
+      y += 12 * kick * Math.cos(age_s * 60);
     } else {
       const way = (impact.side === "right" ? 1 : -1) * (impact.lane === "top" ? -1 : 1);
       zoom += 0.055 * kick;
