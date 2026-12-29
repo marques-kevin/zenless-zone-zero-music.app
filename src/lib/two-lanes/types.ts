@@ -1,0 +1,101 @@
+export type Lane = "top" | "bottom";
+/** Where an enemy comes from. The buttons stay the same on both sides. */
+export type Side = "left" | "right";
+
+type Base = {
+  /** When it reaches the strike circle, in seconds. */
+  time_s: number;
+  side: Side;
+};
+
+export type Note =
+  /** One hit. `is_linked`: another one arrives at the same time on the other lane. */
+  | (Base & { type: "tap"; lane: Lane; is_linked: boolean })
+  /** Press, keep pressing, then release at `end_s`. */
+  | (Base & { type: "hold"; lane: Lane; end_s: number })
+  /** Hit, bounces, then lands on `second_lane` to be hit again. */
+  | (Base & { type: "bounce"; lane: Lane; second_s: number; second_lane: Lane })
+  /** Stays in front of the hero and takes one hit per time, with any button. */
+  | (Base & { type: "series"; hits_s: number[] })
+  /** Fills both lanes until `end_s`: any button, as fast as possible. */
+  | (Base & { type: "giant"; end_s: number; hits_needed: number })
+  /** Must not be touched: be on the other lane. */
+  | (Base & { type: "trap"; lane: Lane });
+
+/** `solo`: everything comes from the right. `duo`: the hero is in the middle. */
+export type View = "solo" | "duo";
+
+export type Level = {
+  id: string;
+  title: string;
+  audio: string;
+  bpm: number;
+  duration_s: number;
+  /** From 1 to 5. */
+  difficulty: number;
+  notes: Note[];
+  views: { time_s: number; view: View }[];
+};
+
+export type Judgement = "perfect" | "great" | "good" | "miss";
+
+/** One thing to do at one time. A note has one or more. */
+export type Target = {
+  note_index: number;
+  /** Position among the targets of its note. */
+  step: number;
+  kind: "press" | "release" | "giant" | "dodge";
+  /** null: both buttons work. */
+  lane: Lane | null;
+  time_s: number;
+  judgement: Judgement | null;
+  /** When it was judged. */
+  judged_s: number;
+};
+
+export type GameEvent =
+  | {
+      type: "judged";
+      time_s: number;
+      target: Target;
+      note: Note;
+      judgement: Judgement;
+      /** Negative when early. null without a press. */
+      delta_ms: number | null;
+    }
+  | { type: "swing"; time_s: number; lane: Lane }
+  | { type: "giant-hit"; time_s: number; lane: Lane; note_index: number }
+  | { type: "game-over"; time_s: number };
+
+export type Game = {
+  level: Level;
+  targets: Target[];
+  /** Targets of each note, by index. */
+  by_note: Target[][];
+  /** Presses received by each giant, by note index. */
+  giant_hits: Record<number, number>;
+  held: Record<Lane, boolean>;
+  moves: { time_s: number; lane: Lane }[];
+  score: number;
+  combo: number;
+  max_combo: number;
+  life: number;
+  is_over: boolean;
+  /** Before this index, every target is judged. */
+  first_pending: number;
+  /** The tutorial can't be lost. */
+  is_safe: boolean;
+};
+
+export type Rank = "S+" | "S" | "A" | "B" | "C";
+
+export type Result = {
+  level_id: string;
+  score: number;
+  accuracy: number;
+  max_combo: number;
+  counts: Record<Judgement, number>;
+  is_over: boolean;
+  /** null when the hero was knocked out, or below C. */
+  rank: Rank | null;
+};
