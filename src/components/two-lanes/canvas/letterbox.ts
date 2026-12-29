@@ -72,11 +72,17 @@ export const drawLetterbox = (
     time_s: number;
     hits: EdgeHit[];
     is_still: boolean;
+    /** From 0 to 1, when they meet in the middle, at the end of a game. */
+    closing: number;
   },
 ) => {
   const { width, height } = screen;
-  const { time_s, is_still } = look;
-  const { top, bottom } = getBands(screen, look.tightness);
+  const { time_s, is_still, closing } = look;
+  const bands = getBands(screen, look.tightness);
+  // A little further than the middle: no light between the two edges.
+  const middle = height * 0.54;
+  const top = bands.top + (middle - bands.top) * closing;
+  const bottom = bands.bottom + (middle - bands.bottom) * closing;
   const cut = SLANT * height;
   const fold = Math.min(20, height * 0.024);
 

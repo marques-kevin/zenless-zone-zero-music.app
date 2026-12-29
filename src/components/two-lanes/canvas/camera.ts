@@ -163,6 +163,24 @@ export const getCamera = (params: {
   };
 };
 
+/** The end of a game: it steps back, straight, and the street goes to sleep. */
+export const calm = (camera: Camera, progress: number): Camera => {
+  if (!progress) return camera;
+  const left = 1 - progress;
+  return {
+    ...camera,
+    zoom: camera.zoom * (1 - 0.3 * progress),
+    angle: camera.angle * left,
+    x: camera.x * left,
+    y: camera.y * left,
+    dark: camera.dark + (0.9 - camera.dark) * progress,
+    heat: camera.heat * left,
+    party: camera.party * left,
+    wave: camera.wave * left,
+    swing: camera.swing * left,
+  };
+};
+
 const SLOWNESS = 0.35;
 
 /** The time of the picture: slower after the last hit of some levels. */

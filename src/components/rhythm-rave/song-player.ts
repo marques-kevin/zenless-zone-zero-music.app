@@ -1,6 +1,12 @@
 import { fetchAudio } from "@/lib/rhythm-rave/fetch-audio";
-import { GameSound, Sound } from "@/lib/rhythm-rave/types";
-import { Instrument, createInstruments, playInstrument } from "./sounds";
+import { Sound } from "@/lib/rhythm-rave/types";
+import {
+  Instrument,
+  SoundSettings,
+  createInstrument,
+  createInstruments,
+  playInstrument,
+} from "./sounds";
 
 const FADE_OUT_S = 1;
 /** Avoids a click when a song starts from its middle. */
@@ -17,25 +23,39 @@ export const getOutputLatency = (context: AudioContext) =>
  * Plays one track on the Web Audio clock. The <audio> element of the site
  * reports its position too coarsely to judge a hit.
  */
-export class SongPlayer {
+export class SongPlayer<S extends string = Sound> {
   private context: AudioContext;
   private gain: GainNode;
   private song: GainNode;
   private source: AudioBufferSourceNode | null = null;
   private buffer: AudioBuffer | null = null;
-  private instruments: Record<Sound, Instrument>;
+  private instruments: Record<S | Sound, Instrument>;
   private scheduled: AudioBufferSourceNode[] = [];
   private started_at_s = 0;
 
-  /** Call it from a user gesture: browsers keep the sound locked otherwise. */
-  constructor() {
+  /**
+   * Call it from a user gesture: browsers keep the sound locked otherwise.
+   * `more_sounds` are the ones of a game of its own.
+   */
+  constructor(more_sounds = {} as Record<S, SoundSettings>) {
     this.context = new AudioContext();
     this.gain = this.context.createGain();
     this.gain.connect(this.context.destination);
     this.song = this.context.createGain();
     this.song.gain.value = SONG_VOLUME;
     this.song.connect(this.gain);
-    this.instruments = createInstruments(this.context, this.gain);
+    this.instruments = createInstruments(this.context, this.gain) as Record<
+      S | Sound,
+      Instrument
+    >;
+    (Object.keys(more_sounds) as S[]).forEach((sound) => {
+      const settings = more_sounds[sound];
+      this.instruments[sound] = createInstrument(
+        this.context,
+        settings,
+        this.gain,
+      );
+    });
     this.resume();
   }
 
@@ -53,8 +73,14 @@ export class SongPlayer {
    * presses, so that they always stay on the beat.
    */
   start(
-    params: { start_s: number; first_beat_s: number; count_in_s: number },
-    sounds: GameSound[],
+    params: {
+      start_s: number;
+      first_beat_s: number;
+      count_in_s: number;
+      /** 1 by default, less for a song louder than the others. */
+      volume?: number;
+    },
+    sounds: { sound: S | Sound; time_s: number }[],
   ) {
     if (!this.buffer) return;
 
@@ -73,7 +99,7 @@ export class SongPlayer {
     this.song.gain.cancelScheduledValues(0);
     this.song.gain.setValueAtTime(0, source_start_s);
     this.song.gain.linearRampToValueAtTime(
-      SONG_VOLUME,
+      SONG_VOLUME * (params.volume ?? 1),
       source_start_s + FADE_IN_S,
     );
     this.scheduled = sounds.map(({ sound, time_s }) =>
@@ -90,11 +116,11 @@ export class SongPlayer {
     );
   }
 
-  fadeOut() {
+  fadeOut(duration_s = FADE_OUT_S) {
     const now = this.context.currentTime;
     this.gain.gain.setValueAtTime(1, now);
-    this.gain.gain.linearRampToValueAtTime(0, now + FADE_OUT_S);
-    this.source?.stop(now + FADE_OUT_S);
+    this.gain.gain.linearRampToValueAtTime(0, now + duration_s);
+    this.source?.stop(now + duration_s);
   }
 
   pause() {

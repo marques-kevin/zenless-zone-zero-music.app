@@ -157,6 +157,7 @@ export const i_ask_level: Level = {
   id: "banyue-ep-i-ask",
   title: "I Ask",
   bpm: BPM,
+  volume: 0.65,
   // From the verse before the chorus, one bar earlier to get into it.
   start_s: FIRST_BEAT_S - 240 / BPM,
   first_beat_s: FIRST_BEAT_S,

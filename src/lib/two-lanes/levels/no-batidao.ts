@@ -164,6 +164,8 @@ const createLevel = (): Level => ({
   title: "NO BATIDÃO",
   bpm: BPM,
   first_beat_s: 0.096,
+  volume: 0.6,
+  outro_beats: 2,
   // Not a track of the site. See `levels/index.ts`.
   source: "/local-musics/no-batidao.mp3",
   notes: readPatterns(PATTERNS, BPM),

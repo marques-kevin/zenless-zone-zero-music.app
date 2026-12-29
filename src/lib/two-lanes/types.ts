@@ -72,6 +72,10 @@ export type Level = {
   bpm: number;
   /** Where the song starts in the audio file: its beginning by default. */
   start_s?: number;
+  /** 1 by default, less for a song louder than the others. */
+  volume?: number;
+  /** Between the last hit and the fade of the song: a bar by default. */
+  outro_beats?: number;
   /** Position in the audio file of the time 0 of the level. */
   first_beat_s: number;
   notes: Note[];

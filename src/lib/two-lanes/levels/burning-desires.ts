@@ -149,6 +149,8 @@ export const burning_desires_level: Level = {
   title: "Burning Desires",
   bpm: BPM,
   first_beat_s: 0.464,
+  // The song stops right after its last blow.
+  outro_beats: 2,
   notes: readPatterns(PATTERNS, BPM),
   shots: SHOTS,
   camera: CAMERA,

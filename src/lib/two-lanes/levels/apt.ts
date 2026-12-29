@@ -172,6 +172,7 @@ const createLevel = (): Level => ({
   title: "APT. – ROSÉ, Bruno Mars",
   bpm: BPM,
   first_beat_s: 0.302,
+  volume: 0.65,
   // Not a track of the site. See `levels/index.ts`.
   source: "/local-musics/apt.mp3",
   notes: readPatterns(PATTERNS, BPM),

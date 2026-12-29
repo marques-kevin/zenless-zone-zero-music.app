@@ -8,11 +8,14 @@ import {
   Note,
   Side,
 } from "@/lib/two-lanes/types";
+import { getOutroProgress } from "@/lib/two-lanes/outro";
+import { drawCountdown } from "./countdown";
 import { drawLetterbox, EdgeHit, HIT_S } from "./letterbox";
 import { getHeartPose } from "./panel";
 import { drawBackdrop, getSkyColor } from "./backdrop";
 import {
   Camera,
+  calm,
   getCamera,
   getFocusGoal,
   getPictureTime,
@@ -427,7 +430,9 @@ export class Renderer {
     if (!context) return;
     const screen = this.getScreen();
     const framed = getStage(game.level, time_s, screen);
-    const camera = this.film(game, framed, time_s);
+    const closing = getOutroProgress(game.level, played_s);
+    const filmed = this.film(game, framed, time_s);
+    const camera = this.is_motion_reduced ? filmed : calm(filmed, closing);
     this.figure_scale = 1 + 0.2 * camera.low;
     // The camera steps back or comes closer, the enemies keep their pace.
     const stage = { ...framed, speed: framed.speed / camera.zoom };
@@ -476,22 +481,32 @@ export class Renderer {
     this.edge_hits = this.edge_hits.filter(
       ({ from_s }) => time_s - from_s < HIT_S,
     );
-    drawLetterbox(context, screen, {
-      tightness: camera.tightness,
-      beat,
-      time_s,
-      hits: this.edge_hits,
-      is_still: this.is_motion_reduced,
-    });
-    this.hud.draw(
-      context,
-      screen,
-      game,
-      time_s,
-      this.is_motion_reduced,
-      heart_pose,
-      pulse,
-    );
+    const drawBands = () => {
+      drawLetterbox(context, screen, {
+        tightness: camera.tightness,
+        beat,
+        time_s,
+        hits: this.edge_hits,
+        is_still: this.is_motion_reduced,
+        // Without motion, the picture only goes black.
+        closing: this.is_motion_reduced ? 0 : closing,
+      });
+      context.save();
+      context.globalAlpha *= 1 - closing;
+      this.hud.draw(
+        context,
+        screen,
+        game,
+        time_s,
+        this.is_motion_reduced,
+        heart_pose,
+        pulse,
+      );
+      context.restore();
+    };
+    // Under everything that is played.
+    if (!closing) drawBands();
+    drawCountdown(context, screen, beat, this.is_motion_reduced);
     context.restore();
 
     aim(context, stage, camera);
@@ -519,6 +534,16 @@ export class Renderer {
     );
     context.restore();
     this.drawLabels(context, stage, time_s);
+
+    if (!closing) return;
+    // The end: the bands close over the street, and the statistics go out.
+    context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
+    drawBands();
+    if (!this.is_motion_reduced) return;
+    context.globalAlpha = closing;
+    context.fillStyle = "#000";
+    context.fillRect(0, 0, screen.width, screen.height);
+    context.globalAlpha = 1;
   }
 
   private film(game: Game, stage: Stage, time_s: number): Camera {

@@ -2,22 +2,17 @@ import { RefObject, useCallback, useEffect, useRef, useState } from "react";
 import {
   advance,
   createGame,
-  getLastTime,
   getResult,
   press,
   release,
 } from "@/lib/two-lanes/engine";
+import { FADE_S, getOutro } from "@/lib/two-lanes/outro";
 import { LessonId, getLesson, tutorial_level } from "@/lib/two-lanes/tutorial";
 import { GameEvent, Lane, Level, Result } from "@/lib/two-lanes/types";
 import { TwoLanesEvents } from "@/types/analytics.type";
 import { Labels, Renderer } from "./canvas/renderer";
 import { Art, loadImages } from "./canvas/sprites";
-import {
-  Clock,
-  END_DELAY_S,
-  createMetronomeClock,
-  createSongClock,
-} from "./clock";
+import { Clock, createMetronomeClock, createSongClock } from "./clock";
 
 export type Phase =
   "idle" | "loading" | "error" | "playing" | "paused" | "finished";
@@ -57,6 +52,8 @@ export const useTwoLanes = (params: {
   const renderer_ref = useRef<Renderer | null>(null);
   const clocks_ref = useRef<Partial<Record<Mode, Clock>>>({});
   const game_ref = useRef(createGame(level));
+  /** Kept across a pause: the sound fades once. */
+  const is_fading_ref = useRef(false);
   /** Lane of each finger or key that is down. */
   const inputs_ref = useRef(new Map<string, Lane>());
   const offset_ref = useRef(params.offset_ms);
@@ -140,6 +137,7 @@ export const useTwoLanes = (params: {
         releaseAll();
         renderer_ref.current?.reset();
         setLesson("tap");
+        is_fading_ref.current = false;
         clock.start();
         setPhase("playing");
         if (!is_tutorial) {
@@ -247,7 +245,7 @@ export const useTwoLanes = (params: {
 
   useEffect(() => {
     if (phase !== "playing") return;
-    const end_s = getLastTime(game_ref.current.level) + END_DELAY_S;
+    const outro = getOutro(game_ref.current.level);
     let frame = 0;
 
     const tick = () => {
@@ -257,8 +255,12 @@ export const useTwoLanes = (params: {
       renderer_ref.current?.draw(game, time_s);
       if (mode_ref.current === "tutorial") setLesson(getLesson(time_s));
 
-      if (game.is_over || time_s >= end_s) {
-        getClock()?.finish();
+      if (time_s >= outro.fade_from_s && !is_fading_ref.current) {
+        is_fading_ref.current = true;
+        getClock()?.finish(FADE_S);
+      }
+      if (game.is_over || time_s >= outro.end_s) {
+        if (!is_fading_ref.current) getClock()?.finish();
         releaseAll();
         setResult(getResult(game));
         report("finish");

@@ -124,6 +124,7 @@ export const yidhari_level: Level = {
   title: "Yidhari Dream Combat Theme",
   bpm: BPM,
   first_beat_s: 1.317,
+  outro_beats: 3,
   notes: readPatterns(PATTERNS, BPM),
   shots: SHOTS,
   camera: CAMERA,

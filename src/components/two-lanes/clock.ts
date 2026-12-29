@@ -1,19 +1,23 @@
 import { tracks } from "@/database/tracks";
 import { SongPlayer } from "@/components/rhythm-rave/song-player";
-import { getLastTime } from "@/lib/two-lanes/engine";
+import { getOutro } from "@/lib/two-lanes/outro";
 import { CALM_S, COUNT_IN_BEATS, getOpening } from "@/lib/two-lanes/shots";
 import { Level } from "@/lib/two-lanes/types";
 import { getCdnUrl } from "@/utils/get-cdn-url";
+import { DRUMS } from "./drums";
+import { getHits } from "./hits";
 import { Metronome } from "./metronome";
 
-export const END_DELAY_S = 1;
+/** "tick" brings the short hiss of before back. */
+const HIT_SOUND = "drum" as "drum" | "tick";
 
 /** Sound of a game, and its time: 0 is the first beat of the level. */
 export type Clock = {
   load: () => Promise<void>;
   start: () => void;
   getTime: () => number;
-  finish: () => void;
+  /** Fades the sound out, quickly by default. */
+  finish: (fade_s?: number) => void;
   pause: () => void;
   resume: () => void;
   close: () => void;
@@ -27,7 +31,7 @@ export const createMetronomeClock = (level: Level): Clock => {
     start: () =>
       metronome.start({
         bpm: level.bpm,
-        duration_s: getLastTime(level) + END_DELAY_S,
+        duration_s: getOutro(level).fade_from_s,
         calm_s: CALM_S,
         count_in_beats: COUNT_IN_BEATS,
       }),
@@ -39,9 +43,16 @@ export const createMetronomeClock = (level: Level): Clock => {
   };
 };
 
+/** A drum on 3, 2 and 1. */
+const getCountdown = (level: Level) =>
+  [3, 2, 1].map((count) => ({
+    sound: "top" as const,
+    time_s: level.first_beat_s - (count * 60) / level.bpm,
+  }));
+
 /** Create it from a user gesture: browsers keep the sound locked otherwise. */
 export const createSongClock = (level: Level): Clock => {
-  const player = new SongPlayer();
+  const player = new SongPlayer(DRUMS);
   let loading: Promise<void> | null = null;
 
   return {
@@ -57,29 +68,22 @@ export const createSongClock = (level: Level): Clock => {
         {
           start_s: level.start_s ?? 0,
           first_beat_s: level.first_beat_s,
+          volume: level.volume,
           count_in_s: CALM_S - getOpening(level.bpm),
         },
         // On the times of the level, never on the presses.
-        getHitSounds(level).map((time_s) => ({
-          sound: "tick",
-          time_s: time_s + level.first_beat_s,
-        })),
+        [
+          ...getCountdown(level),
+          ...getHits(level).map(({ time_s, lane }) => ({
+            sound: HIT_SOUND === "tick" ? HIT_SOUND : lane,
+            time_s: time_s + level.first_beat_s,
+          })),
+        ],
       ),
     getTime: () => player.getTime() - level.first_beat_s,
-    finish: () => player.fadeOut(),
+    finish: (fade_s) => player.fadeOut(fade_s),
     pause: () => player.pause(),
     resume: () => player.resume(),
     close: () => player.close(),
   };
-};
-
-/** Once per time, even when both lanes have a hit. */
-const getHitSounds = (level: Level) => {
-  const times = level.notes.flatMap((note) => {
-    if (note.type === "trap" || note.type === "giant") return [];
-    if (note.type === "series") return note.hits_s;
-    if (note.type === "bounce") return [note.time_s, note.second_s];
-    return [note.time_s];
-  });
-  return [...new Set(times)];
 };
