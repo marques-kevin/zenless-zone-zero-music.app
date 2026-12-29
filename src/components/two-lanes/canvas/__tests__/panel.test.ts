@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { getPoses, Pose } from "../panel";
+import { getHeartAnchor, getHeartSize, getShake } from "../heart";
+import { getPoses, getStatsAnchor, Pose } from "../panel";
 import { getHudHeight } from "../stage";
 
 const DEGREE = Math.PI / 180;
@@ -36,45 +37,73 @@ const place = (
 };
 
 describe("signs of the street", () => {
-  it.each(screens)("stay in the picture at $width x $height", (screen) => {
+  it.each(screens)("keep their digits in the picture at $width", (screen) => {
     const { width, height } = screen;
     const hud_height = getHudHeight(screen);
-    const margin = Math.max(14, width * 0.025);
-    const life_half = Math.min(320, width * 0.44) / 2;
+    const anchor = getStatsAnchor(screen);
+    const size = getHeartSize(screen);
+    const heart = getHeartAnchor(screen);
+    // Where the digits of the combo start, and those of the accuracy end.
+    const inside = Math.max(14, width * 0.025) + hud_height * 0.3;
 
     cameras.forEach((camera) =>
       framings.forEach((framing) => {
-        const { ground, life } = getPoses(screen, camera, framing);
-        [margin, width - margin].forEach((x) => {
-          // The texts start a little lower than the top of their place.
-          [height, height - hud_height * 0.84].forEach((y) => {
-            const seen = place(ground, { x: width / 2, y: height }, { x, y });
-            expect(seen.x).toBeGreaterThan(0);
-            expect(seen.x).toBeLessThan(width);
-            expect(seen.y).toBeLessThanOrEqual(height);
-            expect(seen.y).toBeGreaterThan(height - hud_height * 1.12);
+        const { stats, life } = getPoses(screen, camera, framing);
+        [inside, width - inside].forEach((x) => {
+          const top = place(stats, anchor, { x, y: anchor.y });
+          expect(top.x).toBeGreaterThan(-0.035 * width);
+          expect(top.x).toBeLessThan(1.035 * width);
+          // Never up to the lanes.
+          expect(top.y).toBeGreaterThan(height - hud_height * 1.1);
+          const base = place(stats, anchor, {
+            x,
+            y: height - hud_height * 0.2,
           });
+          expect(base.y).toBeLessThan(height + hud_height * 0.12);
         });
-        [-life_half, life_half].forEach((dx) =>
-          [17, 33].forEach((y) => {
-            const point = { x: width / 2 + dx, y };
-            const seen = place(life, { x: width / 2, y: 25 }, point);
-            expect(seen.y).toBeGreaterThan(0);
-            expect(seen.y).toBeLessThan(55);
-          }),
-        );
+        // The heart, shaken as much as it can be.
+        [-size / 2, size / 2].forEach((dx) => {
+          const above = { x: heart.x + dx, y: heart.y - size * 0.42 };
+          const tip = { x: heart.x + dx, y: heart.y + size / 2 };
+          expect(place(life, heart, above).y).toBeGreaterThan(0);
+          expect(place(life, heart, tip).y).toBeLessThan(height * 0.18);
+        });
       }),
     );
   });
 
-  it("move with the camera", () => {
-    const camera = { zoom: 1, angle: 0, x: 0, y: 0 };
+  it("are whole in a wide shot, and cross the edges in a close one", () => {
     const [wide, right] = framings;
-    const rest = getPoses(screens[1], camera, wide).ground;
-    const close = getPoses(screens[1], { ...camera, zoom: 1.1 }, wide).ground;
-    expect(close.scale).toBeGreaterThan(rest.scale);
-    expect(getPoses(screens[1], camera, right).ground.x).toBeLessThan(rest.x);
-    const leaning = { ...camera, angle: DEGREE };
-    expect(getPoses(screens[1], leaning, wide).ground.angle).toBeGreaterThan(0);
+    screens.forEach((screen) => {
+      const margin = Math.max(14, screen.width * 0.025);
+      const anchor = getStatsAnchor(screen);
+      const getLeft = (zoom: number, framing: typeof wide) => {
+        const camera = { zoom, angle: 0, x: 0, y: 0 };
+        const { stats } = getPoses(screen, camera, framing);
+        return place(stats, anchor, { x: margin, y: anchor.y }).x;
+      };
+      expect(getLeft(1, wide)).toBeGreaterThan(margin);
+      expect(getLeft(1.07, right)).toBeLessThan(0);
+    });
+  });
+
+  it("zoom with the camera, but less", () => {
+    const [wide, right] = framings;
+    const camera = { zoom: 1, angle: 0, x: 0, y: 0 };
+    const rest = getPoses(screens[1], camera, wide).stats.scale;
+    const close = getPoses(screens[1], camera, right).stats.scale;
+    expect(close / rest).toBeGreaterThan(1.1);
+    expect(close / rest).toBeLessThan(1.2);
+  });
+});
+
+describe("heart", () => {
+  it("shakes on the beat, more when life is low, most on a miss", () => {
+    expect(getShake(100, 0, 99).size).toBe(0);
+    const calm = getShake(100, 1, 99).size;
+    const danger = getShake(15, 1, 99).size;
+    expect(calm).toBeGreaterThan(0);
+    expect(danger).toBeGreaterThan(calm * 2);
+    expect(getShake(15, 1, 0).size).toBeGreaterThan(danger * 2);
   });
 });

@@ -1,6 +1,7 @@
 import { getHeroLane } from "@/lib/two-lanes/engine";
 import { getStaging } from "@/lib/two-lanes/shots";
 import { Game, GameEvent, Judgement, Lane, Note, Side } from "@/lib/two-lanes/types";
+import { Equalizer, getBeatLevels } from "./equalizer";
 import { drawLetterbox } from "./letterbox";
 import { getPoses } from "./panel";
 import { drawBackdrop, getSkyColor } from "./backdrop";
@@ -137,6 +138,8 @@ export class Renderer {
   private figure_scale = 1;
   private hud = new Hud();
   private last_draw_s = NEVER_S;
+  private last_played_s = NEVER_S;
+  private equalizer = new Equalizer();
   private facing: Side = "right";
   private art: Art | null = null;
   private images: Images = new Map();
@@ -161,6 +164,8 @@ export class Renderer {
     this.focus = 0;
     this.pull = 0;
     this.last_draw_s = NEVER_S;
+    this.last_played_s = NEVER_S;
+    this.equalizer.reset();
   }
 
   /** Can be called at any time, to change the hero or the enemies. */
@@ -362,12 +367,15 @@ export class Renderer {
     return this.is_motion_reduced ? time_s : getPictureTime(game.level, time_s);
   }
 
-  draw(game: Game, played_s: number) {
+  /** `levels` is what the song sounds like now: see `getBandLevels`. */
+  draw(game: Game, played_s: number, levels: number[] | null = null) {
     const time_s = this.getTime(game, played_s);
     const context = this.canvas.getContext("2d");
     if (!context) return;
     const screen = this.getScreen();
     const framed = getStage(game.level, time_s, screen);
+    const elapsed_s = Math.max(0, Math.min(0.1, played_s - this.last_played_s));
+    this.last_played_s = played_s;
     const camera = this.film(game, framed, time_s);
     this.figure_scale = 1 + 0.2 * camera.low;
     // The camera steps back or comes closer, the enemies keep their pace.
@@ -409,7 +417,10 @@ export class Renderer {
       camera,
       this.is_motion_reduced ? still : framing,
     );
-    drawLetterbox(context, screen, { ...camera, pulse }, poses);
+    const bars = this.is_motion_reduced
+      ? getBeatLevels(0.5)
+      : this.equalizer.follow(levels ?? getBeatLevels(pulse), elapsed_s);
+    drawLetterbox(context, screen, { ...camera, bars }, poses);
     this.hud.draw(
       context,
       screen,
@@ -417,6 +428,7 @@ export class Renderer {
       time_s,
       this.is_motion_reduced,
       poses,
+      pulse,
     );
     context.restore();
 

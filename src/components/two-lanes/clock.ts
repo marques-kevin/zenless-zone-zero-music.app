@@ -3,6 +3,7 @@ import { SongPlayer } from "@/components/rhythm-rave/song-player";
 import { getLastTime } from "@/lib/two-lanes/engine";
 import { Level } from "@/lib/two-lanes/types";
 import { getCdnUrl } from "@/utils/get-cdn-url";
+import { getBandLevels } from "./canvas/equalizer";
 import { Metronome } from "./metronome";
 
 export const COUNT_IN_BEATS = 4;
@@ -13,6 +14,8 @@ export type Clock = {
   load: () => Promise<void>;
   start: () => void;
   getTime: () => number;
+  /** Loudness of each band of the song. null when there is no song. */
+  getLevels: () => number[] | null;
   finish: () => void;
   pause: () => void;
   resume: () => void;
@@ -31,6 +34,7 @@ export const createMetronomeClock = (level: Level): Clock => {
         count_in_beats: COUNT_IN_BEATS,
       }),
     getTime: () => metronome.getTime(),
+    getLevels: () => null,
     finish: () => metronome.stop(),
     pause: () => metronome.pause(),
     resume: () => metronome.resume(),
@@ -65,6 +69,10 @@ export const createSongClock = (level: Level): Clock => {
         })),
       ),
     getTime: () => player.getTime() - level.first_beat_s,
+    getLevels: () => {
+      const { bins, sample_rate } = player.getSpectrum();
+      return getBandLevels(bins, sample_rate);
+    },
     finish: () => player.fadeOut(),
     pause: () => player.pause(),
     resume: () => player.resume(),

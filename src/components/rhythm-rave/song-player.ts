@@ -26,6 +26,7 @@ export class SongPlayer {
   private instruments: Record<Sound, Instrument>;
   private scheduled: AudioBufferSourceNode[] = [];
   private started_at_s = 0;
+  private analyser: AnalyserNode | null = null;
 
   /** Call it from a user gesture: browsers keep the sound locked otherwise. */
   constructor() {
@@ -88,6 +89,22 @@ export class SongPlayer {
       getOutputLatency(this.context) -
       this.started_at_s
     );
+  }
+
+  /** What the track sounds like now, without the sounds of the game. */
+  getSpectrum() {
+    if (!this.analyser) {
+      this.analyser = this.context.createAnalyser();
+      this.analyser.fftSize = 2048;
+      // The picture has its own smoothing.
+      this.analyser.smoothingTimeConstant = 0;
+      this.analyser.minDecibels = -85;
+      this.analyser.maxDecibels = -15;
+      this.song.connect(this.analyser);
+    }
+    const bins = new Uint8Array(this.analyser.frequencyBinCount);
+    this.analyser.getByteFrequencyData(bins);
+    return { bins, sample_rate: this.context.sampleRate };
   }
 
   fadeOut() {

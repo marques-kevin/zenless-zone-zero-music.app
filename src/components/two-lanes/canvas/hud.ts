@@ -1,7 +1,8 @@
 import { getAccuracy } from "@/lib/two-lanes/engine";
 import { Game } from "@/lib/two-lanes/types";
 import { getPop } from "./effects";
-import { pose, Poses } from "./panel";
+import { drawHeart, getHeartAnchor } from "./heart";
+import { getStatsAnchor, pose, Poses } from "./panel";
 import { getHudHeight, isPortrait, Screen } from "./stage";
 
 const COLORS = {
@@ -39,10 +40,15 @@ export class Hud {
   private score = 0;
   private score_s = NEVER_S;
   private shown_score = 0;
+  private life: number | null = null;
+  private shown_life = 100;
+  private hurt_s = NEVER_S;
   private last_draw_s = NEVER_S;
 
   reset() {
     this.combo = this.score = this.shown_score = 0;
+    this.life = null;
+    this.hurt_s = NEVER_S;
     this.combo_s = this.milestone_s = this.score_s = NEVER_S;
     this.last_draw_s = NEVER_S;
     this.broken = { combo: 0, from_s: NEVER_S };
@@ -64,6 +70,10 @@ export class Hud {
     const elapsed_s = Math.max(0, Math.min(0.1, time_s - this.last_draw_s));
     this.last_draw_s = time_s;
     this.shown_score += (game.score - this.shown_score) * (1 - Math.exp(-elapsed_s / 0.05));
+    if (this.life === null) this.shown_life = game.life;
+    else if (game.life < this.life) this.hurt_s = time_s;
+    this.life = game.life;
+    this.shown_life += (game.life - this.shown_life) * (1 - Math.exp(-elapsed_s / 0.07));
     if (game.score - this.shown_score < 1) this.shown_score = game.score;
   }
 
@@ -74,6 +84,7 @@ export class Hud {
     time_s: number,
     is_still: boolean,
     poses: Poses,
+    pulse: number,
   ) {
     this.follow(game, time_s);
     if (is_still) this.shown_score = game.score;
@@ -85,10 +96,15 @@ export class Hud {
     context.lineJoin = "round";
 
     context.save();
-    pose(context, poses.life, { x: width / 2, y: LIFE_Y });
-    drawLife(context, screen, game.life);
+    pose(context, poses.life, getHeartAnchor(screen));
+    drawHeart(context, screen, {
+      life: is_still ? game.life : this.shown_life,
+      time_s,
+      pulse: is_still ? 0 : pulse,
+      hurt_age_s: is_still ? NEVER_S : time_s - this.hurt_s,
+    });
     context.restore();
-    pose(context, poses.ground, { x: width / 2, y: height });
+    pose(context, poses.stats, getStatsAnchor(screen));
     if (game.is_safe) {
       // The tutorial has no score: its explanations take this place.
     } else if (isPortrait(screen)) {
@@ -244,27 +260,4 @@ const drawAccuracy = (
     context.fillRect(i * step, size * 0.14, step * 0.68, size * 0.2);
   }
   context.restore();
-};
-
-/** Middle of the life bar. */
-const LIFE_Y = 25;
-
-/** A sign that hangs from two cables. */
-const drawLife = (context: Context, screen: Screen, life: number) => {
-  const width = Math.min(320, screen.width * 0.44);
-  const x = (screen.width - width) / 2;
-  context.strokeStyle = COLORS.dim;
-  context.lineWidth = 3;
-  context.beginPath();
-  [0.12, 0.88].forEach((t) => {
-    context.moveTo(x + width * t, -60);
-    context.lineTo(x + width * t, 17);
-  });
-  context.stroke();
-  context.fillStyle = COLORS.dim;
-  context.fillRect(x - 7, 13, width + 14, 24);
-  context.fillStyle = COLORS.ink;
-  context.fillRect(x - 4, 16, width + 8, 18);
-  context.fillStyle = life > 30 ? COLORS.fill : COLORS.low;
-  context.fillRect(x, 20, (width * life) / 100, 10);
 };
