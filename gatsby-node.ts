@@ -3,6 +3,7 @@ import { GatsbyNode } from "gatsby";
 import * as path from "path";
 import * as fs from "fs";
 import { languagesAvailable } from "./src/constants/langs";
+import { getTwoLanesUrl } from "./src/lib/two-lanes/url";
 import { getPrivacyUrl } from "./src/utils/get-privacy-url";
 import characters from "./cms/ladders/characters.json";
 import * as git from "git-rev-sync";
@@ -13,6 +14,8 @@ const CharactersLadderTemplate = path.resolve(
 );
 
 const RhythmRaveTemplate = path.resolve(`src/templates/games/rhythm-rave.tsx`);
+
+const TwoLanesTemplate = path.resolve(`src/templates/games/two-lanes.tsx`);
 
 const PrivacyTemplate = path.resolve(`src/templates/privacy.tsx`);
 
@@ -115,6 +118,19 @@ export const createPages: GatsbyNode["createPages"] = async ({
         otherLangs: languagesAvailable.map((lang) => ({
           lang: lang.id,
           url: getPrivacyUrl(lang.id),
+          isDefault: lang.id === "en",
+        })),
+      },
+    });
+
+    createPage({
+      path: getTwoLanesUrl(lang.id),
+      component: TwoLanesTemplate,
+      context: {
+        ...common_context,
+        otherLangs: languagesAvailable.map((lang) => ({
+          lang: lang.id,
+          url: getTwoLanesUrl(lang.id),
           isDefault: lang.id === "en",
         })),
       },

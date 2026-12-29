@@ -10,12 +10,13 @@ import {
   release,
 } from "../engine";
 import { Pattern, readPatterns } from "../notation";
-import { practice_level } from "../practice";
+import { burning_desires_level } from "../levels/burning-desires";
+import { getLesson, tutorial_level } from "../tutorial";
 import { Level } from "../types";
 
 // At 120 bpm, a step lasts 0.125 s.
 const createLevel = (...patterns: Pattern[]): Level => ({
-  ...practice_level,
+  ...tutorial_level,
   ...readPatterns(patterns, 120),
 });
 
@@ -36,7 +37,13 @@ describe("notation", () => {
     );
     expect(notes).toEqual([
       { type: "tap", lane: "top", time_s: 0, side: "right", is_linked: true },
-      { type: "tap", lane: "bottom", time_s: 0, side: "right", is_linked: true },
+      {
+        type: "tap",
+        lane: "bottom",
+        time_s: 0,
+        side: "right",
+        is_linked: true,
+      },
       { type: "tap", lane: "top", time_s: 0.5, side: "left", is_linked: false },
     ]);
   });
@@ -61,22 +68,58 @@ describe("notation", () => {
 });
 
 describe("a perfect player", () => {
-  it("gets everything, on every kind of enemy", () => {
-    const result = play(practice_level);
+  it.each([
+    ["the tutorial", tutorial_level],
+    ["Burning Desires", burning_desires_level],
+  ])("gets everything in %s", (_name, level) => {
+    const result = play(level);
     expect(result.counts.miss).toBe(0);
     expect(result).toMatchObject({ rank: "S+", accuracy: 100 });
     expect(result.score).toBe(MAX_SCORE);
   });
 
   it("keeps the combo but loses accuracy when late", () => {
-    const result = play(practice_level, 0.06);
+    const result = play(burning_desires_level, 0.06);
     expect(result.counts.miss).toBe(0);
     expect(result.accuracy).toBeLessThan(100);
   });
 });
 
+describe("Burning Desires", () => {
+  const { notes } = burning_desires_level;
+
+  it("has every kind of enemy, and both sides", () => {
+    expect(new Set(notes.map(({ type }) => type)).size).toBe(6);
+    expect(new Set(notes.map(({ side }) => side)).size).toBe(2);
+  });
+
+  it("can't be passed by pressing regularly without listening", () => {
+    [1, 2, 4].forEach((steps) => {
+      const game = createGame(burning_desires_level, true);
+      const step_s = (60 / 128 / 4) * steps;
+      for (let time_s = 0; time_s < 78; time_s += step_s) {
+        (["top", "bottom"] as const).forEach((lane) => {
+          press(game, lane, time_s);
+          release(game, lane, time_s + 0.03);
+        });
+      }
+      expect(["S+", "S", "A"]).not.toContain(getResult(game).rank);
+    });
+  });
+});
+
+describe("tutorial", () => {
+  it("explains each lesson in turn", () => {
+    expect(getLesson(-2)).toBe("tap");
+    expect(getLesson(60)).toBe("duo");
+  });
+});
+
 describe("press", () => {
-  const level = createLevel({ top: "....x...........", bottom: "............x..." });
+  const level = createLevel({
+    top: "....x...........",
+    bottom: "............x...",
+  });
 
   it("judges the distance to the note", () => {
     const deltas = [0.02, -0.07, 0.11];
@@ -112,7 +155,10 @@ describe("a missed note", () => {
   });
 
   it("ends the game when no life is left, except in the tutorial", () => {
-    const level = createLevel({ bottom: "x.x.x.x.x.x.x.x." }, { bottom: "x.x............." });
+    const level = createLevel(
+      { bottom: "x.x.x.x.x.x.x.x." },
+      { bottom: "x.x............." },
+    );
     const lost = createGame(level);
     const events = advance(lost, 10);
     expect(events[events.length - 1].type).toBe("game-over");
@@ -125,7 +171,10 @@ describe("a missed note", () => {
 });
 
 describe("hold", () => {
-  const level = createLevel({ bottom: "[=======].......", top: "....x..........." });
+  const level = createLevel({
+    bottom: "[=======].......",
+    top: "....x...........",
+  });
 
   it("lets the other lane be played", () => {
     const game = createGame(level);

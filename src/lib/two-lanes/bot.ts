@@ -1,7 +1,11 @@
 import { AIR_S, other } from "./engine";
 import { Lane, Level } from "./types";
 
-export type BotAction = { time_s: number; type: "press" | "release"; lane: Lane };
+export type BotAction = {
+  time_s: number;
+  type: "press" | "release";
+  lane: Lane;
+};
 
 const TAP_S = 0.05;
 

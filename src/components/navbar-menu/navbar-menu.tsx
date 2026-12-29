@@ -5,6 +5,7 @@ import {
   CoffeeIcon,
   Disc3Icon,
   DownloadIcon,
+  Gamepad2Icon,
   LanguagesIcon,
   LayoutGridIcon,
   ListMusicIcon,
@@ -19,6 +20,7 @@ import { Drawer } from "vaul";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { characters } from "@/database/characters";
 import { getRhythmRaveUrl } from "@/lib/rhythm-rave/url";
+import { getTwoLanesUrl } from "@/lib/two-lanes/url";
 import { getPrivacyUrl } from "@/utils/get-privacy-url";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { useInstallApp } from "./use-install-app";
@@ -89,6 +91,12 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
         <Label
           icon={<Disc3Icon className={icon_class} />}
           id="navbar/rhythm-rave"
+        />
+      </Link>
+      <Link to={getTwoLanesUrl(locale)} onClick={close} className={row_class}>
+        <Label
+          icon={<Gamepad2Icon className={icon_class} />}
+          id="navbar/two-lanes"
         />
       </Link>
       <Link

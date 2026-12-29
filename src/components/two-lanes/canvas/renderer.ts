@@ -17,6 +17,8 @@ const COLORS = {
   hero: "#19c4b4",
 };
 
+/** Long before any game. */
+const NEVER_S = -99;
 const HOT_S = 0.12;
 const RING_S = 0.7;
 const FLY_S = 0.6;
@@ -33,9 +35,9 @@ export type Labels = Record<"perfect" | "great" | "good" | "miss" | "dodge", str
 export class Renderer {
   private flying: Flying[] = [];
   private labels: Label[] = [];
-  private swing: { from_s: number; lane: Lane } = { from_s: -9, lane: "bottom" };
-  private hurt_s = -9;
-  private shake_s = -9;
+  private swing: { from_s: number; lane: Lane } = { from_s: NEVER_S, lane: "bottom" };
+  private hurt_s = NEVER_S;
+  private shake_s = NEVER_S;
   private facing: Side = "right";
   is_motion_reduced = false;
 
@@ -48,7 +50,7 @@ export class Renderer {
     this.flying = [];
     this.labels = [];
     this.facing = "right";
-    this.hurt_s = this.shake_s = this.swing.from_s = -9;
+    this.hurt_s = this.shake_s = this.swing.from_s = NEVER_S;
   }
 
   private getScreen() {
@@ -434,7 +436,7 @@ const drawHud = (
   screen: { width: number; height: number },
   game: Game,
 ) => {
-  const size = Math.max(15, Math.min(26, screen.height / 22));
+  const size = Math.max(15, Math.min(26, screen.height / 22, screen.width / 24));
   const width = Math.min(320, screen.width * 0.44);
   const x = (screen.width - width) / 2;
   context.fillStyle = COLORS.ink;

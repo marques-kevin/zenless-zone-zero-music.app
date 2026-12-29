@@ -26,13 +26,12 @@ export type Note =
 export type View = "solo" | "duo";
 
 export type Level = {
+  /** title_id of its song. */
   id: string;
   title: string;
-  audio: string;
   bpm: number;
-  duration_s: number;
-  /** From 1 to 5. */
-  difficulty: number;
+  /** Position in the audio file of the time 0 of the level. */
+  first_beat_s: number;
   notes: Note[];
   views: { time_s: number; view: View }[];
 };
@@ -76,6 +75,8 @@ export type Game = {
   giant_hits: Record<number, number>;
   held: Record<Lane, boolean>;
   moves: { time_s: number; lane: Lane }[];
+  /** Presses that hit nothing. */
+  swings: number;
   score: number;
   combo: number;
   max_combo: number;

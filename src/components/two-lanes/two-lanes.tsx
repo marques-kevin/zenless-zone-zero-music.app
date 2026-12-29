@@ -1,204 +1,328 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "gatsby";
+import clsx from "clsx";
+import { PauseIcon, SlidersHorizontalIcon, Undo2Icon, XIcon } from "lucide-react";
+import { useIntl } from "react-intl";
+import { FormattedMessage } from "@/components/formatted-message/formatted-message";
+import { Calibration } from "@/components/rhythm-rave/calibration";
+import { useOffset } from "@/components/rhythm-rave/use-offset";
 import {
-  advance,
-  createGame,
-  getLastTime,
-  getResult,
-  press,
-  release,
-} from "@/lib/two-lanes/engine";
-import { GameEvent, Lane, Level, Result } from "@/lib/two-lanes/types";
-import { Labels, Renderer } from "./canvas/renderer";
-import { Metronome } from "./metronome";
+  BestScore,
+  getBestScore,
+  saveBestScore,
+} from "@/lib/two-lanes/best-score";
+import { burning_desires_level } from "@/lib/two-lanes/levels/burning-desires";
+import { Result as GameResult } from "@/lib/two-lanes/types";
+import { LocalstorageServiceWindow } from "@/services/localstorage.service.window";
+import { connector, ContainerProps } from "./container/two-lanes.container";
+import { useTwoLanes } from "./use-two-lanes";
 
-type Phase = "idle" | "playing" | "paused" | "finished";
-
-const COUNT_IN_BEATS = 4;
-const END_DELAY_S = 1;
-
-// `event.code` is the place of the key: the same on every keyboard layout.
-const KEYS: Record<string, Lane> = {
-  ArrowUp: "top",
-  KeyW: "top",
-  KeyD: "top",
-  KeyF: "top",
-  ArrowDown: "bottom",
-  KeyS: "bottom",
-  KeyJ: "bottom",
-  KeyK: "bottom",
-};
-
-// Placeholder texts: translated with the final screens.
-const LABELS: Labels = {
-  perfect: "PERFECT",
-  great: "GREAT",
-  good: "GOOD",
-  miss: "MISS",
-  dodge: "DODGE",
-};
+const level = burning_desires_level;
+const TUTORIAL_KEY = "two-lanes/tutorial-seen";
+const storage = new LocalstorageServiceWindow();
+// A player may still be pressing when the game ends.
+const RESTART_DELAY_MS = 800;
 
 const button_class =
-  "min-h-[3rem] rounded-full bg-teal-400 px-8 font-extrabold text-zinc-950 outline-none hover:bg-teal-300 focus-visible:ring-4 focus-visible:ring-white";
+  "flex min-h-[2.75rem] items-center justify-center gap-2 rounded-full px-6 py-2 text-center font-extrabold outline-none focus-visible:ring-4 focus-visible:ring-white aria-disabled:opacity-60 disabled:opacity-50";
+const primary_class = `${button_class} bg-teal-400 text-zinc-950 hover:bg-teal-300`;
+const secondary_class = `${button_class} border-2 border-zinc-600 bg-zinc-900 hover:bg-zinc-700`;
+const icon_class =
+  "pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border-2 border-zinc-700 bg-zinc-950 outline-none hover:bg-zinc-800 focus-visible:ring-4 focus-visible:ring-white";
 
-/** Playable board of the second game. Not on a page of the site yet. */
-export const TwoLanes: React.FC<{ level: Level; offset_ms: number }> = ({
-  level,
-  offset_ms,
-}) => {
+const Overlay: React.FC<{ children: React.ReactNode }> = (props) => (
+  <div className="absolute inset-0 flex touch-auto overflow-y-auto bg-zinc-950/80 px-5 py-4 text-center">
+    <div className="m-auto flex w-full max-w-lg flex-col items-center gap-4 [@media(max-height:500px)]:gap-2">
+      {props.children}
+    </div>
+  </div>
+);
+
+const Result: React.FC<{ result: GameResult; is_new_best: boolean }> = ({
+  result,
+  is_new_best,
+}) => (
+  <div role="status" className="flex w-full flex-col items-center gap-3">
+    <div className="text-7xl font-extrabold italic leading-none text-yellow-300 [@media(max-height:500px)]:text-5xl">
+      {result.rank ?? "–"}
+    </div>
+    <p dir="auto" className="font-bold">
+      {result.is_over ? (
+        <FormattedMessage id="two-lanes/game-over" />
+      ) : (
+        is_new_best && <FormattedMessage id="rhythm-rave/new-best-score" />
+      )}
+    </p>
+    <dl className="grid w-full max-w-sm grid-cols-3 gap-2 text-sm">
+      {(
+        [
+          ["two-lanes/score", result.score],
+          ["two-lanes/accuracy", `${result.accuracy.toFixed(1)}%`],
+          ["two-lanes/combo", result.max_combo],
+        ] as const
+      ).map(([id, value]) => (
+        <div key={id} className="rounded-lg bg-zinc-900 px-1 py-2">
+          <dt className="text-xs text-zinc-400">
+            <FormattedMessage id={id} />
+          </dt>
+          <dd className="font-extrabold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  </div>
+);
+
+export const Wrapper: React.FC<ContainerProps> = (props) => {
+  const intl = useIntl();
+  const { locale } = intl;
   const canvas_ref = useRef<HTMLCanvasElement>(null);
-  const renderer_ref = useRef<Renderer | null>(null);
-  const player_ref = useRef<Metronome | null>(null);
-  const game_ref = useRef(createGame(level));
-  /** Lane of each finger or key that is down. */
-  const inputs_ref = useRef(new Map<string, Lane>());
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [result, setResult] = useState<Result | null>(null);
+  const { offset_ms, setOffset } = useOffset();
+  const [best, setBest] = useState<BestScore | null>(null);
+  const [is_new_best, setIsNewBest] = useState(false);
+  const [can_restart, setCanRestart] = useState(false);
 
-  const getTime = useCallback(
-    () => (player_ref.current?.getTime() ?? 0) - offset_ms / 1000,
-    [offset_ms],
+  const labels = useMemo(() => {
+    const read = (id: string) =>
+      intl.formatMessage({ id }).toLocaleUpperCase(locale);
+    return {
+      perfect: read("rhythm-rave/perfect"),
+      great: read("two-lanes/great"),
+      good: read("two-lanes/good"),
+      miss: read("rhythm-rave/fail"),
+      dodge: read("two-lanes/dodge"),
+    };
+  }, [intl, locale]);
+
+  const game = useTwoLanes({
+    canvas_ref,
+    level,
+    offset_ms,
+    labels,
+    onEvent: props.onEvent,
+  });
+  const { phase, result, is_tutorial, start } = game;
+
+  const { onPauseSitePlayer } = props;
+  useEffect(() => {
+    onPauseSitePlayer();
+    setBest(getBestScore(level.id));
+  }, [onPauseSitePlayer]);
+
+  useEffect(() => {
+    if (phase !== "finished" || !result) return;
+    setCanRestart(false);
+    if (is_tutorial) storage.setItem(TUTORIAL_KEY, "true");
+    else {
+      setIsNewBest(saveBestScore(result));
+      setBest(getBestScore(level.id));
+    }
+    const timeout = setTimeout(() => setCanRestart(true), RESTART_DELAY_MS);
+    return () => clearTimeout(timeout);
+  }, [phase, result, is_tutorial]);
+
+  const leaveTutorial = () => {
+    storage.setItem(TUTORIAL_KEY, "true");
+    game.quit();
+    start("song");
+  };
+  const play = () => {
+    const is_first = !best && storage.getItem(TUTORIAL_KEY) === null;
+    start(is_first ? "tutorial" : "song");
+  };
+
+  const is_loading = phase === "loading";
+  const calibration = (
+    <Calibration
+      offset_ms={offset_ms}
+      onChange={setOffset}
+      onChanged={() => {}}
+    >
+      <button type="button" disabled={is_loading} className={secondary_class}>
+        <SlidersHorizontalIcon className="h-4 w-4 shrink-0" />
+        <FormattedMessage id="rhythm-rave/calibrate" />
+      </button>
+    </Calibration>
   );
-
-  const react = (events: GameEvent[]) =>
-    renderer_ref.current?.react(game_ref.current, events);
-
-  const start = () => {
-    player_ref.current ??= new Metronome();
-    player_ref.current.resume();
-    player_ref.current.start({
-      bpm: level.bpm,
-      duration_s: level.duration_s,
-      count_in_beats: COUNT_IN_BEATS,
-    });
-    game_ref.current = createGame(level);
-    inputs_ref.current.clear();
-    renderer_ref.current?.reset();
-    setPhase("playing");
-  };
-
-  const resume = () => {
-    player_ref.current?.resume();
-    setPhase("playing");
-  };
-
-  const down = (id: string, lane: Lane, timestamp_ms: number) => {
-    if (inputs_ref.current.has(id)) return;
-    inputs_ref.current.set(id, lane);
-    const age_s = Math.max(0, performance.now() - timestamp_ms) / 1000;
-    react(press(game_ref.current, lane, getTime() - age_s));
-  };
-
-  const up = (id: string, timestamp_ms: number) => {
-    const lane = inputs_ref.current.get(id);
-    if (!lane) return;
-    inputs_ref.current.delete(id);
-    // Another finger still holds the lane.
-    if ([...inputs_ref.current.values()].includes(lane)) return;
-    const age_s = Math.max(0, performance.now() - timestamp_ms) / 1000;
-    react(release(game_ref.current, lane, getTime() - age_s));
-  };
-
-  useEffect(() => {
-    if (!canvas_ref.current) return;
-    const renderer = new Renderer(canvas_ref.current, LABELS);
-    renderer.is_motion_reduced = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    renderer_ref.current = renderer;
-    renderer.draw(game_ref.current, -COUNT_IN_BEATS);
-    return () => {
-      player_ref.current?.close();
-      player_ref.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (phase !== "playing") return;
-    const end_s = getLastTime(level) + END_DELAY_S;
-    let frame = 0;
-
-    const tick = () => {
-      const game = game_ref.current;
-      const time_s = getTime();
-      react(advance(game, time_s));
-      renderer_ref.current?.draw(game, time_s);
-      if (game.is_over || time_s >= end_s) {
-        player_ref.current?.stop();
-        setResult(getResult(game));
-        setPhase("finished");
-        return;
-      }
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-
-    const pause = () => {
-      player_ref.current?.pause();
-      setPhase("paused");
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code === "Escape") return pause();
-      const lane = KEYS[event.code];
-      if (!lane || event.ctrlKey || event.metaKey) return;
-      event.preventDefault();
-      if (!event.repeat) down(event.code, lane, event.timeStamp);
-    };
-    const onKeyUp = (event: KeyboardEvent) => up(event.code, event.timeStamp);
-    const onVisibilityChange = () => document.hidden && pause();
-
-    document.addEventListener("keydown", onKeyDown);
-    document.addEventListener("keyup", onKeyUp);
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.removeEventListener("keydown", onKeyDown);
-      document.removeEventListener("keyup", onKeyUp);
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [phase, level, getTime]);
+  const songs_button = (
+    <button type="button" onClick={game.quit} className={secondary_class}>
+      <FormattedMessage id="rhythm-rave/exit" />
+    </button>
+  );
 
   return (
     <div
       data-phase={phase}
       dir="ltr"
-      onPointerDown={(event) => {
-        if (phase !== "playing") return;
-        const is_left = event.clientX < window.innerWidth / 2;
-        down(
-          `pointer-${event.pointerId}`,
-          is_left ? "top" : "bottom",
-          event.timeStamp,
-        );
-      }}
-      onPointerUp={(event) => up(`pointer-${event.pointerId}`, event.timeStamp)}
-      onPointerCancel={(event) =>
-        up(`pointer-${event.pointerId}`, event.timeStamp)
-      }
       onContextMenu={(event) => event.preventDefault()}
-      className="relative h-[100dvh] touch-none select-none overflow-hidden bg-zinc-950 text-zinc-50"
+      className="relative h-[100dvh] select-none overflow-hidden bg-zinc-950 text-zinc-50"
     >
-      <canvas ref={canvas_ref} className="block h-full w-full" />
-      {phase !== "playing" && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-zinc-950/75 p-6 text-center">
-          {phase === "finished" && result && (
-            <div role="status" className="font-extrabold">
-              <div className="text-6xl">{result.rank ?? "–"}</div>
-              <div className="tabular-nums">
-                {result.score} · {result.accuracy.toFixed(1)}% · x
-                {result.max_combo}
-              </div>
-            </div>
+      <canvas
+        ref={canvas_ref}
+        className="block h-full w-full touch-none"
+        onPointerDown={(event) => {
+          // Keeps the release, even when the finger slides over a button.
+          event.currentTarget.setPointerCapture(event.pointerId);
+          const is_left = event.clientX < window.innerWidth / 2;
+          game.down(
+            `pointer-${event.pointerId}`,
+            is_left ? "top" : "bottom",
+            event.timeStamp,
+          );
+        }}
+        onPointerUp={(event) =>
+          game.up(`pointer-${event.pointerId}`, event.timeStamp)
+        }
+        onPointerCancel={(event) =>
+          game.up(`pointer-${event.pointerId}`, event.timeStamp)
+        }
+      />
+
+      {phase === "playing" && (
+        <>
+          <div className="pointer-events-none absolute inset-x-3 top-3 flex justify-between">
+            <button type="button" onClick={game.pause} className={icon_class}>
+              <PauseIcon className="h-5 w-5" />
+              <span className="sr-only">
+                <FormattedMessage id="rhythm-rave/pause" />
+              </span>
+            </button>
+            {is_tutorial ? (
+              <button
+                type="button"
+                onClick={leaveTutorial}
+                className="pointer-events-auto rounded-full border-2 border-zinc-600 bg-zinc-950 px-4 text-sm font-extrabold outline-none focus-visible:ring-4 focus-visible:ring-white"
+              >
+                <FormattedMessage id="rhythm-rave/tutorial/skip" />
+              </button>
+            ) : (
+              <button type="button" onClick={game.quit} className={icon_class}>
+                <XIcon className="h-5 w-5" />
+                <span className="sr-only">
+                  <FormattedMessage id="rhythm-rave/exit" />
+                </span>
+              </button>
+            )}
+          </div>
+          {is_tutorial && (
+            <p
+              role="status"
+              dir="auto"
+              className="pointer-events-none absolute inset-x-4 bottom-12 mx-auto max-w-xl rounded-xl bg-zinc-950/90 px-4 py-2 text-center font-bold [@media(max-height:500px)]:bottom-9 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-sm"
+            >
+              <FormattedMessage id={`two-lanes/lesson/${game.lesson}`} />
+            </p>
           )}
+        </>
+      )}
+
+      {(phase === "idle" || is_loading || phase === "error") && (
+        <Overlay>
+          <Link
+            to={locale === "en" ? "/" : `/${locale}/`}
+            className={clsx(icon_class, "absolute left-3 top-3")}
+          >
+            <Undo2Icon className="h-5 w-5" />
+            <span className="sr-only">
+              <FormattedMessage id="rhythm-rave/exit" />
+            </span>
+          </Link>
+          <h1 className="text-4xl font-extrabold italic text-yellow-300 [@media(max-height:500px)]:text-2xl">
+            Two Lanes
+          </h1>
+          <div>
+            <h2 className="text-xl font-extrabold">{level.title}</h2>
+            {best && (
+              <p dir="auto" className="text-sm tabular-nums text-zinc-300">
+                <FormattedMessage
+                  id="two-lanes/best-score"
+                  values={{ score: best.score, rank: best.rank ?? "–" }}
+                />
+              </p>
+            )}
+          </div>
+          <div dir="auto" className="space-y-1 text-sm text-zinc-300">
+            <p>
+              <FormattedMessage id="two-lanes/rules" />
+            </p>
+            <p className="font-bold text-zinc-50 [@media(hover:hover)_and_(pointer:fine)]:hidden">
+              <FormattedMessage id="two-lanes/controls-touch" />
+            </p>
+            <p className="hidden font-bold text-zinc-50 [@media(hover:hover)_and_(pointer:fine)]:block">
+              <FormattedMessage id="two-lanes/controls-keyboard" />
+            </p>
+          </div>
+          {phase === "error" && (
+            <p dir="auto" role="alert" className="font-bold text-red-400">
+              <FormattedMessage id="rhythm-rave/error" />
+            </p>
+          )}
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              autoFocus
+              // Not `disabled`, which would drop the focus while loading.
+              aria-disabled={is_loading}
+              onClick={play}
+              className={primary_class}
+            >
+              <FormattedMessage
+                id={is_loading ? "rhythm-rave/loading" : "rhythm-rave/start"}
+              />
+            </button>
+            <button
+              type="button"
+              disabled={is_loading}
+              onClick={() => start("tutorial")}
+              className={secondary_class}
+            >
+              <FormattedMessage id="rhythm-rave/tutorial/title" />
+            </button>
+            {calibration}
+          </div>
+        </Overlay>
+      )}
+
+      {phase === "paused" && (
+        <Overlay>
           <button
             type="button"
             autoFocus
-            onClick={phase === "paused" ? resume : start}
-            className={button_class}
+            onClick={game.resume}
+            className={primary_class}
           >
-            {phase === "paused" ? "Resume" : "Start"}
+            <FormattedMessage id="rhythm-rave/resume" />
           </button>
-        </div>
+          {calibration}
+          {songs_button}
+        </Overlay>
+      )}
+
+      {phase === "finished" && result && (
+        <Overlay>
+          {is_tutorial ? (
+            <p role="status" dir="auto" className="text-2xl font-extrabold">
+              <FormattedMessage id="rhythm-rave/tutorial/done" />
+            </p>
+          ) : (
+            <Result result={result} is_new_best={is_new_best} />
+          )}
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              disabled={!can_restart}
+              onClick={() => start("song")}
+              className={primary_class}
+            >
+              <FormattedMessage
+                id={is_tutorial ? "rhythm-rave/start" : "rhythm-rave/restart"}
+              />
+            </button>
+            {songs_button}
+          </div>
+        </Overlay>
       )}
     </div>
   );
 };
+
+export const TwoLanes = connector(Wrapper);

@@ -38,6 +38,9 @@ const LIFE_GAIN: Record<Judgement, number> = {
 /** A series and a rebound have many targets: each one costs less. */
 const LIGHT_MISS = -6;
 
+const FREE_SWINGS = 10;
+const SWING_COST = 0.2;
+
 export const other = (lane: Lane): Lane => (lane === "top" ? "bottom" : "top");
 
 type Draft = Pick<Target, "kind" | "lane" | "time_s">;
@@ -72,15 +75,13 @@ const getDrafts = (note: Note): Draft[] => {
 /** The game is changed in place: it is drawn on a canvas, 60 times a second. */
 export const createGame = (level: Level, is_safe = false): Game => {
   const by_note = level.notes.map((note, note_index) =>
-    getDrafts(note).map(
-      (draft, step): Target => ({
-        ...draft,
-        note_index,
-        step,
-        judgement: null,
-        judged_s: 0,
-      }),
-    ),
+    getDrafts(note).map((draft, step): Target => ({
+      ...draft,
+      note_index,
+      step,
+      judgement: null,
+      judged_s: 0,
+    })),
   );
 
   return {
@@ -90,6 +91,7 @@ export const createGame = (level: Level, is_safe = false): Game => {
     giant_hits: {},
     held: { top: false, bottom: false },
     moves: [],
+    swings: 0,
     score: 0,
     combo: 0,
     max_combo: 0,
@@ -165,7 +167,10 @@ const judge = (
   events.push({ type: "judged", time_s, target, note, judgement, delta_ms });
 
   // What follows a missed first step can't be played any more.
-  if (judgement === "miss" && (note.type === "hold" || note.type === "bounce")) {
+  if (
+    judgement === "miss" &&
+    (note.type === "hold" || note.type === "bounce")
+  ) {
     game.by_note[target.note_index].forEach((next) => {
       if (next.step <= target.step || next.judgement) return;
       next.judgement = "miss";
@@ -271,6 +276,7 @@ export const press = (game: Game, lane: Lane, time_s: number): GameEvent[] => {
     }
   }
 
+  game.swings += 1;
   events.push({ type: "swing", time_s, lane });
   return events;
 };
@@ -317,7 +323,12 @@ export const getAccuracy = (game: Game) => {
   const judged = game.targets.filter(({ judgement }) => judgement);
   if (judged.length === 0) return 100;
   const sum = judged.reduce((acc, t) => acc + WEIGHTS[t.judgement!], 0);
-  return (sum / judged.length) * 100;
+  // Pressing all the time hits everything: what hits nothing has a cost, past
+  // the jumps over the traps and a few mistakes.
+  const free_swings =
+    FREE_SWINGS + 2 * judged.filter(({ kind }) => kind === "dodge").length;
+  const excess = Math.max(0, game.swings - free_swings);
+  return (sum / (judged.length + excess * SWING_COST)) * 100;
 };
 
 const getRank = (accuracy: number, misses: number): Rank | null => {
