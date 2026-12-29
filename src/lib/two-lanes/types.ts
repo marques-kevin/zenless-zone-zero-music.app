@@ -68,6 +68,8 @@ export type CameraMove = {
    * also bend their knees, one down while the next one is up.
    */
   groove?: number;
+  /** From 0 to 1: every other tower lights up on a kick, in turn. */
+  light?: number;
 };
 
 export type Level = {

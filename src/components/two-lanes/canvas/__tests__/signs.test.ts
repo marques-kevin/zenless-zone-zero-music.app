@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getHeartPlace, getShake } from "../heart";
 import { EdgeHit, getBands, getDent, getFolds, HIT_S } from "../letterbox";
 import { getStatsLayout } from "../hud";
-import { PAINT, SWING } from "../backdrop";
+import { LIT, PAINT, SWING } from "../backdrop";
 import { getHudHeight, getPlayedTop } from "../stage";
 
 const screens = [
@@ -100,5 +100,7 @@ it("paints a town no brighter than the one of pinKing", () => {
     0.7152 * (green / 255) ** 2.2 +
     0.0722 * (blue / 255) ** 2.2;
   const pinking = Math.max(...SWING.map(getLight));
-  PAINT.forEach((color) => expect(getLight(color)).toBeLessThan(pinking));
+  [...PAINT, LIT].forEach((color) =>
+    expect(getLight(color)).toBeLessThan(pinking),
+  );
 });

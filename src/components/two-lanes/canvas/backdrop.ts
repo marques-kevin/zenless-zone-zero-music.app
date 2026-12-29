@@ -24,11 +24,16 @@ export const SWING: Color[] = [
   [98, 36, 66],
   [34, 44, 78],
 ];
-/** Every other tower, under the paint. */
+/**
+ * Every other tower, under the paint. Night blues: far from the red, green,
+ * yellow and orange of what is played, and much darker than its blue.
+ */
 export const PAINT: Color[] = [
-  [14, 64, 44],
-  [76, 34, 90],
+  [24, 38, 102],
+  [26, 54, 84],
 ];
+/** The same grey as the towers, lit up. */
+export const LIT: Color = [48, 57, 84];
 /** From the bottom to the top of the wave. */
 const WAVE: Color[] = [
   [22, 40, 42],
@@ -63,14 +68,33 @@ const DANCE = [0, 1, 2, 3, 4, 5, 6, 6.75, 7.5];
 const DANCE_BEATS = 8;
 const STEP_BEATS = 0.3;
 
-/** From -1 to 1: the side of the hips. Quick on a kick, then in place. */
-export const getHips = (beat: number) => {
+/** The last kick, the way it sends the hips, and the beats since then. */
+const getKick = (beat: number) => {
   const round = Math.floor(beat / DANCE_BEATS);
   const position = beat - round * DANCE_BEATS;
   const step = DANCE.filter((kick) => kick <= position).length - 1;
-  const way = (round * DANCE.length + step) % 2 === 0 ? 1 : -1;
-  const t = Math.min(1, (position - DANCE[step]) / STEP_BEATS);
-  return way * (1 - 2 * (1 - t) ** 3);
+  return {
+    way: (round * DANCE.length + step) % 2 === 0 ? 1 : -1,
+    age: position - DANCE[step],
+  };
+};
+
+/** From -1 to 1: the side of the hips. Quick on a kick, then in place. */
+export const getHips = (beat: number) => {
+  const { way, age } = getKick(beat);
+  return way * (1 - 2 * (1 - Math.min(1, age / STEP_BEATS)) ** 3);
+};
+
+/**
+ * From 0 to 1, for the towers of a parity. A soft glow rather than a flash: it
+ * rises, fades out, and a tower is only lit on every other kick.
+ */
+export const getGlow = (beat: number, is_odd: boolean) => {
+  const last = getKick(beat);
+  let age = last.age;
+  // The kick before: its towers finish fading, even when the next one is early.
+  if (last.way > 0 !== is_odd) age += 0.001 + getKick(beat - age - 0.001).age;
+  return Math.min(1, age / 0.15) * Math.max(0, Math.min(1, (1 - age) / 0.75));
 };
 
 const HIPS = 42;
@@ -99,10 +123,11 @@ export const drawBackdrop = (
     swing: number;
     paint: number;
     groove: number;
+    light: number;
   },
 ) => {
   const { time_s, beat, pulse, low, heat, party, flip } = look;
-  const { float, wave, flat, swing, paint, groove } = look;
+  const { float, wave, flat, swing, paint, groove, light } = look;
   // Quick at the start of the beat, then in place.
   const side = (Math.floor(beat) % 2 ? 1 : -1) * (1 - 2 * pulse ** 6);
   const hips = groove ? getHips(beat) : 0;
@@ -143,6 +168,9 @@ export const drawBackdrop = (
     const top_width = WIDTH * (1 - low * 0.45);
     const color = mix(FAR, FAR_ON_FIRE, heat);
     context.fillStyle = party ? mixParty(i, party) : color;
+    if (light) {
+      context.fillStyle = mix(FAR, LIT, light * getGlow(beat, i % 2 !== 0));
+    }
     if (float) context.fillStyle = mix(FAR, ASLEEP[(i + 50) % 2], float);
     if (swing) context.fillStyle = mix(FAR, SWING[(i + 50) % 2], swing);
     if (wave) context.fillStyle = mix(WAVE[0], WAVE[1], wave * crest);

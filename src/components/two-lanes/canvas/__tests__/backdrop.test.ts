@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { no_batidao_level } from "../../../../lib/two-lanes/levels/no-batidao";
 import { getStaging } from "../../../../lib/two-lanes/shots";
-import { getHips } from "../backdrop";
+import { getGlow, getHips } from "../backdrop";
 
 describe("dance on the kicks", () => {
   it("changes side on each kick, then holds the pose", () => {
@@ -13,6 +13,21 @@ describe("dance on the kicks", () => {
       expect(getHips(kick + 0.3)).toBeCloseTo(-before);
       expect(getHips(kicks[i - 1] + 0.4)).toBeCloseTo(before);
     });
+  });
+
+  it("lights one tower out of two, softly, and never twice in a row", () => {
+    const lit = Array.from({ length: 1600 }, (_, i) => i / 100).map((beat) => [
+      getGlow(beat, true),
+      getGlow(beat, false),
+    ]);
+    lit.forEach(([odd, even], i) => {
+      expect(Math.min(odd, even)).toBeLessThan(0.6);
+      // No jump from one hundredth of a beat to the next.
+      if (i) expect(Math.abs(odd - lit[i - 1][0])).toBeLessThan(0.08);
+    });
+    expect(getGlow(0.2, true)).toBe(1);
+    expect(getGlow(1.2, true)).toBe(0);
+    expect(getGlow(1.2, false)).toBe(1);
   });
 
   it("dances for most of the song, and freezes in the silences", () => {

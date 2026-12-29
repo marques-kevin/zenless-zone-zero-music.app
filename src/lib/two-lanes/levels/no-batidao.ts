@@ -94,7 +94,7 @@ const getShots = (): Shot[] => {
  * grey: the kicks before a drop make paint run down the towers, which are all
  * covered when it falls, for a few bars. It dances on the kicks from the start:
  * the hips in the verses, down on its knees in the drops, and it freezes in the
- * silences.
+ * silences. The verses light the grey up on the kicks, one tower out of two.
  */
 const getCamera = (): CameraMove[] => {
   const { move, punch, snap } = createMoves(BPM);
@@ -136,27 +136,27 @@ const getCamera = (): CameraMove[] => {
   return [
     // The town warms up before the kick comes in.
     move(0, 0, 0.1, { groove: 0.35 }),
-    ...punch(4, 2, 1, { groove: 0.6 }),
+    ...punch(4, 2, 1, { groove: 0.6, light: 1 }),
     ...punch(4, 3),
     ...stairs(6, -4),
     // Two beats without a kick: nothing moves.
-    snap(8, 0, 0, { groove: 0 }),
+    snap(8, 0, 0, { groove: 0, light: 0 }),
     ...drop(8),
     ...angles(11, -4.5),
-    ...punch(13, 0, 1, { paint: 0, groove: 0.7 }),
+    ...punch(13, 0, 1, { paint: 0, groove: 0.7, light: 1 }),
     ...angles(15, 4.5, { paint: 1, groove: 1 }),
     // The last kick before the calm: tight and dark until it comes back.
-    ...punch(16, 0, 1.03, { dark: 0.55, paint: 0, groove: 0.35 }),
-    ...punch(20, 2, 1, { dark: 0, groove: 0.7 }),
+    ...punch(16, 0, 1.03, { dark: 0.55, paint: 0, groove: 0.35, light: 0 }),
+    ...punch(20, 2, 1, { dark: 0, groove: 0.7, light: 1 }),
     ...stairs(22, 4),
     // The silence.
-    snap(24, 0, 0, { dark: 0.85, paint: 0, groove: 0 }),
+    snap(24, 0, 0, { dark: 0.85, paint: 0, groove: 0, light: 0 }),
     ...drop(24),
     ...angles(27, 4.5),
-    ...punch(29, 0, 1, { paint: 0, groove: 0.7 }),
+    ...punch(29, 0, 1, { paint: 0, groove: 0.7, light: 1 }),
     ...angles(31, -4.5, { paint: 1, groove: 1 }),
     // Lighter: only the kicks that are left.
-    ...punch(32, 2, 1, { paint: 0, groove: 0.6 }),
+    ...punch(32, 2, 1, { paint: 0, groove: 0.6, light: 0 }),
     ...punch(33, 2),
     ...punch(34, 1),
     ...punch(35, 2),
@@ -164,7 +164,7 @@ const getCamera = (): CameraMove[] => {
     move(36, 0, 0.1, { zoom: 1.05, dark: 0.85, groove: 0 }),
     ...punch(36, 1, 1, { dark: 0, paint: 1, groove: 1 }),
     ...angles(39, -4.5),
-    ...punch(40, 2, 1, { paint: 0, groove: 0.75 }),
+    ...punch(40, 2, 1, { paint: 0, groove: 0.75, light: 1 }),
     ...punch(42, 0),
     ...angles(43, 4.5, { paint: 1, groove: 1 }),
     ...punch(44, 2, 1, { paint: 0, groove: 0.75 }),
