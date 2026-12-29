@@ -55,6 +55,28 @@ const getCrest = (i: number, beat: number, pulse: number) => {
   return Math.max(0, 1 - Math.min(distance, CREST_EVERY - distance) / 1.6);
 };
 
+/**
+ * In beats, over two bars: straight kicks, then the last ones off the beat, as
+ * the kick drum of the song does before its changes.
+ */
+const DANCE = [0, 1, 2, 3, 4, 5, 6, 6.75, 7.5];
+const DANCE_BEATS = 8;
+const STEP_BEATS = 0.3;
+
+/** From -1 to 1: the side of the hips. Quick on a kick, then in place. */
+export const getHips = (beat: number) => {
+  const round = Math.floor(beat / DANCE_BEATS);
+  const position = beat - round * DANCE_BEATS;
+  const step = DANCE.filter((kick) => kick <= position).length - 1;
+  const way = (round * DANCE.length + step) % 2 === 0 ? 1 : -1;
+  const t = Math.min(1, (position - DANCE[step]) / STEP_BEATS);
+  return way * (1 - 2 * (1 - t) ** 3);
+};
+
+const HIPS = 42;
+/** From the roof, where the hips are. */
+const HIPS_AT = 0.6;
+
 /** Stays dark whatever the heat: the enemies are read over it. */
 export const getSkyColor = (heat: number) => mix(SKY, SKY_ON_FIRE, heat);
 
@@ -76,12 +98,16 @@ export const drawBackdrop = (
     flat: number;
     swing: number;
     paint: number;
+    groove: number;
   },
 ) => {
   const { time_s, beat, pulse, low, heat, party, flip } = look;
-  const { float, wave, flat, swing, paint } = look;
+  const { float, wave, flat, swing, paint, groove } = look;
   // Quick at the start of the beat, then in place.
   const side = (Math.floor(beat) % 2 ? 1 : -1) * (1 - 2 * pulse ** 6);
+  const hips = groove ? getHips(beat) : 0;
+  // Less from the ground, where the towers are already huge.
+  const knees = Math.max(0, groove - 0.5) * 0.5 * (1 - 0.6 * low);
   const ground_y = stage.ground_y + 50;
   // Wider than the screen, for when the camera leans or steps back.
   // It slides when the camera turns to the other side, less than the hero.
@@ -103,7 +129,8 @@ export const drawBackdrop = (
     const height =
       (150 + size * (1 - wave) + jump + wave * crest * 170) *
       (1 + low * 1.3) *
-      (1 - 0.97 * flat);
+      (1 - 0.97 * flat) *
+      (1 + (i % 2 ? knees : -knees) * hips);
     const rise = float * (60 + (((i + 50) * 53) % 90) + pulse * 14);
     const bottom_y = ground_y + 80 - float * 80 - rise;
     const roof_y = ground_y - height - rise;
@@ -119,14 +146,26 @@ export const drawBackdrop = (
     if (float) context.fillStyle = mix(FAR, ASLEEP[(i + 50) % 2], float);
     if (swing) context.fillStyle = mix(FAR, SWING[(i + 50) % 2], swing);
     if (wave) context.fillStyle = mix(WAVE[0], WAVE[1], wave * crest);
+    // The hips go to one side and the shoulders to the other, over still feet.
+    const hip = groove * hips * (i % 2 ? HIPS : -HIPS);
+    const bend = (t: number) =>
+      t < HIPS_AT
+        ? hip * (1.4 * (t / HIPS_AT) - 0.4)
+        : (hip * (1 - t)) / (1 - HIPS_AT);
+    // From 0 at the roof to 1 at the feet.
+    const toLeft = (t: number) => top_x + (x - top_x) * t + bend(t);
+    const toRight = (t: number) =>
+      toLeft(t) + top_width + (WIDTH - top_width) * t;
+    const toSideY = (t: number) => toY(roof_y + (bottom_y - roof_y) * t);
     context.beginPath();
     context.moveTo(x, toY(bottom_y));
-    context.lineTo(top_x, toY(roof_y));
-    // The roof grows into a flame.
+    context.lineTo(toLeft(HIPS_AT), toSideY(HIPS_AT));
+    context.lineTo(toLeft(0), toY(roof_y));
     context.lineTo(top_x + top_width * 0.3, toY(roof_y - 70 * heat));
     context.lineTo(top_x + top_width * 0.55, toY(roof_y - 15 * heat));
     context.lineTo(top_x + top_width * 0.75, toY(roof_y - 45 * heat));
-    context.lineTo(top_x + top_width, toY(roof_y));
+    context.lineTo(toRight(0), toY(roof_y));
+    context.lineTo(toRight(HIPS_AT), toSideY(HIPS_AT));
     context.lineTo(x + WIDTH, toY(bottom_y));
     context.fill();
 
@@ -134,19 +173,17 @@ export const drawBackdrop = (
     // Each tower has its own run, longer on one side. At 1, it is all covered.
     const run = Math.min(1, paint * (0.8 + (((i + 50) * 29) % 50) / 100));
     const drip = paint < 1 ? 0.12 : 0;
-    const toLeft = (t: number) => top_x + (x - top_x) * t;
-    const toRight = (t: number) =>
-      top_x + top_width + (x + WIDTH - top_x - top_width) * t;
-    const toRunY = (t: number) => toY(roof_y + (bottom_y - roof_y) * t);
     const left = paint < 1 ? run * (i % 2 ? 1 : 1 - drip) : 1;
     const right = paint < 1 ? run * (i % 2 ? 1 - drip : 1) : 1;
     const [red, green, blue] = PAINT[(i + 50) % 2];
     context.fillStyle = `rgb(${red},${green},${blue})`;
     context.beginPath();
-    context.moveTo(toLeft(0), toRunY(0));
-    context.lineTo(toRight(0), toRunY(0));
-    context.lineTo(toRight(right), toRunY(right));
-    context.lineTo(toLeft(left), toRunY(left));
+    context.moveTo(toLeft(0), toSideY(0));
+    context.lineTo(toRight(0), toSideY(0));
+    if (right > HIPS_AT) context.lineTo(toRight(HIPS_AT), toSideY(HIPS_AT));
+    context.lineTo(toRight(right), toSideY(right));
+    context.lineTo(toLeft(left), toSideY(left));
+    if (left > HIPS_AT) context.lineTo(toLeft(HIPS_AT), toSideY(HIPS_AT));
     context.fill();
   }
 

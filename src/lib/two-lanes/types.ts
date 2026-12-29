@@ -63,6 +63,11 @@ export type CameraMove = {
   swing?: number;
   /** From 0 to 1: paint runs down the towers, from their roof. */
   paint?: number;
+  /**
+   * From 0 to 1: the towers swing their hips on the kicks. Past the half, they
+   * also bend their knees, one down while the next one is up.
+   */
+  groove?: number;
 };
 
 export type Level = {

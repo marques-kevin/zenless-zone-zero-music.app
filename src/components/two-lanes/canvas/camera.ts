@@ -20,6 +20,7 @@ export type Camera = {
   flat: number;
   swing: number;
   paint: number;
+  groove: number;
   /** Of the cinema bands, from 0 to 1. */
   tightness: number;
 };
@@ -48,6 +49,7 @@ export const STILL: Camera = {
   flat: 0,
   swing: 0,
   paint: 0,
+  groove: 0,
   tightness: 0.35,
 };
 
@@ -158,6 +160,7 @@ export const getCamera = (params: {
     flat: staging.flat,
     swing: staging.swing,
     paint: staging.paint,
+    groove: staging.groove,
     // They close when the level gets closer or darker, and open with it.
     tightness: Math.max(
       0,
@@ -182,6 +185,7 @@ export const calm = (camera: Camera, progress: number): Camera => {
     wave: camera.wave * left,
     swing: camera.swing * left,
     paint: camera.paint * left,
+    groove: camera.groove * left,
   };
 };
 
