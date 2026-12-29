@@ -11,6 +11,7 @@ import {
   release,
 } from "../engine";
 import { Pattern, readPatterns } from "../notation";
+import { apt_level } from "../levels/apt";
 import { burning_desires_level } from "../levels/burning-desires";
 import { no_batidao_level } from "../levels/no-batidao";
 import { getLesson, tutorial_level } from "../tutorial";
@@ -70,6 +71,7 @@ describe("a perfect player", () => {
     ["the tutorial", tutorial_level],
     ["Burning Desires", burning_desires_level],
     ["NO BATIDÃO", no_batidao_level],
+    ["APT.", apt_level],
   ])("gets everything in %s", (_name, level) => {
     const result = play(level);
     expect(result.counts.miss).toBe(0);
@@ -84,7 +86,7 @@ describe("a perfect player", () => {
   });
 });
 
-describe.each([burning_desires_level, no_batidao_level])("$title", (level) => {
+describe.each([burning_desires_level, no_batidao_level, apt_level])("$title", (level) => {
   const { notes, bpm } = level;
 
   it("has every kind of enemy, and both sides", () => {

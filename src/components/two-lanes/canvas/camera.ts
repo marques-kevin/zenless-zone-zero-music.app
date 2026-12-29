@@ -13,6 +13,8 @@ export type Camera = {
   low: number;
   dark: number;
   heat: number;
+  party: number;
+  flip: number;
 };
 
 export type Impact = {
@@ -32,6 +34,8 @@ export const STILL: Camera = {
   low: 0,
   dark: 0,
   heat: 0,
+  party: 0,
+  flip: 0,
 };
 
 const DEGREE = Math.PI / 180;
@@ -126,6 +130,8 @@ export const getCamera = (params: {
     low: staging.low,
     dark: staging.dark,
     heat: staging.heat,
+    party: staging.party,
+    flip: staging.flip,
   };
 };
 

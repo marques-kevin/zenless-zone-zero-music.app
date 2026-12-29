@@ -49,6 +49,10 @@ export type CameraMove = {
   slide?: number;
   /** From 0 to 1: the backdrop is on fire, and jumps on the beat. */
   heat?: number;
+  /** From 0 to 1: the towers light up and jump in turn on the beat. */
+  party?: number;
+  /** From 0 to 1: the towers hang from the top, upside down. */
+  flip?: number;
 };
 
 export type Level = {

@@ -1,4 +1,5 @@
 import { Level } from "../types";
+import { apt_level } from "./apt";
 import { burning_desires_level } from "./burning-desires";
 import { no_batidao_level } from "./no-batidao";
 
@@ -7,11 +8,11 @@ import { no_batidao_level } from "./no-batidao";
 const PUBLIC_LEVELS: Level[] = [burning_desires_level];
 
 /**
- * Only with `yarn start`: the rights to publish this music are not confirmed.
- * Its MP3 goes in `local-musics/`, which is neither in git nor on the CDN.
+ * Only with `yarn start`: the rights to publish these musics are not confirmed.
+ * Their MP3 go in `local-musics/`, which is neither in git nor on the CDN.
  */
 const LOCAL_LEVELS: Level[] =
-  process.env.NODE_ENV === "production" ? [] : [no_batidao_level];
+  process.env.NODE_ENV === "production" ? [] : [no_batidao_level, apt_level];
 
 export const levels: Level[] = [...PUBLIC_LEVELS, ...LOCAL_LEVELS];
 

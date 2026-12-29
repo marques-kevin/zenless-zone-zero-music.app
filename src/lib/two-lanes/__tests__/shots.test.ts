@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_ZOOM } from "../../../components/two-lanes/canvas/camera";
 import { getLastTime } from "../engine";
+import { apt_level } from "../levels/apt";
 import { burning_desires_level } from "../levels/burning-desires";
 import { no_batidao_level } from "../levels/no-batidao";
 import { getHiddenNotes, getStaging, SHOT_CHANGE_S } from "../shots";
@@ -14,7 +15,7 @@ const tap = (time_s: number, side: Side): Note => ({
   time_s,
   side,
 });
-const songs = [burning_desires_level, no_batidao_level];
+const songs = [burning_desires_level, no_batidao_level, apt_level];
 
 describe("shots", () => {
   it("reports the enemies that nobody would see coming", () => {

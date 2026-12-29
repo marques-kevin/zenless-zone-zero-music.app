@@ -384,8 +384,7 @@ export class Renderer {
       y: camera.y / 2,
     });
     context.globalAlpha = 1 - camera.dark;
-    const { low, heat } = camera;
-    drawBackdrop(context, stage, { time_s, pulse, low, heat });
+    drawBackdrop(context, stage, { ...camera, time_s, beat, pulse });
     context.restore();
 
     aim(context, stage, camera);

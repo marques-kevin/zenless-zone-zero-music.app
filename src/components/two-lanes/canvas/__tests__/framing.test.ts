@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { apt_level } from "../../../../lib/two-lanes/levels/apt";
 import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
 import { no_batidao_level } from "../../../../lib/two-lanes/levels/no-batidao";
 import { getStaging } from "../../../../lib/two-lanes/shots";
@@ -15,7 +16,7 @@ import {
   STRIKE_RADIUS,
 } from "../stage";
 
-const levels = [burning_desires_level, no_batidao_level];
+const levels = [burning_desires_level, no_batidao_level, apt_level];
 const screens = [
   { width: 1280, height: 720 },
   { width: 757, height: 384 },
