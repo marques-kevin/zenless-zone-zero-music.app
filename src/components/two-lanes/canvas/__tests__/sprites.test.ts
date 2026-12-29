@@ -10,7 +10,7 @@ const frame = (src: string): Frame => ({
 });
 const hero: Hero = {
   id: "test",
-  poses: { idle: [frame("idle")], low: [frame("low")], hurt: [] },
+  poses: { guard: [frame("guard")], low: [frame("low")], hurt: [] },
 };
 
 describe("sprites of a hero", () => {
@@ -18,14 +18,13 @@ describe("sprites of a hero", () => {
     expect(getFrames(hero, "low")).toBe(hero.poses.low);
   });
 
-  it("falls back to a close pose, then to idle", () => {
+  it("falls back to a close pose, then to guard", () => {
     expect(getFrames(hero, "high")).toBe(hero.poses.low);
-    expect(getFrames(hero, "run")).toBe(hero.poses.idle);
-    expect(getFrames(hero, "hurt")).toBe(hero.poses.idle);
+    expect(getFrames(hero, "hurt")).toBe(hero.poses.guard);
   });
 
   it("loads each picture once, whichever the hero", () => {
     const enemies = { tap: frame("one"), hold: frame("one") };
-    expect(getSources({ hero, enemies })).toEqual(["idle", "low", "one"]);
+    expect(getSources({ hero, enemies })).toEqual(["guard", "low", "one"]);
   });
 });

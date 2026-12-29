@@ -32,7 +32,7 @@ const HIT_POSE_S = 0.24;
 const HURT_POSE_S = 0.35;
 /** From the strike circle of the bottom lane down to the ground. */
 const FOOT_OFFSET = 50;
-/** Sizes in the world. The hero's one is its idle pose, the others follow. */
+/** Sizes in the world. The hero's one is its guard pose, the others follow. */
 const HERO_HEIGHT = 150;
 const ENEMY_HEIGHT: Record<Note["type"], number> = {
   tap: 92,
@@ -190,7 +190,7 @@ export class Renderer {
       context.translate(Math.sin(time_s * 90) * 5 * shake, 4 * shake);
     }
 
-    this.drawBackdrop(context, stage, pulse, time_s);
+    this.drawBackdrop(context, stage, pulse);
     this.drawBars(context, stage, game);
     this.drawNotes(context, stage, game, time_s);
     this.drawHero(context, stage, game, time_s);
@@ -205,15 +205,12 @@ export class Renderer {
     context: CanvasRenderingContext2D,
     stage: Stage,
     pulse: number,
-    time_s: number,
   ) {
-    const speed = this.is_motion_reduced ? 0 : 60 * (1 - stage.duo);
     context.fillStyle = COLORS.far;
     const count = Math.ceil(stage.width / 140) + 2;
-    const shift = (((time_s * speed) % 140) + 140) % 140;
     for (let i = 0; i < count; i++) {
       const height = 150 + ((i * 67) % 130) + pulse * 10;
-      context.fillRect(i * 140 - shift, stage.ground_y + 50 - height, 96, height);
+      context.fillRect(i * 140, stage.ground_y + 50 - height, 96, height);
     }
     context.fillStyle = COLORS.ink;
     context.fillRect(0, stage.ground_y + 50, stage.width, stage.height);
@@ -328,25 +325,35 @@ export class Renderer {
     const swing = Math.max(0, 1 - (time_s - this.swing.from_s) / SWING_S);
     const lane = getHeroLane(game, time_s);
     const sign = this.facing === "right" ? 1 : -1;
-    const y = getLaneY(stage, lane) - 14;
+    const y = getLaneY(stage, lane) + FOOT_OFFSET - 44;
     const is_hurt = time_s - this.hurt_s < 0.3;
     if (this.drawHeroSprite(context, stage, game, time_s)) return;
 
+    const bend = this.getBend(game, time_s);
+
     context.save();
-    context.translate(stage.hero_x + sign * swing * 22, y);
-    context.rotate(sign * swing * 0.25);
-    context.fillStyle = is_hurt ? COLORS.series : COLORS.hero;
+    // From the feet, so that they stay in place when the knees bend.
+    context.translate(stage.hero_x + sign * swing * 22, y + 44);
+    context.scale(sign * (1 + bend / 2), 1 - bend);
+    context.translate(0, -44);
+    context.rotate(swing * 0.25);
     context.strokeStyle = COLORS.ink;
     context.lineWidth = 6;
+    const drawFist = (x: number, fist_y: number) => {
+      context.fillStyle = COLORS.tap;
+      context.beginPath();
+      context.arc(x, fist_y, 14, 0, Math.PI * 2);
+      context.stroke();
+      context.fill();
+    };
+    context.fillStyle = is_hurt ? COLORS.series : COLORS.hero;
     context.beginPath();
     context.roundRect(-24, -44, 48, 88, 24);
     context.stroke();
     context.fill();
-    context.fillStyle = COLORS.tap;
-    context.beginPath();
-    context.arc(sign * (30 + swing * 34), -4, 15, 0, Math.PI * 2);
-    context.stroke();
-    context.fill();
+    // Both fists up on guard. The front one goes out for a hit.
+    drawFist(14, 2 + bend * 60);
+    drawFist(32 + swing * 34, -12 + swing * 8 + bend * 60);
     context.restore();
   }
 
@@ -363,7 +370,16 @@ export class Renderer {
       return this.swing.lane === "top" ? "high" : "low";
     }
     if (is_holding) return "hold";
-    return time_s < 0 ? "idle" : "run";
+    return "guard";
+  }
+
+  /** On guard, the knees bend on the beat and the feet stay on the ground. */
+  private getBend(game: Game, time_s: number) {
+    if (this.is_motion_reduced || this.getHeroPose(game, time_s) !== "guard") {
+      return 0;
+    }
+    const beat = (time_s * game.level.bpm) / 60;
+    return 0.05 * Math.cos(beat * Math.PI) ** 2;
   }
 
   /** Returns false when there is no picture to draw. */
@@ -378,23 +394,21 @@ export class Renderer {
     const pose = this.getHeroPose(game, time_s);
     const frames = getFrames(hero, pose);
     const beat = (time_s * game.level.bpm) / 60;
-    // Four pictures per beat, so that the steps follow the music.
-    const step = this.is_motion_reduced ? 0 : Math.floor(Math.max(0, beat) * 4);
+    // Two pictures per beat, so that the guard follows the music.
+    const step = this.is_motion_reduced ? 0 : Math.floor(Math.max(0, beat) * 2);
     const frame: Frame = frames[step % frames.length];
     const image = this.images.get(frame.src);
     if (!image) return false;
 
     const sign = this.facing === "right" ? 1 : -1;
-    const scale = HERO_HEIGHT / hero.poses.idle[0].height;
+    const scale = HERO_HEIGHT / hero.poses.guard[0].height;
     const swing = Math.max(0, 1 - (time_s - this.swing.from_s) / SWING_S);
-    // A hero without running pictures hops on the beat instead.
-    const is_still = frames === hero.poses.idle && !this.is_motion_reduced;
-    const hop = is_still ? Math.abs(Math.sin(beat * Math.PI)) * 7 : 0;
-    const y = getLaneY(stage, getHeroLane(game, time_s)) + FOOT_OFFSET - hop;
+    const bend = this.getBend(game, time_s);
+    const y = getLaneY(stage, getHeroLane(game, time_s)) + FOOT_OFFSET;
 
     context.save();
     context.translate(stage.hero_x + sign * swing * 18, y);
-    context.scale(sign * scale, scale);
+    context.scale(sign * scale * (1 + bend / 2), scale * (1 - bend));
     context.drawImage(
       image,
       -frame.body_x,

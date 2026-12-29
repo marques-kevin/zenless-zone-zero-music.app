@@ -11,12 +11,13 @@ export type Frame = {
   foot_y: number;
 };
 
-export type HeroPose = "idle" | "run" | "low" | "high" | "hold" | "hurt";
+/** `guard`: on the spot between two hits. The hero never runs. */
+export type HeroPose = "guard" | "low" | "high" | "hold" | "hurt";
 
 /** Every hero faces right. A pose that is not drawn yet falls back to another. */
 export type Hero = {
   id: string;
-  poses: { idle: Frame[] } & Partial<Record<HeroPose, Frame[]>>;
+  poses: { guard: Frame[] } & Partial<Record<HeroPose, Frame[]>>;
 };
 
 /** Every enemy faces left. A kind without a picture keeps its simple shape. */
@@ -26,8 +27,7 @@ export type Enemies = Partial<Record<Note["type"], Frame>>;
 export type Art = { hero: Hero; enemies: Enemies };
 
 const FALLBACKS: Record<HeroPose, HeroPose[]> = {
-  idle: [],
-  run: [],
+  guard: [],
   low: [],
   high: ["low"],
   hold: ["low"],
@@ -36,7 +36,7 @@ const FALLBACKS: Record<HeroPose, HeroPose[]> = {
 
 export const getFrames = (hero: Hero, pose: HeroPose): Frame[] => {
   const found = [pose, ...FALLBACKS[pose]].find((name) => hero.poses[name]?.length);
-  return (found && hero.poses[found]) || hero.poses.idle;
+  return (found && hero.poses[found]) || hero.poses.guard;
 };
 
 export const getSources = ({ hero, enemies }: Art): string[] => [
