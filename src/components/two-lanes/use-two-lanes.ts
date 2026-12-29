@@ -26,14 +26,12 @@ type Mode = "song" | "tutorial";
 
 // `event.code` is the place of the key: the same on every keyboard layout.
 const KEYS: Record<string, Lane> = {
+  KeyE: "top",
+  KeyI: "top",
   ArrowUp: "top",
-  KeyW: "top",
-  KeyD: "top",
-  KeyF: "top",
-  ArrowDown: "bottom",
-  KeyS: "bottom",
+  KeyD: "bottom",
   KeyJ: "bottom",
-  KeyK: "bottom",
+  ArrowDown: "bottom",
 };
 
 /**
