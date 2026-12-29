@@ -56,7 +56,12 @@ describe.each(levels)("framing of $title", (level) => {
         for (const left_s of [0.8, 0.5, 0.25, 0]) {
           const now_s = time_s - left_s;
           const framed = getStage(level, now_s, screen);
-          const { angle, zoom, y } = getCamera({
+          const {
+            angle,
+            zoom,
+            x: slide_x,
+            y,
+          } = getCamera({
             time_s: now_s,
             bpm: level.bpm,
             staging: getStaging(level.camera ?? [], now_s),
@@ -67,6 +72,14 @@ describe.each(levels)("framing of $title", (level) => {
           const pivot_x = stage.hero_x + BAR_OFFSET * stage.pan;
           const pivot_y = stage.ground_y - LANE_GAP / 2;
           const x = (getEnemyX(stage, side, time_s, now_s) - pivot_x) * zoom;
+          // The circle, and the hero behind it.
+          const bar_x = pivot_x + slide_x;
+          const enemy_x = bar_x + x;
+          expect(stage.hero_x + slide_x).toBeGreaterThan(40);
+          if (left_s < 0.8) {
+            expect(enemy_x).toBeGreaterThan(0);
+            expect(enemy_x).toBeLessThan(stage.width);
+          }
           (["top", "bottom"] as const).forEach((lane) => {
             const lane_y = (getLaneY(stage, lane) - pivot_y) * zoom;
             const seen_y =

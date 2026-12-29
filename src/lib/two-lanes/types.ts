@@ -45,6 +45,10 @@ export type CameraMove = {
   low?: number;
   /** From 0 to 1: the backdrop goes dark, never the enemies. */
   dark?: number;
+  /** Units of the world, to the right. */
+  slide?: number;
+  /** From 0 to 1: the backdrop is on fire, and jumps on the beat. */
+  heat?: number;
 };
 
 export type Level = {

@@ -62,6 +62,8 @@ export const getStaging = (moves: CameraMove[], time_s: number): Staging => {
     pulse: 0,
     low: 0,
     dark: 0,
+    slide: 0,
+    heat: 0,
   };
   for (const { from_s, duration_s, ...goals } of moves) {
     if (from_s > time_s) break;

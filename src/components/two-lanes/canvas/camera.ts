@@ -7,10 +7,12 @@ import { getCharges, getTension } from "./charge";
 export type Camera = {
   zoom: number;
   angle: number;
+  x: number;
   y: number;
   /** See `CameraMove`. */
   low: number;
   dark: number;
+  heat: number;
 };
 
 export type Impact = {
@@ -22,7 +24,15 @@ export type Impact = {
   is_miss: boolean;
 };
 
-export const STILL: Camera = { zoom: 1, angle: 0, y: 0, low: 0, dark: 0 };
+export const STILL: Camera = {
+  zoom: 1,
+  angle: 0,
+  x: 0,
+  y: 0,
+  low: 0,
+  dark: 0,
+  heat: 0,
+};
 
 const DEGREE = Math.PI / 180;
 /** The strike circles and the next enemies must stay in the picture. */
@@ -110,9 +120,12 @@ export const getCamera = (params: {
     // Only a move of the level, after the last enemy, can go closer.
     zoom: Math.min(Math.max(MAX_ZOOM, staging.zoom), zoom),
     angle: clamp(angle * DEGREE, MAX_ANGLE),
+    // The camera goes to the right: the world goes to the left.
+    x: -staging.slide,
     y,
     low: staging.low,
     dark: staging.dark,
+    heat: staging.heat,
   };
 };
 

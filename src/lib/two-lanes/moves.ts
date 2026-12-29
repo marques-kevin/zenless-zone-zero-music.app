@@ -19,12 +19,6 @@ export const createMoves = (bpm: number) => {
     ...goals,
   });
 
-  /** A sharp lean on the first beat of a bar, straight again one beat later. */
-  const jolt = (bar: number, lean: number) => [
-    move(bar, 0, 0.25, { lean }),
-    move(bar, 0.75, 0.25, { lean: 0 }),
-  ];
-
   /** A blow on a beat: closer at once, then straight back to `zoom`. */
   const punch = (bar: number, beat: number, zoom = 1, goals: Goals = {}) => [
     move(bar, beat, 0.08, { zoom: zoom + 0.075, ...goals }),
@@ -35,11 +29,9 @@ export const createMoves = (bpm: number) => {
   const snap = (bar: number, beat: number, lean: number, goals: Goals = {}) =>
     move(bar, beat, 0.1, { lean, ...goals });
 
-  /** Wide open on a beat, then back to the action one beat later. */
-  const open = (bar: number, lean: number, beat = 0) => [
-    move(bar, beat, 0.25, { zoom: 0.92, lean, lift: 0 }),
-    move(bar, beat + 1, 0.35, { zoom: 1, lean: 0 }),
-  ];
+  /** Shoves the camera to one side on a beat, and leaves it there. */
+  const shove = (bar: number, beat: number, slide: number, goals: Goals = {}) =>
+    move(bar, beat, 0.12, { slide, lean: slide / 16, ...goals });
 
   /** The framing from a beat of a bar: the camera is in place on that beat. */
   const shot = (bar: number, beat: number, view: View): Shot => ({
@@ -47,5 +39,5 @@ export const createMoves = (bpm: number) => {
     view,
   });
 
-  return { move, jolt, open, punch, snap, shot };
+  return { move, punch, snap, shove, shot };
 };

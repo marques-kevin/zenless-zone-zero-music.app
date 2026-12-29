@@ -1,6 +1,7 @@
 import { getHeroLane } from "@/lib/two-lanes/engine";
 import { getStaging } from "@/lib/two-lanes/shots";
 import { Game, GameEvent, Judgement, Lane, Note, Side } from "@/lib/two-lanes/types";
+import { drawBackdrop, getSkyColor } from "./backdrop";
 import {
   Camera,
   getCamera,
@@ -47,8 +48,6 @@ import {
 
 // Simple shapes, drawn for everything that has no picture in the art.
 const COLORS = {
-  sky: "#10131f",
-  far: "#1a2032",
   line: "#3d4763",
   ink: "#07090f",
   tap: "#f4f1e6",
@@ -371,7 +370,7 @@ export class Renderer {
     const pulse = this.is_motion_reduced ? 0 : 1 - (((beat % 1) + 1) % 1);
 
     context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
-    context.fillStyle = COLORS.sky;
+    context.fillStyle = getSkyColor(camera.heat);
     context.fillRect(0, 0, screen.width, screen.height);
     context.scale(stage.scale, stage.scale);
 
@@ -381,10 +380,12 @@ export class Renderer {
       ...camera,
       zoom: 1 + (camera.zoom - 1) / 2,
       angle: camera.angle / 2,
+      x: camera.x / 2,
       y: camera.y / 2,
     });
     context.globalAlpha = 1 - camera.dark;
-    this.drawBackdrop(context, stage, pulse, camera.low);
+    const { low, heat } = camera;
+    drawBackdrop(context, stage, { time_s, pulse, low, heat });
     context.restore();
 
     aim(context, stage, camera);
@@ -430,33 +431,6 @@ export class Renderer {
       tension: getTension(getCharges(game, time_s)),
       impact: this.impact,
     });
-  }
-
-  private drawBackdrop(
-    context: CanvasRenderingContext2D,
-    stage: Stage,
-    pulse: number,
-    low: number,
-  ) {
-    context.fillStyle = COLORS.far;
-    // Wider than the screen, for when the camera leans.
-    // It slides when the camera turns to the other side, less than the hero.
-    const shift = (stage.hero_x - stage.width / 2) * 0.5;
-    const first = Math.floor(-shift / 140) - 2;
-    const count = Math.ceil(stage.width / 140) + 5;
-    for (let i = first; i < first + count; i++) {
-      const height = (150 + (((i + 50) * 67) % 130) + pulse * 10) * (1 + low * 1.3);
-      const x = i * 140 + shift;
-      const ground_y = stage.ground_y + 50;
-      // From the ground, the towers lean towards each other as they go up.
-      const lean = (stage.width / 2 - x - 48) * 0.35 * low;
-      context.beginPath();
-      context.moveTo(x, ground_y + 10);
-      context.lineTo(x + lean, ground_y - height);
-      context.lineTo(x + lean + 96 * (1 - low * 0.45), ground_y - height);
-      context.lineTo(x + 96, ground_y + 10);
-      context.fill();
-    }
   }
 
   private drawBars(
@@ -779,7 +753,7 @@ export class Renderer {
 const aim = (context: CanvasRenderingContext2D, stage: Stage, camera: Camera) => {
   const x = stage.hero_x + BAR_OFFSET * stage.pan;
   const y = stage.ground_y - LANE_GAP / 2;
-  context.translate(x, y + camera.y);
+  context.translate(x + camera.x, y + camera.y);
   context.rotate(camera.angle);
   context.scale(camera.zoom, camera.zoom);
   context.translate(-x, -y);

@@ -56,7 +56,7 @@ const PATTERNS: Pattern[] = [
   { bottom: "x.......x.......", top: "....q...x......." },
 ];
 
-const { move, jolt, open, shot } = createMoves(BPM);
+const { move, punch, shove, shot } = createMoves(BPM);
 
 /** Few changes, each one on a turn of the song. */
 const SHOTS: Shot[] = [
@@ -73,46 +73,75 @@ const SHOTS: Shot[] = [
   shot(31, 1.5, "both"),
 ];
 
+/** The four beats of a chorus: a shove every two beats, back in the middle. */
+const sway = (bar: number, slide: number) => [
+  shove(bar, 0, slide),
+  shove(bar, 2, -slide),
+  shove(bar + 1, 0, slide),
+  shove(bar + 1, 2, 0),
+];
+
+/** Every flame blown out at once. */
+const OUT = { heat: 0, dark: 0.75, slide: 0, lean: 0 };
+
 /**
- * Written for this level, on the changes measured in the audio file. Each move
- * is sharp and has an end, except the two slow rises before the drums and the end.
+ * Its own staging: a fire that catches, dies and starts again, on the changes
+ * and the kicks measured in the audio file. In the choruses, the bars with four
+ * even kicks shove the camera, and the busy ones in between leave it still.
  */
 const CAMERA: CameraMove[] = [
-  // The song fades in: close to the hero, then the street opens up.
-  move(0, 0, 0.1, { zoom: 1.06 }),
-  move(1, 0, 8, { zoom: 1 }),
-  // The build-up tightens.
-  move(8, 0, 4, { zoom: 1.06, lean: 2, lift: 8 }),
-  // The drums come in.
-  ...open(9, -2),
-  // The band stops for a moment: everything hangs.
-  move(16, 2, 0.25, { zoom: 1.06, lean: -2, lift: 14 }),
-  // Calm: it steps back, and does not move any more.
-  move(17, 0, 0.35, { zoom: 0.96, lean: 0, lift: 0 }),
-  move(20, 0, 0.35, { zoom: 1 }),
-  // One notch closer on each beat until the chorus.
-  ...[0, 1, 2, 3].map((beat) =>
-    move(24, beat, 0.25, {
-      zoom: 1.015 + beat * 0.015,
-      lean: (beat + 1) * 0.6,
-      lift: beat * 3,
-    }),
-  ),
-  // First chorus.
-  ...open(25, -2),
-  move(26, 0, 1, { pulse: 0.8 }),
-  ...jolt(29, 2),
-  // Second stop.
-  move(32, 2, 0.25, { zoom: 1.06, lean: -2.4, lift: 14, pulse: 0 }),
-  // Second chorus.
-  ...open(33, 2.4),
-  move(34, 0, 1, { pulse: 1 }),
-  ...jolt(35, -2),
-  ...jolt(37, 2),
-  // Closes in on the last blow, then lets go.
-  move(39, 0, 4, { zoom: 1.03, pulse: 0 }),
-  move(40, 0, 0.3, { zoom: 1.06, lean: 1.8, lift: 6 }),
-  move(40, 2, 0.35, { zoom: 0.94, lean: 0, lift: 0 }),
+  // The curtain goes up, one notch at a time.
+  move(0, 0, 0.1, { zoom: 1.06, dark: 0.75 }),
+  move(1, 0, 0.12, { zoom: 1.04, dark: 0.5 }),
+  move(3, 0, 0.12, { zoom: 1.02, dark: 0.25 }),
+  move(5, 0, 0.12, { zoom: 1, dark: 0 }),
+  // The band stops, then a spark on the first kick.
+  move(8, 2, 0.1, { zoom: 1.06, dark: 0.75 }),
+  ...punch(8, 3, 1.03, { dark: 0, heat: 0.4 }),
+  // The drums. The camera changes its place every two bars.
+  move(9, 0, 0.12, { zoom: 0.94 }),
+  move(10, 0, 0.12, { zoom: 1 }),
+  shove(11, 0, 36),
+  shove(13, 0, -36),
+  shove(15, 0, 0),
+  // Two last blows, and the fire goes out.
+  ...punch(16, 0),
+  ...punch(16, 1),
+  move(16, 2, 0.1, { zoom: 1.06, ...OUT }),
+  // Calm: far and dark. Then the embers wake up, a notch per bar.
+  move(17, 0, 0.12, { zoom: 0.96, dark: 0.6 }),
+  move(20, 0, 0.12, { zoom: 1, dark: 0.45, heat: 0.1 }),
+  move(21, 0, 0.12, { zoom: 1.015, dark: 0.3, heat: 0.2 }),
+  move(22, 0, 0.12, { zoom: 1.03, dark: 0.15, heat: 0.3 }),
+  move(23, 0, 0.12, { zoom: 1.045, dark: 0, heat: 0.4 }),
+  // The camera crouches on the kick before the chorus.
+  move(24, 3, 0.12, { zoom: 1.07, lift: 12 }),
+  // First chorus: everything catches fire.
+  move(25, 0, 0.1, { zoom: 0.92, lift: 0, heat: 1 }),
+  move(25, 2, 0.12, { zoom: 1 }),
+  shove(26, 0, 40),
+  shove(26, 2, 0),
+  ...punch(27, 0),
+  ...sway(29, -36),
+  // The big stop: one beat of night, right in the middle of the chorus.
+  move(32, 2, 0.08, { zoom: 1.07, ...OUT }),
+  ...punch(32, 3, 1.03, { dark: 0, heat: 0.5 }),
+  // It starts again, stronger.
+  move(33, 0, 0.1, { zoom: 0.92, heat: 1 }),
+  move(33, 2, 0.12, { zoom: 1 }),
+  shove(34, 0, -40),
+  shove(34, 2, 0),
+  ...punch(35, 0),
+  // The last four even kicks: a shove on each.
+  shove(37, 0, 44),
+  shove(37, 1, -44),
+  shove(37, 2, 44),
+  shove(37, 3, 0),
+  ...punch(39, 0),
+  // The last blows, and the fire goes out: it leaves the hero alone, far away.
+  ...punch(40, 0),
+  ...punch(40, 1),
+  move(40, 2, 0.12, { zoom: 0.72, ...OUT, dark: 0.85 }),
 ];
 
 export const burning_desires_level: Level = {
