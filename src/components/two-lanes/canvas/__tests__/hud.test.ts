@@ -17,7 +17,7 @@ const SCREENS = [
 describe("statistics at the bottom", () => {
   it.each(SCREENS)("never cover the bottom lane at %i x %i", (width, height) => {
     const screen = { width, height };
-    [0, 33, 45].forEach((time_s) => {
+    [0, 23, 27, 33, 45, 52].forEach((time_s) => {
       const stage = getStage(burning_desires_level, time_s, screen);
       // The worst case: the camera as close as it can be.
       const pivot = stage.ground_y - LANE_GAP / 2;

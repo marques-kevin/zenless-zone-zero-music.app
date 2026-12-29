@@ -1,9 +1,11 @@
+import { getPan } from "../../../lib/two-lanes/shots";
 import { Lane, Level, Side } from "@/lib/two-lanes/types";
 
-const VIEW_CHANGE_S = 0.8;
 /** How long an enemy is visible before its strike circle. */
-const SOLO_LEAD_S = 1.6;
-const DUO_LEAD_S = 1.2;
+const SIDE_LEAD_S = 1.6;
+const BOTH_LEAD_S = 1.2;
+/** How much closer the camera is when it frames one side. */
+const SIDE_ZOOM = 0.2;
 /** Smallest size of the world that has to fit in the screen. */
 const WORLD_WIDTH = 760;
 const WORLD_HEIGHT = 640;
@@ -16,8 +18,8 @@ export type Stage = {
   scale: number;
   width: number;
   height: number;
-  /** 0 when everything comes from the right, 1 when the hero is in the middle. */
-  duo: number;
+  /** From -1 when it frames the left to 1 for the right. 0 shows both sides. */
+  pan: number;
   hero_x: number;
   ground_y: number;
 };
@@ -35,40 +37,28 @@ export const getHudHeight = (screen: Screen) =>
 /** From the bottom lane to the ground, and some room for the camera. */
 const GROUND_MARGIN = 62;
 
-const ease = (t: number) => t * t * (3 - 2 * t);
-
-const getDuo = (level: Level, time_s: number) => {
-  let duo = 0;
-  level.views.forEach(({ time_s: from_s, view }, i) => {
-    const goal = view === "duo" ? 1 : 0;
-    // The camera is in place when the first enemies of the part arrive.
-    const progress = i === 0 ? 1 : (time_s - from_s) / VIEW_CHANGE_S + 1;
-    duo += (goal - duo) * ease(Math.max(0, Math.min(1, progress)));
-  });
-  return duo;
-};
-
 export const getStage = (
   level: Level,
   time_s: number,
   screen: Screen,
 ): Stage => {
-  const duo = getDuo(level, time_s);
+  const pan = getPan(level.shots, time_s);
+  const closeness = Math.abs(pan);
   const base = Math.min(
     screen.width / WORLD_WIDTH,
     screen.height / WORLD_HEIGHT,
   );
-  const scale = base * (1.12 - 0.12 * duo);
+  const scale = base * (1 + SIDE_ZOOM * closeness);
   const width = screen.width / scale;
   const height = screen.height / scale;
-  const solo_x = Math.max(110, width * 0.16);
+  const side_x = Math.max(110, width * 0.16);
 
   return {
     scale,
     width,
     height,
-    duo,
-    hero_x: solo_x + (width / 2 - solo_x) * duo,
+    pan,
+    hero_x: width / 2 - (width / 2 - side_x) * pan,
     ground_y: Math.min(
       height / 2 + LANE_GAP / 2 + 10,
       (screen.height - getHudHeight(screen)) / scale - GROUND_MARGIN,
@@ -95,7 +85,7 @@ export const getEnemyX = (
 ) => {
   const bar_x = getBarX(stage, side);
   const distance = side === "right" ? stage.width - bar_x : bar_x;
-  const lead_s = SOLO_LEAD_S + (DUO_LEAD_S - SOLO_LEAD_S) * stage.duo;
+  const lead_s = BOTH_LEAD_S + (SIDE_LEAD_S - BOTH_LEAD_S) * Math.abs(stage.pan);
   return (
     bar_x + (getSign(side) * (distance + 60) * (target_s - time_s)) / lead_s
   );

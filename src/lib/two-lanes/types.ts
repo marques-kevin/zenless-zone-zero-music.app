@@ -22,8 +22,23 @@ export type Note =
   /** Must not be touched: be on the other lane. */
   | (Base & { type: "trap"; lane: Lane });
 
-/** `solo`: everything comes from the right. `duo`: the hero is in the middle. */
-export type View = "solo" | "duo";
+/** The side the camera frames, or both with the hero in the middle. */
+export type View = Side | "both";
+export type Shot = { from_s: number; view: View };
+
+/** A camera move chosen for a moment of the song. What is left out stays. */
+export type CameraMove = {
+  from_s: number;
+  duration_s: number;
+  /** 1 is the normal distance. */
+  zoom?: number;
+  /** Degrees, positive clockwise. */
+  lean?: number;
+  /** Units of the world, upwards. */
+  lift?: number;
+  /** Strength of the push on each beat. None by default. */
+  pulse?: number;
+};
 
 export type Level = {
   /** title_id of its song. */
@@ -33,7 +48,10 @@ export type Level = {
   /** Position in the audio file of the time 0 of the level. */
   first_beat_s: number;
   notes: Note[];
-  views: { time_s: number; view: View }[];
+  /** Follows from the notes. */
+  shots: Shot[];
+  /** In order. Added to the shots and to the reactions to the hits. */
+  camera?: CameraMove[];
 };
 
 export type Judgement = "perfect" | "great" | "good" | "miss";

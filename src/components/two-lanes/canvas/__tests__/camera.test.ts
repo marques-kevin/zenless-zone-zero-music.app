@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getStaging } from "../../../../lib/two-lanes/shots";
 import { getBotActions } from "../../../../lib/two-lanes/bot";
 import { advance, createGame, press, release } from "../../../../lib/two-lanes/engine";
 import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
@@ -11,7 +12,7 @@ import {
   smoothFocus,
 } from "../camera";
 
-const base = { time_s: 0.25, bpm: 60, duo: 0, focus: 0, impact: null };
+const base = { time_s: 0.25, bpm: 60, pan: 1, staging: getStaging([], 0), focus: 0, impact: null };
 const impact: Impact = {
   from_s: 0.25,
   force: 1,
@@ -30,12 +31,19 @@ describe("camera", () => {
     expect(getCamera({ ...later, impact })).toEqual(getCamera(later));
   });
 
+  it("is still and straight when nothing happens", () => {
+    for (let time_s = 0; time_s < 20; time_s += 0.1) {
+      expect(getCamera({ ...base, time_s })).toMatchObject({ zoom: 1 });
+      expect(getCamera({ ...base, time_s }).angle).toBeCloseTo(0);
+    }
+  });
+
   it("stays within its limits with everything at once", () => {
     for (let time_s = 0; time_s < 20; time_s += 0.05) {
       const camera = getCamera({
         ...base,
         time_s,
-        duo: 0.5,
+        pan: 0.5,
         focus: 1,
         impact: { ...impact, from_s: time_s },
       });

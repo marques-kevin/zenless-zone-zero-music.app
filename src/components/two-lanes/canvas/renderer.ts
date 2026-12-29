@@ -1,4 +1,5 @@
 import { getHeroLane } from "@/lib/two-lanes/engine";
+import { getStaging } from "@/lib/two-lanes/shots";
 import { Game, GameEvent, Judgement, Lane, Note, Side } from "@/lib/two-lanes/types";
 import {
   Camera,
@@ -372,7 +373,8 @@ export class Renderer {
     return getCamera({
       time_s,
       bpm: game.level.bpm,
-      duo: stage.duo,
+      pan: stage.pan,
+      staging: getStaging(game.level.camera ?? [], time_s),
       focus: this.focus,
       tension: getTension(getCharges(game, time_s)),
       impact: this.impact,
@@ -386,10 +388,13 @@ export class Renderer {
   ) {
     context.fillStyle = COLORS.far;
     // Wider than the screen, for when the camera leans.
-    const count = Math.ceil(stage.width / 140) + 2;
-    for (let i = -2; i < count; i++) {
-      const height = 150 + (((i + 2) * 67) % 130) + pulse * 10;
-      context.fillRect(i * 140, stage.ground_y + 50 - height, 96, height + 60);
+    // It slides when the camera turns to the other side, less than the hero.
+    const shift = (stage.hero_x - stage.width / 2) * 0.5;
+    const first = Math.floor(-shift / 140) - 2;
+    const count = Math.ceil(stage.width / 140) + 5;
+    for (let i = first; i < first + count; i++) {
+      const height = 150 + (((i + 50) * 67) % 130) + pulse * 10;
+      context.fillRect(i * 140 + shift, stage.ground_y + 50 - height, 96, height + 60);
     }
   }
 
@@ -400,7 +405,7 @@ export class Renderer {
     time_s: number,
   ) {
     (["right", "left"] as const).forEach((side) => {
-      context.globalAlpha = side === "right" ? 1 : stage.duo;
+      context.globalAlpha = 1 - Math.max(0, side === "right" ? -stage.pan : stage.pan);
       const x = getBarX(stage, side);
       context.strokeStyle = COLORS.line;
       context.lineWidth = 5;
@@ -700,7 +705,7 @@ export class Renderer {
 
 /** Turns around the middle of the strike circles, which hardly move. */
 const aim = (context: CanvasRenderingContext2D, stage: Stage, camera: Camera) => {
-  const x = stage.hero_x + BAR_OFFSET * (1 - stage.duo);
+  const x = stage.hero_x + BAR_OFFSET * stage.pan;
   const y = stage.ground_y - LANE_GAP / 2;
   context.translate(x, y + camera.y);
   context.rotate(camera.angle);

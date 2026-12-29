@@ -44,8 +44,8 @@ const LESSONS = [
   {
     id: "duo",
     patterns: [
-      { view: "duo", bottom: "........x...q...", top: "................" },
-      { view: "duo", bottom: "x.......q.......", top: "....q.......x..." },
+      { bottom: "........x...q...", top: "................" },
+      { bottom: "x.......q.......", top: "....q.......x..." },
     ],
   },
 ] as const satisfies readonly { id: string; patterns: readonly Pattern[] }[];

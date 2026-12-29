@@ -1,4 +1,5 @@
-import { Lane, Level, Note, Side, View } from "./types";
+import { getShots } from "./shots";
+import { Lane, Level, Note, Side } from "./types";
 
 /**
  * A pattern is one or more bars of 16 steps, a string per row. Spaces and `|`
@@ -18,7 +19,6 @@ export type Pattern = {
   top?: string;
   bottom?: string;
   middle?: string;
-  view?: View;
 };
 
 const STEPS_PER_BAR = 16;
@@ -127,10 +127,9 @@ const readMiddle = (row: string, toTime: (step: number) => number): Note[] =>
 export const readPatterns = (
   patterns: Pattern[],
   bpm: number,
-): Pick<Level, "notes" | "views"> => {
+): Pick<Level, "notes" | "shots"> => {
   const step_s = 60 / bpm / STEPS_PER_BEAT;
   const notes: Note[] = [];
-  const views: Level["views"] = [];
   let start = 0;
 
   patterns.forEach((pattern) => {
@@ -145,12 +144,9 @@ export const readPatterns = (
       ...readLane(bottom, top, "bottom", toTime),
       ...readMiddle(clean(pattern.middle), toTime),
     );
-    const view = pattern.view ?? "solo";
-    if (views[views.length - 1]?.view !== view) {
-      views.push({ time_s: toTime(0), view });
-    }
     start += length;
   });
 
-  return { notes: notes.sort((a, b) => a.time_s - b.time_s), views };
+  notes.sort((a, b) => a.time_s - b.time_s);
+  return { notes, shots: getShots(notes) };
 };

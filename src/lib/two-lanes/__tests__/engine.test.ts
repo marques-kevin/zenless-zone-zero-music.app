@@ -48,16 +48,12 @@ describe("notation", () => {
     ]);
   });
 
-  it("reads several bars and the change of view", () => {
-    const { notes, views } = readPatterns(
-      [{ top: "................" }, { view: "duo", top: "....x..........." }],
+  it("reads several bars", () => {
+    const { notes } = readPatterns(
+      [{ top: "................" }, { top: "....x..........." }],
       120,
     );
     expect(notes[0].time_s).toBe(2.5);
-    expect(views).toEqual([
-      { time_s: 0, view: "solo" },
-      { time_s: 2, view: "duo" },
-    ]);
   });
 
   it("refuses a wrong length, an unknown symbol and a hold without end", () => {

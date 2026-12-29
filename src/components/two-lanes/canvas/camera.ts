@@ -1,3 +1,4 @@
+import { Staging } from "@/lib/two-lanes/shots";
 import { Game, Lane, Side } from "@/lib/two-lanes/types";
 import { getCharges, getTension } from "./charge";
 
@@ -64,27 +65,30 @@ const clamp = (value: number, max: number) => Math.max(-max, Math.min(max, value
 export const getCamera = (params: {
   time_s: number;
   bpm: number;
-  /** 0 on one side, 1 on two: see `Stage`. */
-  duo: number;
+  /** See `Stage`. */
+  pan: number;
+  /** The moves written in the level. */
+  staging: Staging;
   focus: number;
   /** What the holds have stored: see `getTension`. */
   tension?: number;
   impact: Impact | null;
 }): Camera => {
-  const { time_s, duo, focus, impact, tension = 0 } = params;
+  const { time_s, pan, staging, focus, impact, tension = 0 } = params;
   const beat = (time_s * params.bpm) / 60;
   const beat_s = 60 / params.bpm;
   const since_beat_s = (((beat % 1) + 1) % 1) * beat_s;
 
-  // Leans from one side to the other in four bars, with a smaller wave on top.
-  let angle =
-    1.3 * Math.sin((beat / 16) * Math.PI * 2) +
-    0.5 * Math.sin((beat / 6) * Math.PI * 2);
-  // Tips over while it moves back to show both sides.
-  angle -= 2.2 * Math.sin(duo * Math.PI);
-  let zoom = 1 + 0.01 * fade(since_beat_s, beat_s) + FOCUS_ZOOM * focus;
+  // Still and straight, unless the level, a new framing or a hit moves it.
+  let angle = staging.lean;
+  // Tips over while it goes from one framing to the other.
+  angle -= 1.6 * Math.sin(pan * Math.PI);
+  let zoom =
+    staging.zoom +
+    0.01 * staging.pulse * fade(since_beat_s, beat_s) +
+    FOCUS_ZOOM * focus;
   // A tremor that grows with the charge.
-  let y = Math.sin(time_s * 88) * 2.2 * tension;
+  let y = Math.sin(time_s * 88) * 2.2 * tension - staging.lift;
 
   if (impact) {
     const age_s = time_s - impact.from_s;
