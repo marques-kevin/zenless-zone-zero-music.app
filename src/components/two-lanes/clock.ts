@@ -7,11 +7,22 @@ import { getCdnUrl } from "@/utils/get-cdn-url";
 import { getHits } from "./hits";
 import { Metronome } from "./metronome";
 
+/**
+ * What makes the sound of a hit: the "press" that hits an enemy, or the "beat"
+ * of the level, whatever the player does.
+ */
+const HIT_SOUND_ON = "press" as "press" | "beat";
+
+const TOGETHER_S = 0.03;
+const NEVER_S = -99;
+
 /** Sound of a game, and its time: 0 is the first beat of the level. */
 export type Clock = {
   load: () => Promise<void>;
   start: () => void;
   getTime: () => number;
+  /** An enemy was hit, just now. */
+  hit: () => void;
   /** Fades the sound out, quickly by default. */
   finish: (fade_s?: number) => void;
   pause: () => void;
@@ -32,6 +43,9 @@ export const createMetronomeClock = (level: Level): Clock => {
         count_in_beats: COUNT_IN_BEATS,
       }),
     getTime: () => metronome.getTime(),
+    hit: () => {
+      if (HIT_SOUND_ON === "press") metronome.hit();
+    },
     finish: () => metronome.stop(),
     pause: () => metronome.pause(),
     resume: () => metronome.resume(),
@@ -46,6 +60,7 @@ const getCountdown = (level: Level) =>
 /** Create it from a user gesture: browsers keep the sound locked otherwise. */
 export const createSongClock = (level: Level): Clock => {
   const player = new SongPlayer();
+  let hit_at_s = NEVER_S;
   let loading: Promise<void> | null = null;
 
   return {
@@ -64,13 +79,22 @@ export const createSongClock = (level: Level): Clock => {
           volume: level.volume,
           count_in_s: CALM_S - getOpening(level.bpm),
         },
-        // On the times of the level, never on the presses.
-        [...getCountdown(level), ...getHits(level)].map((time_s) => ({
+        [
+          ...getCountdown(level),
+          ...(HIT_SOUND_ON === "beat" ? getHits(level) : []),
+        ].map((time_s) => ({
           sound: "tick",
           time_s: time_s + level.first_beat_s,
         })),
       ),
     getTime: () => player.getTime() - level.first_beat_s,
+    hit: () => {
+      const time_s = player.getTime();
+      // Both lanes at once: one sound, or it would be twice as loud.
+      if (Math.abs(time_s - hit_at_s) < TOGETHER_S) return;
+      hit_at_s = time_s;
+      if (HIT_SOUND_ON === "press") player.play("tick");
+    },
     finish: (fade_s) => player.fadeOut(fade_s),
     pause: () => player.pause(),
     resume: () => player.resume(),

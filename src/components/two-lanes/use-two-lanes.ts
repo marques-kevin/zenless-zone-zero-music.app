@@ -12,6 +12,7 @@ import { GameEvent, Lane, Level, Result } from "@/lib/two-lanes/types";
 import { TwoLanesEvents } from "@/types/analytics.type";
 import { Labels, Renderer } from "./canvas/renderer";
 import { Art, loadImages } from "./canvas/sprites";
+import { isHit } from "./hits";
 import { Clock, createMetronomeClock, createSongClock } from "./clock";
 
 export type Phase =
@@ -177,7 +178,10 @@ export const useTwoLanes = (params: {
       inputs_ref.current.set(id, lane);
       // The event can be handled a few milliseconds after the actual press.
       const age_s = Math.max(0, performance.now() - timestamp_ms) / 1000;
-      react(press(game_ref.current, lane, getTime() - age_s));
+      const events = press(game_ref.current, lane, getTime() - age_s);
+      // Before the picture: the sound has to follow the finger.
+      if (isHit(events)) getClock()?.hit();
+      react(events);
     },
     [getTime],
   );

@@ -87,6 +87,11 @@ export class SongPlayer {
     );
   }
 
+  /** Right now, for a game whose sounds answer the presses. */
+  play(sound: Sound) {
+    playInstrument(this.instruments[sound], this.context.currentTime);
+  }
+
   /** Position in the track of the sound that reaches the player now. */
   getTime() {
     return (

@@ -1,4 +1,8 @@
 import { getOutputLatency } from "@/components/rhythm-rave/song-player";
+import {
+  createInstruments,
+  playInstrument,
+} from "@/components/rhythm-rave/sounds";
 
 const CLICK_S = 0.06;
 
@@ -6,6 +10,10 @@ const CLICK_S = 0.06;
 export class Metronome {
   private context = new AudioContext();
   private output = this.context.createGain();
+  private instruments = createInstruments(
+    this.context,
+    this.context.destination,
+  );
   private started_at_s = 0;
 
   /** Call it from a user gesture: browsers keep the sound locked otherwise. */
@@ -33,6 +41,11 @@ export class Metronome {
     for (let beat = -params.count_in_beats; beat <= last_beat; beat++) {
       this.click(this.started_at_s + beat * beat_s, beat % 4 === 0);
     }
+  }
+
+  /** The sound of a hit, right now. */
+  hit() {
+    playInstrument(this.instruments.tick, this.context.currentTime);
   }
 
   private click(time_s: number, is_first: boolean) {
