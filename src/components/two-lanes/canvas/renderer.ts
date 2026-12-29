@@ -51,6 +51,7 @@ import {
   getLaneY,
   getRingRadius,
   getStage,
+  IS_RING_SHOWN,
   LANE_GAP,
   RING_S,
   Stage,
@@ -601,6 +602,7 @@ export class Renderer {
       const x = getEnemyX(stage, note.side, next.time_s, time_s);
       const is_started = targets[0].judgement !== null;
       const ring = (ring_x: number, ring_y: number) => {
+        if (!IS_RING_SHOWN) return;
         const left_s = next.time_s - time_s;
         const size = getRingRadius(note.type, left_s) * this.figure_scale;
         drawRing(context, ring_x, ring_y, size, left_s);

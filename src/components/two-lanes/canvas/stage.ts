@@ -131,6 +131,8 @@ export const getEnemyX = (
 export const STRIKE_RADIUS = 28;
 /** A series is hit between the lanes, where there is no circle: on its body. */
 const SERIES_RADIUS = 40;
+/** The ring that closes around each enemy. Off for a trial: true brings it back. */
+export const IS_RING_SHOWN: boolean = false;
 const RING_START = 74;
 export const RING_S = 0.7;
 
