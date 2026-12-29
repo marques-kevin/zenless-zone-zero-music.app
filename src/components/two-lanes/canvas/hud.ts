@@ -23,6 +23,9 @@ const MIN_BREAK = 5;
 const NEVER_S = -99;
 const SLANT = -0.2;
 const SCORE_DIGITS = 7;
+/** Compared to the digits of the score, like the space in between. */
+const ACCURACY_SIZE = 0.6;
+const STATS_GAP = 0.6;
 /** Same width for every digit, so that a number never trembles. */
 const DIGIT_WIDTH = 0.68;
 
@@ -110,20 +113,26 @@ export class Hud {
     const { width, height } = screen;
     const hud_height = getHudHeight(screen);
     const is_portrait = isPortrait(screen);
-    const size = Math.min(is_portrait ? 40 : hud_height * 0.5, width * 0.1);
+    context.save();
+    // Measured, as it depends on the font, with the longest accuracy.
+    setFont(context, 100, "left");
+    const accuracy_ratio =
+      (context.measureText("100.0%").width / 100) * ACCURACY_SIZE;
+    const ratio = SCORE_DIGITS * DIGIT_WIDTH + STATS_GAP + accuracy_ratio;
+    const size = Math.min(
+      is_portrait ? 40 : hud_height * 0.5,
+      (width * 0.9) / ratio,
+    );
     // At the top of the band when it is a tall one, near the lanes.
     const y = is_portrait
       ? height - hud_height * 0.9 + size * 1.7
       : height - hud_height * 0.28;
-    const score_width = SCORE_DIGITS * DIGIT_WIDTH * size;
-    const accuracy_width = size * 2.3;
-    const left = (width - score_width - accuracy_width) / 2;
-    const right = left + score_width + accuracy_width;
-    context.save();
+    const left = (width - ratio * size) / 2;
+    const right = left + ratio * size;
     context.textBaseline = "alphabetic";
     context.lineJoin = "round";
     this.drawScore(context, left, y, size, time_s, is_still);
-    drawAccuracy(context, right, y, size * 0.6, game);
+    drawAccuracy(context, right, y, size * ACCURACY_SIZE, game);
     context.restore();
   }
 
