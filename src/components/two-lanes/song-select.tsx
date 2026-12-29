@@ -18,14 +18,14 @@ export const SongSelect: React.FC<{
     <legend className="sr-only">
       <FormattedMessage id="rhythm-rave/songs" />
     </legend>
-    <div className="grid max-h-60 gap-2 overflow-y-auto p-1 [@media(max-height:500px)]:max-h-32 [@media(max-height:500px)]:grid-cols-2">
+    <div className="grid max-h-[50vh] gap-1.5 overflow-y-auto p-1 [@media(max-height:500px)]:max-h-[45vh] [@media(max-height:500px)]:grid-cols-2">
       {levels.map((level) => {
         const { id, title } = level;
         const best = bests[id];
         return (
           <label
             key={id}
-            className="flex min-h-[3.25rem] cursor-pointer flex-col justify-center rounded-lg border-2 border-zinc-700 bg-zinc-900 px-4 py-1.5 text-left hover:bg-zinc-800 has-[:checked]:border-yellow-300 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-white"
+            className="flex min-h-[2.75rem] cursor-pointer flex-col justify-center rounded-lg border-2 border-zinc-700 bg-zinc-900 px-4 py-1 text-left leading-tight hover:bg-zinc-800 has-[:checked]:border-yellow-300 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-white"
           >
             <input
               type="radio"
