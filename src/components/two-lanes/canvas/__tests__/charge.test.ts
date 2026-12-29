@@ -8,7 +8,7 @@ import { LANE_GAP } from "../stage";
 // At 120 bpm, a step lasts 0.125 s: both holds go from 0 to 1 s.
 const level = {
   ...tutorial_level,
-  ...readPatterns([{ bottom: "[=======].......", top: "[=======]......." }], 120),
+  notes: readPatterns([{ bottom: "[=======].......", top: "[=======]......." }], 120),
 };
 
 describe("charge of a hold", () => {

@@ -1,3 +1,4 @@
+import { createMoves } from "./moves";
 import { Pattern, getPatternSteps, readPatterns } from "./notation";
 import { Level } from "./types";
 
@@ -53,6 +54,7 @@ const LESSONS = [
 export type LessonId = (typeof LESSONS)[number]["id"];
 
 const PATTERNS: Pattern[] = LESSONS.flatMap(({ patterns }) => [...patterns]);
+const { shot } = createMoves(BPM);
 const STEP_S = 60 / BPM / 4;
 
 /** Every kind of enemy, one after the other, over a metronome. */
@@ -61,7 +63,9 @@ export const tutorial_level: Level = {
   title: "",
   bpm: BPM,
   first_beat_s: 0,
-  ...readPatterns(PATTERNS, BPM),
+  notes: readPatterns(PATTERNS, BPM),
+  // Both sides for the last lesson only.
+  shots: [shot(0, 0, "right"), shot(15, 0, "both")],
 };
 
 const lesson_starts = LESSONS.reduce<{ id: LessonId; from_s: number }[]>(

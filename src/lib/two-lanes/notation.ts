@@ -1,5 +1,4 @@
-import { getShots } from "./shots";
-import { Lane, Level, Note, Side } from "./types";
+import { Lane, Note, Side } from "./types";
 
 /**
  * A pattern is one or more bars of 16 steps, a string per row. Spaces and `|`
@@ -124,10 +123,7 @@ const readMiddle = (row: string, toTime: (step: number) => number): Note[] =>
     return [];
   });
 
-export const readPatterns = (
-  patterns: Pattern[],
-  bpm: number,
-): Pick<Level, "notes" | "shots"> => {
+export const readPatterns = (patterns: Pattern[], bpm: number): Note[] => {
   const step_s = 60 / bpm / STEPS_PER_BEAT;
   const notes: Note[] = [];
   let start = 0;
@@ -147,6 +143,5 @@ export const readPatterns = (
     start += length;
   });
 
-  notes.sort((a, b) => a.time_s - b.time_s);
-  return { notes, shots: getShots(notes, bpm) };
+  return notes.sort((a, b) => a.time_s - b.time_s);
 };

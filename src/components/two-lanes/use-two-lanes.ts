@@ -237,6 +237,15 @@ export const useTwoLanes = (params: {
     };
   }, [art, canvas_ref, labels]);
 
+  // Another song was chosen. Its clock is new: the cleanup at the end of this
+  // hook closes the clocks when the level changes.
+  useEffect(() => {
+    if (["loading", "playing", "paused"].includes(phase_ref.current)) return;
+    game_ref.current = createGame(level);
+    renderer_ref.current?.reset();
+    renderer_ref.current?.draw(game_ref.current, -9);
+  }, [level]);
+
   useEffect(() => {
     if (phase !== "playing") return;
     const end_s = getLastTime(game_ref.current.level) + END_DELAY_S;

@@ -11,13 +11,14 @@ import {
   getBestScore,
   saveBestScore,
 } from "@/lib/two-lanes/best-score";
-import { burning_desires_level } from "@/lib/two-lanes/levels/burning-desires";
-import { Result as GameResult } from "@/lib/two-lanes/types";
+import { getLevel, levels } from "@/lib/two-lanes/levels";
+import { Level, Result as GameResult } from "@/lib/two-lanes/types";
 import { LocalstorageServiceWindow } from "@/services/localstorage.service.window";
 import { connector, ContainerProps } from "./container/two-lanes.container";
+import { SongSelect } from "./song-select";
 import { useTwoLanes } from "./use-two-lanes";
 
-const level = burning_desires_level;
+const LEVEL_KEY = "two-lanes/level";
 const TUTORIAL_KEY = "two-lanes/tutorial-seen";
 const storage = new LocalstorageServiceWindow();
 // A player may still be pressing when the game ends.
@@ -72,12 +73,16 @@ const Result: React.FC<{ result: GameResult; is_new_best: boolean }> = ({
   </div>
 );
 
+const getBests = () =>
+  Object.fromEntries(levels.map(({ id }) => [id, getBestScore(id)]));
+
 export const Wrapper: React.FC<ContainerProps> = (props) => {
   const intl = useIntl();
   const { locale } = intl;
   const canvas_ref = useRef<HTMLCanvasElement>(null);
   const { offset_ms, setOffset } = useOffset();
-  const [best, setBest] = useState<BestScore | null>(null);
+  const [level, setLevel] = useState<Level>(levels[0]);
+  const [bests, setBests] = useState<Record<string, BestScore | null>>({});
   const [is_new_best, setIsNewBest] = useState(false);
   const [can_restart, setCanRestart] = useState(false);
 
@@ -105,8 +110,14 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
   const { onPauseSitePlayer } = props;
   useEffect(() => {
     onPauseSitePlayer();
-    setBest(getBestScore(level.id));
+    setBests(getBests());
+    setLevel(getLevel(storage.getItem(LEVEL_KEY)));
   }, [onPauseSitePlayer]);
+
+  const selectLevel = (id: string) => {
+    storage.setItem(LEVEL_KEY, id);
+    setLevel(getLevel(id));
+  };
 
   useEffect(() => {
     if (phase !== "finished" || !result) return;
@@ -114,7 +125,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     if (is_tutorial) storage.setItem(TUTORIAL_KEY, "true");
     else {
       setIsNewBest(saveBestScore(result));
-      setBest(getBestScore(level.id));
+      setBests(getBests());
     }
     const timeout = setTimeout(() => setCanRestart(true), RESTART_DELAY_MS);
     return () => clearTimeout(timeout);
@@ -126,7 +137,8 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
     start("song");
   };
   const play = () => {
-    const is_first = !best && storage.getItem(TUTORIAL_KEY) === null;
+    const has_played = Object.values(bests).some(Boolean);
+    const is_first = !has_played && storage.getItem(TUTORIAL_KEY) === null;
     start(is_first ? "tutorial" : "song");
   };
 
@@ -229,17 +241,13 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
           <h1 className="text-4xl font-extrabold italic text-yellow-300 [@media(max-height:500px)]:text-2xl">
             Two Lanes
           </h1>
-          <div>
-            <h2 className="text-xl font-extrabold">{level.title}</h2>
-            {best && (
-              <p dir="auto" className="text-sm tabular-nums text-zinc-300">
-                <FormattedMessage
-                  id="two-lanes/best-score"
-                  values={{ score: best.score, rank: best.rank ?? "–" }}
-                />
-              </p>
-            )}
-          </div>
+          <SongSelect
+            levels={levels}
+            selected_id={level.id}
+            bests={bests}
+            is_disabled={is_loading}
+            onSelect={selectLevel}
+          />
           <div dir="auto" className="space-y-1 text-sm text-zinc-300">
             <p>
               <FormattedMessage id="two-lanes/rules" />

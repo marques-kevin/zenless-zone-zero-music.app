@@ -5,19 +5,21 @@ import {
   advance,
   createGame,
   getHeroLane,
+  getLastTime,
   getResult,
   press,
   release,
 } from "../engine";
 import { Pattern, readPatterns } from "../notation";
 import { burning_desires_level } from "../levels/burning-desires";
+import { no_batidao_level } from "../levels/no-batidao";
 import { getLesson, tutorial_level } from "../tutorial";
 import { Level } from "../types";
 
 // At 120 bpm, a step lasts 0.125 s.
 const createLevel = (...patterns: Pattern[]): Level => ({
   ...tutorial_level,
-  ...readPatterns(patterns, 120),
+  notes: readPatterns(patterns, 120),
 });
 
 const play = (level: Level, delay_s = 0) => {
@@ -31,7 +33,7 @@ const play = (level: Level, delay_s = 0) => {
 
 describe("notation", () => {
   it("places the notes in seconds, with their side", () => {
-    const { notes } = readPatterns(
+    const notes = readPatterns(
       [{ top: "x...q...........", bottom: "x..............." }],
       120,
     );
@@ -49,7 +51,7 @@ describe("notation", () => {
   });
 
   it("reads several bars", () => {
-    const { notes } = readPatterns(
+    const notes = readPatterns(
       [{ top: "................" }, { top: "....x..........." }],
       120,
     );
@@ -67,6 +69,7 @@ describe("a perfect player", () => {
   it.each([
     ["the tutorial", tutorial_level],
     ["Burning Desires", burning_desires_level],
+    ["NO BATIDÃO", no_batidao_level],
   ])("gets everything in %s", (_name, level) => {
     const result = play(level);
     expect(result.counts.miss).toBe(0);
@@ -81,8 +84,8 @@ describe("a perfect player", () => {
   });
 });
 
-describe("Burning Desires", () => {
-  const { notes } = burning_desires_level;
+describe.each([burning_desires_level, no_batidao_level])("$title", (level) => {
+  const { notes, bpm } = level;
 
   it("has every kind of enemy, and both sides", () => {
     expect(new Set(notes.map(({ type }) => type)).size).toBe(6);
@@ -91,9 +94,9 @@ describe("Burning Desires", () => {
 
   it("can't be passed by pressing regularly without listening", () => {
     [1, 2, 4].forEach((steps) => {
-      const game = createGame(burning_desires_level, true);
-      const step_s = (60 / 128 / 4) * steps;
-      for (let time_s = 0; time_s < 78; time_s += step_s) {
+      const game = createGame(level, true);
+      const step_s = (60 / bpm / 4) * steps;
+      for (let time_s = 0; time_s < getLastTime(level); time_s += step_s) {
         (["top", "bottom"] as const).forEach((lane) => {
           press(game, lane, time_s);
           release(game, lane, time_s + 0.03);

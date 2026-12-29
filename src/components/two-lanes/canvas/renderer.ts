@@ -329,7 +329,10 @@ export class Renderer {
     const context = this.canvas.getContext("2d");
     if (!context) return;
     const screen = this.getScreen();
-    const stage = getStage(game.level, time_s, screen);
+    const framed = getStage(game.level, time_s, screen);
+    const camera = this.film(game, framed, time_s);
+    // The camera steps back or comes closer, the enemies keep their pace.
+    const stage = { ...framed, speed: framed.speed / camera.zoom };
     const beat = (time_s * game.level.bpm) / 60;
     const pulse = this.is_motion_reduced ? 0 : 1 - (((beat % 1) + 1) % 1);
 
@@ -338,7 +341,6 @@ export class Renderer {
     context.fillRect(0, 0, screen.width, screen.height);
     context.scale(stage.scale, stage.scale);
 
-    const camera = this.film(game, stage, time_s);
     // The backdrop is far away: it moves half as much.
     context.save();
     aim(context, stage, {

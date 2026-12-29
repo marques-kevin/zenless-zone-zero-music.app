@@ -1,4 +1,4 @@
-import { getFraming, LEAD_S } from "../../../lib/two-lanes/shots";
+import { getFraming, WIDE_LEAD_S } from "../../../lib/two-lanes/shots";
 import { Lane, Level, Side, View } from "@/lib/two-lanes/types";
 
 /** How much closer the camera is when it frames one side. */
@@ -19,6 +19,8 @@ export type Stage = {
   pan: number;
   hero_x: number;
   ground_y: number;
+  /** Of the enemies, per second. Always the same once on the screen. */
+  speed: number;
 };
 
 export type Screen = { width: number; height: number };
@@ -30,6 +32,9 @@ export const getHudHeight = (screen: Screen) =>
   isPortrait(screen)
     ? Math.min(190, screen.height * 0.24, screen.width * 0.42)
     : Math.min(160, screen.height * 0.19);
+
+/** Out of the picture, where an enemy sets off. */
+const ENTRY = 60;
 
 /** From the bottom lane to the ground, and some room for the camera. */
 const GROUND_MARGIN = 62;
@@ -61,6 +66,12 @@ const getFrame = (view: View, screen: Screen) => {
   };
 };
 
+/** In pixels of the screen, for a side of the wide framing. */
+const getSpeed = (screen: Screen) => {
+  const { scale, hero_x } = getFrame("both", screen);
+  return (hero_x - (BAR_OFFSET - ENTRY) * scale) / WIDE_LEAD_S;
+};
+
 export const getStage = (level: Level, time_s: number, screen: Screen): Stage => {
   const { from, to, progress } = getFraming(level.shots, time_s);
   const a = getFrame(from, screen);
@@ -75,6 +86,7 @@ export const getStage = (level: Level, time_s: number, screen: Screen): Stage =>
     pan: mix("pan"),
     hero_x: mix("hero_x") / scale,
     ground_y: mix("ground_y") / scale,
+    speed: getSpeed(screen) / scale,
   };
 };
 
@@ -94,10 +106,5 @@ export const getEnemyX = (
   side: Side,
   target_s: number,
   time_s: number,
-) => {
-  const bar_x = getBarX(stage, side);
-  const distance = side === "right" ? stage.width - bar_x : bar_x;
-  return (
-    bar_x + (getSign(side) * (distance + 60) * (target_s - time_s)) / LEAD_S
-  );
-};
+) =>
+  getBarX(stage, side) + getSign(side) * stage.speed * (target_s - time_s);

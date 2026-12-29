@@ -1,26 +1,40 @@
 import { describe, expect, it } from "vitest";
-import { burning_desires_level as level } from "../../../../lib/two-lanes/levels/burning-desires";
+import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
+import { no_batidao_level } from "../../../../lib/two-lanes/levels/no-batidao";
 import { MAX_ZOOM } from "../camera";
 import { BAR_OFFSET, getEnemyX, getStage } from "../stage";
 
-describe("framing of the song", () => {
+const levels = [burning_desires_level, no_batidao_level];
+const screens = [
+  { width: 1280, height: 720 },
+  { width: 757, height: 384 },
+  { width: 360, height: 740 },
+];
+
+describe.each(levels)("framing of $title", (level) => {
   // Half an enemy, so that at least a part of it is in the picture.
   const HALF = 28;
 
-  it.each([
-    [1280, 720],
-    [757, 384],
-    [360, 740],
-  ])("shows every enemy long before its hit at %i x %i", (width, height) => {
+  it.each(screens)("shows every enemy before its hit at $width", (screen) => {
     level.notes.forEach(({ side, time_s }) => {
-      const now_s = time_s - 1.15;
-      const stage = getStage(level, now_s, { width, height });
+      const now_s = time_s - 0.85;
+      const framed = getStage(level, now_s, screen);
+      // Even with the camera as close as it can be: see `draw`.
+      const stage = { ...framed, speed: framed.speed / MAX_ZOOM };
       const x = getEnemyX(stage, side, time_s, now_s);
       const pivot = stage.hero_x + BAR_OFFSET * stage.pan;
-      // Even with the camera as close as it can be.
       const seen_x = pivot + (x - pivot) * MAX_ZOOM;
       expect(seen_x).toBeGreaterThan(-HALF);
       expect(seen_x).toBeLessThan(stage.width + HALF);
     });
+  });
+
+  it.each(screens)("keeps one speed on the screen at $width", (screen) => {
+    const speeds = level.shots.map(({ from_s }) => {
+      const stage = getStage(level, from_s + 1, screen);
+      const getX = (time_s: number) => getEnemyX(stage, "right", 100, time_s);
+      return (getX(99) - getX(99.5)) * stage.scale;
+    });
+    speeds.forEach((speed) => expect(speed).toBeCloseTo(speeds[0], 6));
   });
 });

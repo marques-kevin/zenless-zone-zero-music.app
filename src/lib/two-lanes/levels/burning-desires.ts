@@ -1,5 +1,6 @@
+import { createMoves } from "../moves";
 import { Pattern, readPatterns } from "../notation";
-import { CameraMove, Level } from "../types";
+import { CameraMove, Level, Shot } from "../types";
 
 const BPM = 128;
 
@@ -55,30 +56,21 @@ const PATTERNS: Pattern[] = [
   { bottom: "x.......x.......", top: "....q...x......." },
 ];
 
-const BEAT_S = 60 / BPM;
+const { move, jolt, open, shot } = createMoves(BPM);
 
-/** From a beat of a bar, during some beats. */
-const move = (
-  bar: number,
-  beat: number,
-  beats: number,
-  goals: Omit<CameraMove, "from_s" | "duration_s">,
-): CameraMove => ({
-  from_s: (bar * 4 + beat) * BEAT_S,
-  duration_s: beats * BEAT_S,
-  ...goals,
-});
-
-/** A sharp lean on the first beat of a bar, straight again one beat later. */
-const jolt = (bar: number, lean: number) => [
-  move(bar, 0, 0.25, { lean }),
-  move(bar, 0.75, 0.25, { lean: 0 }),
-];
-
-/** Wide open on the first beat, then back to the action. */
-const open = (bar: number, lean: number) => [
-  move(bar, 0, 0.25, { zoom: 0.92, lean, lift: 0 }),
-  move(bar, 1, 0.35, { zoom: 1, lean: 0 }),
+/** Few changes, each one on a turn of the song. */
+const SHOTS: Shot[] = [
+  shot(0, 0, "right"),
+  // The drums open the street, and it stays open.
+  shot(9, 0.5, "both"),
+  // The end of the calm part and the rise, face to face.
+  shot(20, 0, "right"),
+  // Wide open for the chorus.
+  shot(24, 2, "both"),
+  // The heart of the chorus, turned to the left.
+  shot(27, 0.5, "left"),
+  // Both sides until the end.
+  shot(31, 1.5, "both"),
 ];
 
 /**
@@ -128,6 +120,7 @@ export const burning_desires_level: Level = {
   title: "Burning Desires",
   bpm: BPM,
   first_beat_s: 0.464,
-  ...readPatterns(PATTERNS, BPM),
+  notes: readPatterns(PATTERNS, BPM),
+  shots: SHOTS,
   camera: CAMERA,
 };

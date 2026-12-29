@@ -44,8 +44,10 @@ export type CameraMove = {
 };
 
 export type Level = {
-  /** title_id of its song. */
+  /** title_id of its song, when it is a track of the site. */
   id: string;
+  /** Address of the audio file, when it is not. */
+  source?: string;
   title: string;
   bpm: number;
   /** Position in the audio file of the time 0 of the level. */

@@ -46,8 +46,9 @@ export const createSongClock = (level: Level): Clock => {
   return {
     load: () => {
       const track = tracks.find(({ title_id }) => title_id === level.id);
-      if (!track) return Promise.reject(new Error(`Unknown track ${level.id}`));
-      loading ??= player.load(getCdnUrl(track.source));
+      const url = level.source ?? (track && getCdnUrl(track.source));
+      if (!url) return Promise.reject(new Error(`Unknown track ${level.id}`));
+      loading ??= player.load(url);
       return loading;
     },
     start: () =>
