@@ -14,7 +14,13 @@ export class Metronome {
     this.resume();
   }
 
-  start(params: { bpm: number; duration_s: number; count_in_beats: number }) {
+  start(params: {
+    bpm: number;
+    duration_s: number;
+    /** Silence before the first click. */
+    calm_s: number;
+    count_in_beats: number;
+  }) {
     this.output.disconnect();
     this.output = this.context.createGain();
     this.output.gain.value = 0.3;
@@ -22,7 +28,7 @@ export class Metronome {
 
     const beat_s = 60 / params.bpm;
     this.started_at_s =
-      this.context.currentTime + 0.1 + params.count_in_beats * beat_s;
+      this.context.currentTime + params.calm_s + params.count_in_beats * beat_s;
     const last_beat = Math.floor(params.duration_s / beat_s);
     for (let beat = -params.count_in_beats; beat <= last_beat; beat++) {
       this.click(this.started_at_s + beat * beat_s, beat % 4 === 0);

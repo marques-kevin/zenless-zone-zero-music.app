@@ -1,12 +1,11 @@
 import { tracks } from "@/database/tracks";
 import { SongPlayer } from "@/components/rhythm-rave/song-player";
 import { getLastTime } from "@/lib/two-lanes/engine";
+import { CALM_S, COUNT_IN_BEATS, getOpening } from "@/lib/two-lanes/shots";
 import { Level } from "@/lib/two-lanes/types";
 import { getCdnUrl } from "@/utils/get-cdn-url";
-import { getBandLevels } from "./canvas/equalizer";
 import { Metronome } from "./metronome";
 
-export const COUNT_IN_BEATS = 4;
 export const END_DELAY_S = 1;
 
 /** Sound of a game, and its time: 0 is the first beat of the level. */
@@ -14,8 +13,6 @@ export type Clock = {
   load: () => Promise<void>;
   start: () => void;
   getTime: () => number;
-  /** Loudness of each band of the song. null when there is no song. */
-  getLevels: () => number[] | null;
   finish: () => void;
   pause: () => void;
   resume: () => void;
@@ -31,10 +28,10 @@ export const createMetronomeClock = (level: Level): Clock => {
       metronome.start({
         bpm: level.bpm,
         duration_s: getLastTime(level) + END_DELAY_S,
+        calm_s: CALM_S,
         count_in_beats: COUNT_IN_BEATS,
       }),
     getTime: () => metronome.getTime(),
-    getLevels: () => null,
     finish: () => metronome.stop(),
     pause: () => metronome.pause(),
     resume: () => metronome.resume(),
@@ -60,7 +57,7 @@ export const createSongClock = (level: Level): Clock => {
         {
           start_s: 0,
           first_beat_s: level.first_beat_s,
-          count_in_s: (COUNT_IN_BEATS * 60) / level.bpm,
+          count_in_s: CALM_S - getOpening(level.bpm),
         },
         // On the times of the level, never on the presses.
         getHitSounds(level).map((time_s) => ({
@@ -69,10 +66,6 @@ export const createSongClock = (level: Level): Clock => {
         })),
       ),
     getTime: () => player.getTime() - level.first_beat_s,
-    getLevels: () => {
-      const { bins, sample_rate } = player.getSpectrum();
-      return getBandLevels(bins, sample_rate);
-    },
     finish: () => player.fadeOut(),
     pause: () => player.pause(),
     resume: () => player.resume(),

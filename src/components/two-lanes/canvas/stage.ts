@@ -1,11 +1,18 @@
-import { getFraming, WIDE_LEAD_S } from "../../../lib/two-lanes/shots";
+import {
+  getFraming,
+  getOpening,
+  WIDE_LEAD_S,
+} from "../../../lib/two-lanes/shots";
 import { Lane, Level, Note, Side, View } from "@/lib/two-lanes/types";
 
 /** How much closer the camera is when it frames one side. */
-const SIDE_ZOOM = 0.2;
+const SIDE_ZOOM = 0.12;
 /** Smallest size of the world that has to fit in the screen. */
-const WORLD_WIDTH = 760;
-const WORLD_HEIGHT = 640;
+const WORLD_WIDTH = 1000;
+const WORLD_HEIGHT = 800;
+/** A phone stays closer: its enemies would be too small. */
+const PHONE_WIDTH = 830;
+const PHONE_HEIGHT = 720;
 
 export const LANE_GAP = 210;
 export const BAR_OFFSET = 105;
@@ -30,8 +37,8 @@ export const isPortrait = ({ width, height }: Screen) => height > width * 1.1;
 /** Bottom of the screen, kept for the score: nothing is played there. */
 export const getHudHeight = (screen: Screen) =>
   isPortrait(screen)
-    ? Math.min(190, screen.height * 0.24, screen.width * 0.42)
-    : Math.min(160, screen.height * 0.19);
+    ? Math.min(160, screen.height * 0.2, screen.width * 0.36)
+    : Math.min(125, screen.height * 0.155);
 
 /** Out of the picture, where an enemy sets off. */
 const ENTRY = 60;
@@ -50,8 +57,8 @@ const PANS: Record<View, number> = {
 const getFrame = (view: View, screen: Screen) => {
   const pan = PANS[view];
   const base = Math.min(
-    screen.width / WORLD_WIDTH,
-    screen.height / WORLD_HEIGHT,
+    screen.width / (isPortrait(screen) ? PHONE_WIDTH : WORLD_WIDTH),
+    screen.height / (screen.height < 500 ? PHONE_HEIGHT : WORLD_HEIGHT),
   );
   const scale = base * (view === "both" ? 1 : 1 + SIDE_ZOOM);
   const side_x = Math.max(110 * scale, screen.width * 0.16);
@@ -76,8 +83,16 @@ const getSpeed = (screen: Screen) => {
 export const getCloseness = (stage: Stage, screen: Screen) =>
   stage.scale / getFrame("both", screen).scale;
 
-export const getStage = (level: Level, time_s: number, screen: Screen): Stage => {
-  const { from, to, progress } = getFraming(level.shots, time_s);
+export const getStage = (
+  level: Level,
+  time_s: number,
+  screen: Screen,
+): Stage => {
+  const { from, to, progress } = getFraming(
+    level.shots,
+    time_s,
+    getOpening(level.bpm),
+  );
   const a = getFrame(from, screen);
   const b = getFrame(to, screen);
   // All together and in a straight line on the screen, not in the world.
@@ -110,8 +125,7 @@ export const getEnemyX = (
   side: Side,
   target_s: number,
   time_s: number,
-) =>
-  getBarX(stage, side) + getSign(side) * stage.speed * (target_s - time_s);
+) => getBarX(stage, side) + getSign(side) * stage.speed * (target_s - time_s);
 
 /** Of the strike circles, and of the round enemies that land on them. */
 export const STRIKE_RADIUS = 28;

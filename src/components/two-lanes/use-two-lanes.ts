@@ -13,7 +13,6 @@ import { TwoLanesEvents } from "@/types/analytics.type";
 import { Labels, Renderer } from "./canvas/renderer";
 import { Art, loadImages } from "./canvas/sprites";
 import {
-  COUNT_IN_BEATS,
   Clock,
   END_DELAY_S,
   createMetronomeClock,
@@ -255,8 +254,7 @@ export const useTwoLanes = (params: {
       const game = game_ref.current;
       const time_s = getTime();
       react(advance(game, time_s));
-      const levels = getClock()?.getLevels() ?? null;
-      renderer_ref.current?.draw(game, time_s, levels);
+      renderer_ref.current?.draw(game, time_s);
       if (mode_ref.current === "tutorial") setLesson(getLesson(time_s));
 
       if (game.is_over || time_s >= end_s) {

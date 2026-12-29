@@ -1,11 +1,24 @@
-import { pose, Poses } from "./panel";
+import { Lane } from "@/lib/two-lanes/types";
 import { getHudHeight, Screen } from "./stage";
 
 /** Of the edges, from one side of the screen to the other: a cut, not a frame. */
 const SLANT = 0.012;
-/** Height of a light of the bars, and the gap before the next one. */
-const LIGHT = 5;
-const GAP = 2;
+/** Pieces of an edge, from one side of the screen to the other. */
+const PIECES = 9;
+export const HIT_S = 0.4;
+/** How far the color of a hit goes along the edge, in widths of the screen. */
+const REACH = 0.42;
+
+/** A hit, as the edges of the bands feel it. */
+export type EdgeHit = {
+  from_s: number;
+  lane: Lane | null;
+  /** Of the strike circle, from 0 to 1 across the screen. */
+  x: number;
+  /** 1 for a perfect hit, less for the others. */
+  force: number;
+  color: string;
+};
 
 /** Heights of the two bands, in pixels, at the middle of the screen. */
 export const getBands = (screen: Screen, tightness: number) => ({
@@ -14,68 +27,117 @@ export const getBands = (screen: Screen, tightness: number) => ({
   bottom: (0.84 + 0.06 * tightness) * getHudHeight(screen),
 });
 
-const getColor = (heat: number, party: number) => {
-  if (heat > 0.5) return "#ff7a3c";
-  return party > 0.7 ? "#b18cff" : "#a3e635";
+/** Always the same number for the same seed, from -1 to 1. */
+const getNoise = (seed: number) => {
+  const value = Math.sin(seed * 127.1 + 11.7) * 43758.5453;
+  return (value - Math.floor(value)) * 2 - 1;
 };
 
 /**
- * Two cinema bands with a slanted edge, and an equalizer in each: columns of
- * lights that hang from the top and stand on the bottom, the low sounds in the
- * middle. Drawn before the statistics and the enemies: nothing is hidden.
+ * How far each fold of an edge goes, from -1 to 1. The edge crumples on the beat
+ * and is flat again before the next one. Never the same way twice.
+ */
+export const getFolds = (beat: number, seed: number) => {
+  const index = Math.floor(beat);
+  const left = Math.max(0, 1 - (beat - index) * 1.7) ** 2;
+  // The first beat of a bar is the strongest.
+  const size = left * (index % 4 === 0 ? 1 : 0.6);
+  return Array.from({ length: PIECES * 2 }, (_, i) =>
+    size === 0 ? 0 : size * getNoise(index * 31 + i + seed),
+  );
+};
+
+/** What a hit does to a point of the edge: a dent that runs away from it. */
+export const getDent = (hit: EdgeHit, x: number, time_s: number) => {
+  const t = (time_s - hit.from_s) / HIT_S;
+  if (t < 0 || t >= 1) return 0;
+  const front = REACH * Math.sqrt(t);
+  const distance = Math.abs(Math.abs(x - hit.x) - front);
+  return hit.force * (1 - t) ** 2 * Math.max(0, 1 - distance / 0.11);
+};
+
+type Point = { x: number; y: number };
+
+/**
+ * Two cinema bands cut like folded paper. Their edges crumple on the beat, and
+ * a hit sends a dent and its color along the edge of its lane. Drawn before the
+ * statistics and the enemies: nothing is hidden.
  */
 export const drawLetterbox = (
   context: CanvasRenderingContext2D,
   screen: Screen,
-  look: { tightness: number; heat: number; party: number; bars: number[] },
-  poses: Poses,
+  look: {
+    tightness: number;
+    beat: number;
+    time_s: number;
+    hits: EdgeHit[];
+    is_still: boolean;
+  },
 ) => {
   const { width, height } = screen;
+  const { time_s, is_still } = look;
   const { top, bottom } = getBands(screen, look.tightness);
   const cut = SLANT * height;
-  const color = getColor(look.heat, look.party);
+  const fold = Math.min(20, height * 0.024);
 
-  const drawBand = (edge_y: number, out_y: number) => {
-    const toY = (x: number) => edge_y + cut * (1 - (2 * x) / width);
-    context.fillStyle = "#000";
-    context.beginPath();
-    // Wider than the screen, for when it leans.
-    context.moveTo(-width, out_y);
-    context.lineTo(-width, toY(-width));
-    context.lineTo(width * 2, toY(width * 2));
-    context.lineTo(width * 2, out_y);
-    context.fill();
-  };
-
-  const step = width / 2 / look.bars.length;
-  const bar_width = step * 0.68;
-  /** `way` is 1 for bars that go down, -1 for bars that go up. */
-  const drawBars = (from_y: number, way: number, size: number) => {
-    context.fillStyle = color;
-    context.beginPath();
-    look.bars.forEach((bar, i) => {
-      const lights = Math.round((bar ** 1.4 * size) / (LIGHT + GAP));
-      for (let light = 0; light < lights; light++) {
-        const y = from_y + way * light * (LIGHT + GAP) - (way < 0 ? LIGHT : 0);
-        const x = i * step + (step - bar_width) / 2;
-        context.rect(width / 2 + x, y, bar_width, LIGHT);
-        context.rect(width / 2 - x - bar_width, y, bar_width, LIGHT);
-      }
+  /** `way` is 1 for the top band, which grows downwards, -1 for the bottom one. */
+  const drawBand = (edge_y: number, way: number, lane: Lane) => {
+    const folds = getFolds(is_still ? 0.99 : look.beat, way * 7);
+    const hits = is_still
+      ? []
+      : look.hits.filter((hit) => hit.lane === lane || hit.lane === null);
+    const toPoint = (x: number, bend: number): Point => {
+      const dent = hits.reduce((sum, hit) => sum + getDent(hit, x, time_s), 0);
+      return {
+        x: x * width,
+        y:
+          edge_y +
+          cut * (1 - 2 * x) +
+          way * fold * (bend - 1.3 * Math.min(1.2, dent)),
+      };
+    };
+    // Uneven pieces: sharp folds, closer two by two.
+    const points = folds.map((bend, i) => {
+      const piece = Math.floor(i / 2);
+      const x = (piece + (i % 2 ? 0.86 : 0.22) + getNoise(i) * 0.12) / PIECES;
+      return toPoint(x, bend);
     });
+    const edge = [toPoint(-0.05, 0), ...points, toPoint(1.05, 0)];
+    const out_y = way > 0 ? -20 : height + 20;
+
+    const trace = (offset: number) => {
+      context.beginPath();
+      context.moveTo(edge[0].x, out_y);
+      edge.forEach(({ x, y }) => context.lineTo(x, y + way * offset));
+      context.lineTo(edge[edge.length - 1].x, out_y);
+      context.closePath();
+    };
+
+    // The color of a hit, between the band and the street.
+    hits.forEach((hit) => {
+      const t = (time_s - hit.from_s) / HIT_S;
+      if (t < 0 || t >= 1) return;
+      const reach = REACH * Math.sqrt(t) + 0.06;
+      const from_x = (hit.x - reach) * width;
+      const to_x = (hit.x + reach) * width;
+      const gradient = context.createLinearGradient(from_x, 0, to_x, 0);
+      gradient.addColorStop(0, `${hit.color}00`);
+      gradient.addColorStop(0.2, hit.color);
+      gradient.addColorStop(0.5, `${hit.color}66`);
+      gradient.addColorStop(0.8, hit.color);
+      gradient.addColorStop(1, `${hit.color}00`);
+      context.save();
+      context.globalAlpha *= 0.85 * (1 - t);
+      context.fillStyle = gradient;
+      trace(3 + fold * 0.8 * hit.force * (1 - t));
+      context.fill();
+      context.restore();
+    });
+    trace(0);
+    context.fillStyle = "#000";
     context.fill();
   };
 
-  drawBand(top, -height);
-  context.save();
-  context.globalAlpha *= 0.75;
-  drawBars(0, 1, top - cut);
-  context.restore();
-
-  context.save();
-  pose(context, poses.band, { x: width / 2, y: height });
-  drawBand(height - bottom, height * 2);
-  // Behind the statistics: darker, to read them.
-  context.globalAlpha *= 0.27;
-  drawBars(height, -1, bottom - cut);
-  context.restore();
+  drawBand(top, 1, "top");
+  drawBand(height - bottom, -1, "bottom");
 };

@@ -1,4 +1,5 @@
 import { getPop } from "./effects";
+import { getBands } from "./letterbox";
 import { Screen } from "./stage";
 
 type Context = CanvasRenderingContext2D;
@@ -13,11 +14,12 @@ const LOW_LIFE = 30;
 
 /** Easy to read on a phone, and above the top lane everywhere. */
 export const getHeartSize = (screen: Screen) =>
-  Math.max(38, Math.min(58, screen.height * 0.085));
+  Math.max(34, Math.min(50, screen.height * 0.068));
 
 export const getHeartAnchor = (screen: Screen) => ({
   x: screen.width / 2,
-  y: getHeartSize(screen) * 0.5 + 10,
+  // Under the cinema band, even at its thickest.
+  y: getBands(screen, 1).top + getHeartSize(screen) * 0.62 + 4,
 });
 
 export const getLifeColor = (life: number) => {

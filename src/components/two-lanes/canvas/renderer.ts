@@ -1,9 +1,15 @@
 import { getHeroLane } from "@/lib/two-lanes/engine";
 import { getStaging } from "@/lib/two-lanes/shots";
-import { Game, GameEvent, Judgement, Lane, Note, Side } from "@/lib/two-lanes/types";
-import { Equalizer, getBeatLevels } from "./equalizer";
-import { drawLetterbox } from "./letterbox";
-import { getPoses } from "./panel";
+import {
+  Game,
+  GameEvent,
+  Judgement,
+  Lane,
+  Note,
+  Side,
+} from "@/lib/two-lanes/types";
+import { drawLetterbox, EdgeHit, HIT_S } from "./letterbox";
+import { getHeartPose } from "./panel";
 import { drawBackdrop, getSkyColor } from "./backdrop";
 import {
   Camera,
@@ -85,6 +91,8 @@ const FORCES: Record<Judgement, number> = {
   good: 0.5,
   miss: 1,
 };
+/** How long a bar vibrates after a hit. */
+const PLUCK_S = 0.3;
 const RADIUS = 34;
 /** How long a picture of a hit stays, longer than the move itself. */
 const HIT_POSE_S = 0.24;
@@ -111,7 +119,12 @@ type Flying = {
   judgement: Judgement;
 };
 /** An enemy that was missed or avoided: it goes on, past the hero. */
-type Passing = { note: Note; lane: Lane | null; target_s: number; from_s: number };
+type Passing = {
+  note: Note;
+  lane: Lane | null;
+  target_s: number;
+  from_s: number;
+};
 type Label = {
   text: string;
   lane: Lane | null;
@@ -120,7 +133,10 @@ type Label = {
   size: number;
 };
 
-export type Labels = Record<"perfect" | "great" | "good" | "miss" | "dodge", string>;
+export type Labels = Record<
+  "perfect" | "great" | "good" | "miss" | "dodge",
+  string
+>;
 
 export class Renderer {
   private flying: Flying[] = [];
@@ -129,17 +145,24 @@ export class Renderer {
   private releases: Release[] = [];
   private pressed_s: Record<Lane, number> = { top: NEVER_S, bottom: NEVER_S };
   private labels: Label[] = [];
-  private swing: { from_s: number; lane: Lane } = { from_s: NEVER_S, lane: "bottom" };
+  private swing: { from_s: number; lane: Lane } = {
+    from_s: NEVER_S,
+    lane: "bottom",
+  };
   private hurt_s = NEVER_S;
   private impact: Impact | null = null;
   private focus = 0;
   private pull = 0;
   /** Of the hero and the enemies: bigger when seen from the ground. */
   private figure_scale = 1;
+  private edge_hits: EdgeHit[] = [];
+  /** Last hit on each bar, which vibrates like a string. */
+  private plucked: Record<Side, { from_s: number; force: number }> = {
+    left: { from_s: NEVER_S, force: 0 },
+    right: { from_s: NEVER_S, force: 0 },
+  };
   private hud = new Hud();
   private last_draw_s = NEVER_S;
-  private last_played_s = NEVER_S;
-  private equalizer = new Equalizer();
   private facing: Side = "right";
   private art: Art | null = null;
   private images: Images = new Map();
@@ -164,8 +187,8 @@ export class Renderer {
     this.focus = 0;
     this.pull = 0;
     this.last_draw_s = NEVER_S;
-    this.last_played_s = NEVER_S;
-    this.equalizer.reset();
+    this.edge_hits = [];
+    this.plucked.left.from_s = this.plucked.right.from_s = NEVER_S;
   }
 
   /** Can be called at any time, to change the hero or the enemies. */
@@ -266,7 +289,8 @@ export class Renderer {
       this.labels = [
         ...this.labels.filter(({ lane }) => lane !== target.lane),
         {
-          text: delta_ms === null ? word : `${word} ${sign}${Math.abs(delta_ms)}`,
+          text:
+            delta_ms === null ? word : `${word} ${sign}${Math.abs(delta_ms)}`,
           lane: target.lane,
           from_s: time_s,
           color: is_dodge ? COLORS.hot : LABEL_COLORS[judgement],
@@ -288,10 +312,23 @@ export class Renderer {
       const is_whole = target.step === 0 && note.type !== "giant";
       if ((judgement === "miss" && is_whole) || is_dodge) {
         const { lane } = target;
-        this.passing.push({ note, lane, target_s: target.time_s, from_s: time_s });
+        this.passing.push({
+          note,
+          lane,
+          target_s: target.time_s,
+          from_s: time_s,
+        });
       }
       if (judgement === "miss") {
         this.hurt_s = time_s;
+        const stage = getStage(game.level, time_s, this.getScreen());
+        this.edge_hits.push({
+          from_s: time_s,
+          lane: target.lane,
+          x: getBarX(stage, note.side) / stage.width,
+          force: 0.6,
+          color: COLORS.series,
+        });
         return;
       }
       if (is_dodge) return;
@@ -308,7 +345,8 @@ export class Renderer {
         judgement,
         color: getColor(note),
       });
-      const is_beaten = target.step === game.by_note[target.note_index].length - 1;
+      const is_beaten =
+        target.step === game.by_note[target.note_index].length - 1;
       if (is_beaten) {
         const stage = getStage(game.level, time_s, this.getScreen());
         this.flying.push({
@@ -333,7 +371,14 @@ export class Renderer {
     const x = getBarX(stage, note.side);
     const y = getLaneY(stage, note.lane);
     const sign = note.side === "right" ? 1 : -1;
-    this.releases.push({ x: x - stage.hero_x, y: y - stage.ground_y, sign, from_s: time_s, charge, judgement });
+    this.releases.push({
+      x: x - stage.hero_x,
+      y: y - stage.ground_y,
+      sign,
+      from_s: time_s,
+      charge,
+      judgement,
+    });
     if (judgement === "miss") {
       // Let go too early: the enemy drops without any strength.
       this.flying.push({
@@ -354,6 +399,15 @@ export class Renderer {
     hit: { side: Side; lane: Lane | null; judgement: Judgement; color: string },
   ) {
     const stage = getStage(game.level, time_s, this.getScreen());
+    this.plucked[hit.side] = { from_s: time_s, force: FORCES[hit.judgement] };
+    this.edge_hits.push({
+      from_s: time_s,
+      lane: hit.lane,
+      x: getBarX(stage, hit.side) / stage.width,
+      force: FORCES[hit.judgement],
+      // A simple enemy has no color of its own: the judgement gives it.
+      color: hit.color === COLORS.tap ? LABEL_COLORS[hit.judgement] : hit.color,
+    });
     this.bursts.push({
       x: getBarX(stage, hit.side) - stage.hero_x,
       y: getLaneY(stage, hit.lane) - stage.ground_y,
@@ -367,15 +421,12 @@ export class Renderer {
     return this.is_motion_reduced ? time_s : getPictureTime(game.level, time_s);
   }
 
-  /** `levels` is what the song sounds like now: see `getBandLevels`. */
-  draw(game: Game, played_s: number, levels: number[] | null = null) {
+  draw(game: Game, played_s: number) {
     const time_s = this.getTime(game, played_s);
     const context = this.canvas.getContext("2d");
     if (!context) return;
     const screen = this.getScreen();
     const framed = getStage(game.level, time_s, screen);
-    const elapsed_s = Math.max(0, Math.min(0.1, played_s - this.last_played_s));
-    this.last_played_s = played_s;
     const camera = this.film(game, framed, time_s);
     this.figure_scale = 1 + 0.2 * camera.low;
     // The camera steps back or comes closer, the enemies keep their pace.
@@ -404,30 +455,41 @@ export class Renderer {
     context.save();
     aim(context, stage, camera);
     context.fillStyle = COLORS.ink;
-    context.fillRect(-stage.width, stage.ground_y + 50, stage.width * 3, stage.height);
+    context.fillRect(
+      -stage.width,
+      stage.ground_y + 50,
+      stage.width * 3,
+      stage.height,
+    );
     context.restore();
 
     context.save();
     context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
-    // The statistics are part of the street, under everything that is played.
+    // Under everything that is played.
     const still = { pan: 0, closeness: 1 };
     const framing = { pan: stage.pan, closeness: getCloseness(stage, screen) };
-    const poses = getPoses(
+    const heart_pose = getHeartPose(
       screen,
       camera,
       this.is_motion_reduced ? still : framing,
     );
-    const bars = this.is_motion_reduced
-      ? getBeatLevels(0.5)
-      : this.equalizer.follow(levels ?? getBeatLevels(pulse), elapsed_s);
-    drawLetterbox(context, screen, { ...camera, bars }, poses);
+    this.edge_hits = this.edge_hits.filter(
+      ({ from_s }) => time_s - from_s < HIT_S,
+    );
+    drawLetterbox(context, screen, {
+      tightness: camera.tightness,
+      beat,
+      time_s,
+      hits: this.edge_hits,
+      is_still: this.is_motion_reduced,
+    });
     this.hud.draw(
       context,
       screen,
       game,
       time_s,
       this.is_motion_reduced,
-      poses,
+      heart_pose,
       pulse,
     );
     context.restore();
@@ -435,7 +497,9 @@ export class Renderer {
     aim(context, stage, camera);
     this.drawBars(context, stage, game, time_s);
     // Under the enemies, so that the next ones stay readable.
-    this.releases = this.releases.filter(({ from_s }) => time_s - from_s < RELEASE_S);
+    this.releases = this.releases.filter(
+      ({ from_s }) => time_s - from_s < RELEASE_S,
+    );
     // Placed from the hero's feet: they follow a change of framing.
     context.save();
     context.translate(stage.hero_x, stage.ground_y);
@@ -481,13 +545,22 @@ export class Renderer {
     time_s: number,
   ) {
     (["right", "left"] as const).forEach((side) => {
-      context.globalAlpha = 1 - Math.max(0, side === "right" ? -stage.pan : stage.pan);
+      context.globalAlpha =
+        1 - Math.max(0, side === "right" ? -stage.pan : stage.pan);
       const x = getBarX(stage, side);
       context.strokeStyle = COLORS.line;
       context.lineWidth = 5;
       context.beginPath();
-      context.moveTo(x, stage.ground_y - LANE_GAP - 80);
-      context.lineTo(x, stage.ground_y + 60);
+      const top_y = stage.ground_y - LANE_GAP - 80;
+      const bottom_y = stage.ground_y + 60;
+      const { from_s, force } = this.plucked[side];
+      const left = Math.max(0, 1 - (time_s - from_s) / PLUCK_S);
+      const bend =
+        this.is_motion_reduced || left > 1
+          ? 0
+          : Math.sin((time_s - from_s) * 75) * 26 * force * left ** 2;
+      context.moveTo(x, top_y);
+      context.quadraticCurveTo(x + bend, (top_y + bottom_y) / 2, x, bottom_y);
       context.stroke();
       (["top", "bottom"] as const).forEach((lane) => {
         // Answers each press at once, even when it hits nothing.
@@ -497,7 +570,8 @@ export class Renderer {
           (this.is_motion_reduced ? 0 : pop * 9);
         context.beginPath();
         context.arc(x, getLaneY(stage, lane), size, 0, Math.PI * 2);
-        context.fillStyle = game.held[lane] || pop > 0.5 ? COLORS.line : COLORS.ink;
+        context.fillStyle =
+          game.held[lane] || pop > 0.5 ? COLORS.line : COLORS.ink;
         context.fill();
         context.strokeStyle = COLORS.tap;
         context.lineWidth = 4 + pop * 5;
@@ -615,7 +689,9 @@ export class Renderer {
     stage: Stage,
     time_s: number,
   ) {
-    this.passing = this.passing.filter(({ from_s }) => time_s - from_s < PASS_S);
+    this.passing = this.passing.filter(
+      ({ from_s }) => time_s - from_s < PASS_S,
+    );
     this.passing.forEach(({ note, lane, target_s, from_s }) => {
       const x = getEnemyX(stage, note.side, target_s, time_s);
       context.globalAlpha = 0.6 * (1 - (time_s - from_s) / PASS_S);
@@ -656,7 +732,10 @@ export class Renderer {
 
     context.save();
     // From the feet, so that they stay in place when the knees bend.
-    context.translate(stage.hero_x + sign * (swing * 22 - hurt * 26) + shiver, y + 44);
+    context.translate(
+      stage.hero_x + sign * (swing * 22 - hurt * 26) + shiver,
+      y + 44,
+    );
     context.scale(
       sign * (1 + bend / 2) * this.figure_scale,
       (1 - bend) * this.figure_scale,
@@ -679,12 +758,16 @@ export class Renderer {
     context.fill();
     // Both fists up on guard. The front one goes out for a hit.
     drawFist(14 + brace * 30, 2 + bend * 60);
-    drawFist(32 + Math.max(swing * 34, brace * 28), -12 + swing * 8 + bend * 60);
+    drawFist(
+      32 + Math.max(swing * 34, brace * 28),
+      -12 + swing * 8 + bend * 60,
+    );
     context.restore();
   }
 
   private getHeroPose(game: Game, time_s: number): HeroPose {
-    if (time_s >= this.hurt_s && time_s - this.hurt_s < HURT_POSE_S) return "hurt";
+    if (time_s >= this.hurt_s && time_s - this.hurt_s < HURT_POSE_S)
+      return "hurt";
     const is_holding = game.targets.some(
       ({ kind, judgement, note_index }) =>
         kind === "release" &&
@@ -755,7 +838,8 @@ export class Renderer {
       // Crushed on the spot for an instant: that is what gives it weight.
       const is_stopped = age_s < HIT_STOP_S;
       const flight = getFlight(Math.max(0, age_s - HIT_STOP_S), judgement);
-      const color = is_stopped && judgement !== "good" ? COLORS.tap : getColor(note);
+      const color =
+        is_stopped && judgement !== "good" ? COLORS.tap : getColor(note);
       context.save();
       context.globalAlpha = Math.min(1, 2.5 * (1 - age_s / FLY_S));
       context.translate(x + sign * flight.x, y + flight.y);
@@ -791,7 +875,11 @@ export class Renderer {
 }
 
 /** Turns around the middle of the strike circles, which hardly move. */
-const aim = (context: CanvasRenderingContext2D, stage: Stage, camera: Camera) => {
+const aim = (
+  context: CanvasRenderingContext2D,
+  stage: Stage,
+  camera: Camera,
+) => {
   const x = stage.hero_x + BAR_OFFSET * stage.pan;
   const y = stage.ground_y - LANE_GAP / 2;
   context.translate(x + camera.x, y + camera.y);

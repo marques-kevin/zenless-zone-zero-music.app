@@ -7,6 +7,13 @@ import { CameraMove, Note, Level, Shot, Side } from "./types";
 export const WIDE_LEAD_S = 1;
 export const SHOT_CHANGE_S = 0.15;
 
+/** Every game starts wide and still for this long, before the count-in. */
+export const CALM_S = 1;
+export const COUNT_IN_BEATS = 4;
+
+/** When the camera goes to the first shot of the level: on the count-in. */
+export const getOpening = (bpm: number) => (-COUNT_IN_BEATS * 60) / bpm;
+
 export const getNoteEnd = (note: Note) => {
   if (note.type === "hold" || note.type === "giant") return note.end_s;
   if (note.type === "bounce") return note.second_s;
@@ -43,12 +50,17 @@ export const getProgress = (
 ) => Math.max(0, Math.min(1, (time_s - from_s) / duration_s));
 
 /** The framing it leaves, the one it goes to, and how far it is. */
-export const getFraming = (shots: Shot[], time_s: number) => {
+export const getFraming = (
+  shots: Shot[],
+  time_s: number,
+  opening_s: number,
+) => {
   let i = shots.length - 1;
   while (i > 0 && shots[i].from_s > time_s) i--;
   const { from_s, view } = shots[i];
-  const progress = i === 0 ? 1 : getProgress(from_s, SHOT_CHANGE_S, time_s);
-  return { from: shots[Math.max(0, i - 1)].view, to: view, progress };
+  const change_s = i === 0 ? opening_s : from_s;
+  const progress = getProgress(change_s, SHOT_CHANGE_S, time_s);
+  return { from: i === 0 ? "both" : shots[i - 1].view, to: view, progress };
 };
 
 export type Staging = Required<Omit<CameraMove, "from_s" | "duration_s">>;

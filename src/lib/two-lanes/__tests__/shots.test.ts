@@ -4,7 +4,13 @@ import { getLastTime } from "../engine";
 import { apt_level } from "../levels/apt";
 import { burning_desires_level } from "../levels/burning-desires";
 import { no_batidao_level } from "../levels/no-batidao";
-import { getHiddenNotes, getStaging, SHOT_CHANGE_S } from "../shots";
+import {
+  getFraming,
+  getHiddenNotes,
+  getOpening,
+  getStaging,
+  SHOT_CHANGE_S,
+} from "../shots";
 import { tutorial_level } from "../tutorial";
 import { Note, Shot, Side } from "../types";
 
@@ -18,6 +24,15 @@ const tap = (time_s: number, side: Side): Note => ({
 const songs = [burning_desires_level, no_batidao_level, apt_level];
 
 describe("shots", () => {
+  it("starts wide, then goes to the first shot on the count-in", () => {
+    const shots: Shot[] = [{ from_s: 0, view: "right" }];
+    const opening_s = getOpening(120);
+    expect(opening_s).toBe(-2);
+    const before = getFraming(shots, opening_s - 0.01, opening_s);
+    expect(before).toEqual({ from: "both", to: "right", progress: 0 });
+    expect(getFraming(shots, -1.8, opening_s).progress).toBe(1);
+  });
+
   it("reports the enemies that nobody would see coming", () => {
     const shots: Shot[] = [
       { from_s: 0, view: "right" },

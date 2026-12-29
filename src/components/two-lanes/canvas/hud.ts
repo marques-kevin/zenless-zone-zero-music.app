@@ -2,7 +2,7 @@ import { getAccuracy } from "@/lib/two-lanes/engine";
 import { Game } from "@/lib/two-lanes/types";
 import { getPop } from "./effects";
 import { drawHeart, getHeartAnchor } from "./heart";
-import { getStatsAnchor, pose, Poses } from "./panel";
+import { Pose, pose } from "./panel";
 import { getHudHeight, isPortrait, Screen } from "./stage";
 
 const COLORS = {
@@ -69,11 +69,13 @@ export class Hud {
 
     const elapsed_s = Math.max(0, Math.min(0.1, time_s - this.last_draw_s));
     this.last_draw_s = time_s;
-    this.shown_score += (game.score - this.shown_score) * (1 - Math.exp(-elapsed_s / 0.05));
+    this.shown_score +=
+      (game.score - this.shown_score) * (1 - Math.exp(-elapsed_s / 0.05));
     if (this.life === null) this.shown_life = game.life;
     else if (game.life < this.life) this.hurt_s = time_s;
     this.life = game.life;
-    this.shown_life += (game.life - this.shown_life) * (1 - Math.exp(-elapsed_s / 0.07));
+    this.shown_life +=
+      (game.life - this.shown_life) * (1 - Math.exp(-elapsed_s / 0.07));
     if (game.score - this.shown_score < 1) this.shown_score = game.score;
   }
 
@@ -83,7 +85,7 @@ export class Hud {
     game: Game,
     time_s: number,
     is_still: boolean,
-    poses: Poses,
+    heart_pose: Pose,
     pulse: number,
   ) {
     this.follow(game, time_s);
@@ -96,7 +98,7 @@ export class Hud {
     context.lineJoin = "round";
 
     context.save();
-    pose(context, poses.life, getHeartAnchor(screen));
+    pose(context, heart_pose, getHeartAnchor(screen));
     drawHeart(context, screen, {
       life: is_still ? game.life : this.shown_life,
       time_s,
@@ -104,21 +106,31 @@ export class Hud {
       hurt_age_s: is_still ? NEVER_S : time_s - this.hurt_s,
     });
     context.restore();
-    pose(context, poses.stats, getStatsAnchor(screen));
     if (game.is_safe) {
       // The tutorial has no score: its explanations take this place.
     } else if (isPortrait(screen)) {
       const row = hud_height / 2;
-      const score_size = Math.min(row * 0.8, (width - 2 * margin) / (SCORE_DIGITS * DIGIT_WIDTH + 0.4));
+      const score_size = Math.min(
+        row * 0.8,
+        (width - 2 * margin) / (SCORE_DIGITS * DIGIT_WIDTH + 0.4),
+      );
       const bottom = height - row * 0.18;
       this.drawScore(context, margin, bottom, score_size, time_s, is_still);
-      this.drawCombo(context, margin, bottom - row, row * 0.8, time_s, is_still);
+      this.drawCombo(
+        context,
+        margin,
+        bottom - row,
+        row * 0.8,
+        time_s,
+        is_still,
+      );
       drawAccuracy(context, width - margin, bottom - row, row * 0.42, game);
     } else {
       const bottom = height - hud_height * 0.2;
       const size = Math.min(hud_height * 0.72, width * 0.075);
       this.drawCombo(context, margin, bottom, size, time_s, is_still);
-      const score_x = width / 2 - (SCORE_DIGITS * DIGIT_WIDTH * size * 0.86) / 2;
+      const score_x =
+        width / 2 - (SCORE_DIGITS * DIGIT_WIDTH * size * 0.86) / 2;
       this.drawScore(context, score_x, bottom, size * 0.86, time_s, is_still);
       drawAccuracy(context, width - margin, bottom, size * 0.56, game);
     }
@@ -133,7 +145,10 @@ export class Hud {
     time_s: number,
     is_still: boolean,
   ) {
-    const digits = String(Math.round(this.shown_score)).padStart(SCORE_DIGITS, "0");
+    const digits = String(Math.round(this.shown_score)).padStart(
+      SCORE_DIGITS,
+      "0",
+    );
     const first = digits.search(/[1-9]/);
     const jump = is_still ? 0 : getPop(time_s - this.score_s);
     context.save();
@@ -187,9 +202,15 @@ export class Hud {
     if (is_breaking && !is_still) {
       this.drawBreak(context, size, break_age_s / BREAK_S);
     } else {
-      const grow = 1 + pop * 0.12 + (is_party && !is_still ? 0.25 * party ** 2 : 0);
+      const grow =
+        1 + pop * 0.12 + (is_party && !is_still ? 0.25 * party ** 2 : 0);
       context.scale(grow, grow);
-      drawComboText(context, this.combo, size, is_party ? COLORS.hot : COLORS.text);
+      drawComboText(
+        context,
+        this.combo,
+        size,
+        is_party ? COLORS.hot : COLORS.text,
+      );
     }
     context.restore();
   }
@@ -199,7 +220,10 @@ export class Hud {
     [-1, 1].forEach((half) => {
       context.save();
       context.globalAlpha = 1 - t ** 2;
-      context.translate(half * t * size * 0.35, t * t * size * 0.7 - t * size * 0.15);
+      context.translate(
+        half * t * size * 0.35,
+        t * t * size * 0.7 - t * size * 0.15,
+      );
       context.rotate(half * t * 0.35);
       context.beginPath();
       const top = -size;
@@ -248,7 +272,8 @@ const drawAccuracy = (
   game: Game,
 ) => {
   const accuracy = getAccuracy(game);
-  const color = accuracy >= 95 ? COLORS.hot : accuracy >= 70 ? COLORS.text : COLORS.low;
+  const color =
+    accuracy >= 95 ? COLORS.hot : accuracy >= 70 ? COLORS.text : COLORS.low;
   setFont(context, size, "right");
   context.fillStyle = color;
   context.fillText(`${accuracy.toFixed(1)}%`, right, y - size * 0.12);
