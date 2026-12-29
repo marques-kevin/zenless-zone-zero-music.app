@@ -32,7 +32,8 @@ export const getCharges = (game: Game, time_s: number) => {
     if (note.time_s > time_s + 0.2) break;
     if (note.type !== "hold") continue;
     const [first, last] = game.by_note[i];
-    if (!first.judgement || first.judgement === "miss" || last.judgement) continue;
+    if (!first.judgement || first.judgement === "miss" || last.judgement)
+      continue;
     charges[note.lane] = getCharge(first.judged_s, note.end_s, time_s);
   }
   return charges;
@@ -51,7 +52,8 @@ export const getPull = (game: Game, time_s: number) => {
     if (!is_held || last.judgement) return pull;
     const others = Object.keys(charges).length > 1;
     if (others) return 0;
-    const way = (note.lane === "bottom" ? 1 : -1) * (note.side === "right" ? 1 : -1);
+    const way =
+      (note.lane === "bottom" ? 1 : -1) * (note.side === "right" ? 1 : -1);
     // Most of it at once, then more as it charges.
     return way * (0.55 + 0.45 * charges[note.lane]!);
   }, 0);
@@ -131,11 +133,16 @@ export const drawCharge = (
   context: Context,
   place: { x: number; y: number },
   charge: number,
-  params: { time_s: number; beat: number; is_double: boolean; is_still: boolean },
+  params: {
+    time_s: number;
+    beat: number;
+    is_double: boolean;
+    is_still: boolean;
+  },
 ) => {
   const { time_s, beat, is_double, is_still } = params;
   const color = getColor(charge);
-  const throb = is_still ? 0 : (1 - (((beat * 2) % 1) + 1) % 1) ** 2;
+  const throb = is_still ? 0 : (1 - ((((beat * 2) % 1) + 1) % 1)) ** 2;
 
   context.save();
   context.translate(place.x, place.y);
@@ -198,7 +205,10 @@ export const drawCharge = (
   context.restore();
 };
 
-/** Everything leaves at once along the lane, or falls flat when it is too early. */
+/**
+ * What it had stored opens around the circle, or falls flat when it is too early.
+ * The enemy itself flies away like the others, only further.
+ */
 export const drawRelease = (
   context: Context,
   release: Release,
@@ -222,7 +232,13 @@ export const drawRelease = (
       const angle = (i / 5) * Math.PI * 2;
       const fall = is_still ? 0 : t * t * 80;
       context.beginPath();
-      context.arc(Math.cos(angle) * 14 * t, fall, 44, angle, angle + 0.8 * left);
+      context.arc(
+        Math.cos(angle) * 14 * t,
+        fall,
+        44,
+        angle,
+        angle + 0.8 * left,
+      );
       context.stroke();
     }
     context.restore();
@@ -241,22 +257,6 @@ export const drawRelease = (
     context.restore();
     return;
   }
-  // A long blade that thins out: wide at the circle, sharp at the end.
-  const reach = 900 * power * (1 - left ** 4);
-  const half = 46 * power * left ** 1.5;
-  const drawBlade = (color: string, size: number) => {
-    context.fillStyle = color;
-    context.beginPath();
-    context.moveTo(-40 * size, 0);
-    context.lineTo(20, -half * size);
-    context.lineTo(reach * (0.6 + 0.4 * size), 0);
-    context.lineTo(20, half * size);
-    context.fill();
-  };
-  context.globalAlpha = Math.min(1, left * 1.4);
-  drawBlade(GREEN, 1);
-  drawBlade(HOT, 0.7);
-  drawBlade(WHITE, 0.4);
   context.strokeStyle = judgement === "perfect" ? WHITE : HOT;
   context.lineWidth = 14 * left * power;
   context.beginPath();

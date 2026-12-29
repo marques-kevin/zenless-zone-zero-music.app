@@ -1,6 +1,6 @@
 import { createMoves } from "../moves";
 import { Pattern, readPatterns } from "../notation";
-import { CameraMove, Level, Shot } from "../types";
+import { CameraMove, Level, Palette, Shot } from "../types";
 
 const BPM = 130;
 
@@ -114,8 +114,8 @@ const getCamera = (): CameraMove[] => {
   ];
 
   /** Everything opens at once, seen from the ground, for a bar and a half. */
-  const drop = (bar: number) => [
-    move(bar, 2, 0.1, { zoom: 0.92, lean: 0, low: 1, dark: 0 }),
+  const drop = (bar: number, paint: number) => [
+    move(bar, 2, 0.1, { zoom: 0.92, lean: 0, low: 1, dark: 0, paint }),
     move(bar + 2, 0, 0.1, { zoom: 1, low: 0 }),
   ];
 
@@ -126,38 +126,73 @@ const getCamera = (): CameraMove[] => {
     ...stairs(6, -4),
     // Two beats without a kick: nothing moves.
     snap(8, 0, 0),
-    ...drop(8),
+    ...drop(8, 1),
     ...angles(11, -4.5),
-    ...punch(13, 0),
+    ...punch(13, 0, 1, { paint: 2 }),
     ...angles(15, 4.5),
     // The last kick before the calm: tight and dark until it comes back.
     ...punch(16, 0, 1.03, { dark: 0.55 }),
-    ...punch(20, 2, 1, { dark: 0 }),
+    ...punch(20, 2, 1, { dark: 0, paint: 3 }),
     ...stairs(22, 4),
     // The silence.
     snap(24, 0, 0, { dark: 0.85 }),
-    ...drop(24),
+    ...drop(24, 2),
     ...angles(27, 4.5),
-    ...punch(29, 0),
+    ...punch(29, 0, 1, { paint: 3 }),
     ...angles(31, -4.5),
     // Lighter: only the kicks that are left.
-    ...punch(32, 2),
+    ...punch(32, 2, 1, { paint: 0 }),
     ...punch(33, 2),
     ...punch(34, 1),
     ...punch(35, 2),
     // A short silence, then the last drop.
     move(36, 0, 0.1, { zoom: 1.05, dark: 0.85 }),
-    ...punch(36, 1, 1, { dark: 0 }),
+    ...punch(36, 1, 1, { dark: 0, paint: 1 }),
     ...angles(39, -4.5),
-    ...punch(40, 2),
+    ...punch(40, 2, 1, { paint: 2 }),
     ...punch(42, 0),
     ...angles(43, 4.5),
-    ...punch(44, 2),
+    ...punch(44, 2, 1, { paint: 3 }),
     ...angles(47, -4.5),
     // The last kick: a close-up, in slow motion.
     move(48, 0, 0.12, { zoom: 1.45, lean: -5, dark: 0.6 }),
   ];
 };
+
+/**
+ * Two paints that clash, and new ones for each part of the song: lagoon and
+ * emerald, jungle and wine, ultramarine and mango, plum and lime.
+ */
+const PALETTES: Palette[] = [
+  {
+    sky: [7, 24, 38],
+    towers: [
+      [12, 70, 104],
+      [12, 98, 88],
+    ],
+  },
+  {
+    sky: [8, 32, 30],
+    towers: [
+      [14, 104, 74],
+      [104, 42, 62],
+    ],
+  },
+  {
+    sky: [13, 17, 54],
+    towers: [
+      [36, 58, 156],
+      [144, 88, 24],
+    ],
+  },
+  {
+    sky: [34, 13, 42],
+    towers: [
+      [100, 34, 108],
+      [88, 110, 28],
+    ],
+  },
+];
 
 const createLevel = (): Level => ({
   id: "no-batidao",
@@ -171,6 +206,7 @@ const createLevel = (): Level => ({
   notes: readPatterns(PATTERNS, BPM),
   shots: getShots(),
   camera: getCamera(),
+  palettes: PALETTES,
   is_slow_at_the_end: true,
 });
 

@@ -1,6 +1,6 @@
 import { Sound } from "@/lib/rhythm-rave/types";
 
-export type SoundSettings = {
+type SoundSettings = {
   volume: number;
   duration_s: number;
   filter: { type: BiquadFilterType; frequency: number; Q: number };
@@ -43,12 +43,12 @@ const SOUNDS: Record<Sound, SoundSettings> = {
 
 export type Instrument = { buffer: AudioBuffer; input: AudioNode };
 
-export const createInstrument = (
+const createInstrument = (
   context: AudioContext,
-  settings: SoundSettings,
+  sound: Sound,
   output: AudioNode,
 ): Instrument => {
-  const { volume, duration_s, filter, getSample } = settings;
+  const { volume, duration_s, filter, getSample } = SOUNDS[sound];
   const { sampleRate } = context;
 
   const length = Math.ceil(duration_s * sampleRate);
@@ -71,13 +71,16 @@ export const createInstruments = (
   context: AudioContext,
   output: AudioNode,
 ): Record<Sound, Instrument> => ({
-  tick: createInstrument(context, SOUNDS.tick, output),
-  "soft-tick": createInstrument(context, SOUNDS["soft-tick"], output),
-  clap: createInstrument(context, SOUNDS.clap, output),
+  tick: createInstrument(context, "tick", output),
+  "soft-tick": createInstrument(context, "soft-tick", output),
+  clap: createInstrument(context, "clap", output),
 });
 
 /** Plays a sound at a time of the clock of its context. */
-export const playInstrument = ({ buffer, input }: Instrument, at_s: number) => {
+export const playInstrument = (
+  { buffer, input }: Instrument,
+  at_s: number,
+) => {
   const source = input.context.createBufferSource();
   source.buffer = buffer;
   source.connect(input);

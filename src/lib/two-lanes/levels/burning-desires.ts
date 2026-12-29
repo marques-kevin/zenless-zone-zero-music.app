@@ -1,6 +1,6 @@
 import { createMoves } from "../moves";
 import { Pattern, readPatterns } from "../notation";
-import { CameraMove, Level, Shot } from "../types";
+import { CameraMove, Level, Palette, Shot } from "../types";
 
 const BPM = 128;
 
@@ -144,6 +144,17 @@ const CAMERA: CameraMove[] = [
   move(40, 2, 0.12, { zoom: 0.72, ...OUT, dark: 0.85 }),
 ];
 
+/** Coal, before it catches fire. */
+const PALETTES: Palette[] = [
+  {
+    sky: [22, 16, 28],
+    towers: [
+      [62, 34, 46],
+      [44, 34, 62],
+    ],
+  },
+];
+
 export const burning_desires_level: Level = {
   id: "rhythm-rave-event-theme-burning-desires",
   title: "Burning Desires",
@@ -154,4 +165,5 @@ export const burning_desires_level: Level = {
   notes: readPatterns(PATTERNS, BPM),
   shots: SHOTS,
   camera: CAMERA,
+  palettes: PALETTES,
 };

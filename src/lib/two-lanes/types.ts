@@ -61,6 +61,16 @@ export type CameraMove = {
   flat?: number;
   /** From 0 to 1: the towers lean to one side then the other, on each beat. */
   swing?: number;
+  /** Position in the `palettes` of the level, in between while it changes. */
+  paint?: number;
+};
+
+export type Color = readonly [number, number, number];
+/** Of the backdrop, all dark: the enemies are read over it. */
+export type Palette = {
+  sky: Color;
+  /** Every other tower. */
+  towers: readonly [Color, Color];
 };
 
 export type Level = {
@@ -83,6 +93,8 @@ export type Level = {
   shots: Shot[];
   /** In order. Added to the shots and to the reactions to the hits. */
   camera?: CameraMove[];
+  /** Colors of the town when no effect paints it. Grey by default. */
+  palettes?: Palette[];
   /** The picture, never the sound, is in slow motion from the last hit. */
   is_slow_at_the_end?: boolean;
 };

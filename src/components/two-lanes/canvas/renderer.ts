@@ -11,8 +11,7 @@ import {
 import { getOutroProgress } from "@/lib/two-lanes/outro";
 import { drawCountdown } from "./countdown";
 import { drawLetterbox, EdgeHit, HIT_S } from "./letterbox";
-import { getHeartPose } from "./panel";
-import { drawBackdrop, getSkyColor } from "./backdrop";
+import { drawBackdrop, getPalette, getSkyColor } from "./backdrop";
 import {
   Camera,
   calm,
@@ -44,16 +43,16 @@ import {
   Release,
   RELEASE_S,
 } from "./charge";
-import { Hud } from "./hud";
+import { Hud, NEAR } from "./hud";
 import { Art, Frame, getFrames, HeroPose, Images } from "./sprites";
 import {
   BAR_OFFSET,
   getBarX,
-  getCloseness,
   getEnemyX,
   getLaneY,
   getRingRadius,
   getStage,
+  getWideScale,
   LANE_GAP,
   RING_S,
   Stage,
@@ -120,6 +119,8 @@ type Flying = {
   from_s: number;
   note: Note;
   judgement: Judgement;
+  /** See `getFlight`. */
+  force?: number;
 };
 /** An enemy that was missed or avoided: it goes on, past the hero. */
 type Passing = {
@@ -359,6 +360,7 @@ export class Renderer {
           from_s: time_s,
           note,
           judgement,
+          force: 1 + charge * 0.45,
         });
       }
     });
@@ -440,7 +442,8 @@ export class Renderer {
     const pulse = this.is_motion_reduced ? 0 : 1 - (((beat % 1) + 1) % 1);
 
     context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
-    context.fillStyle = getSkyColor(camera.heat);
+    const palette = getPalette(game.level.palettes, camera.paint);
+    context.fillStyle = getSkyColor(palette, camera.heat);
     context.fillRect(0, 0, screen.width, screen.height);
     context.scale(stage.scale, stage.scale);
 
@@ -454,7 +457,7 @@ export class Renderer {
       y: camera.y / 2,
     });
     context.globalAlpha = 1 - camera.dark;
-    drawBackdrop(context, stage, { ...camera, time_s, beat, pulse });
+    drawBackdrop(context, stage, { ...camera, time_s, beat, pulse, palette });
     context.restore();
 
     context.save();
@@ -471,13 +474,6 @@ export class Renderer {
     context.save();
     context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
     // Under everything that is played.
-    const still = { pan: 0, closeness: 1 };
-    const framing = { pan: stage.pan, closeness: getCloseness(stage, screen) };
-    const heart_pose = getHeartPose(
-      screen,
-      camera,
-      this.is_motion_reduced ? still : framing,
-    );
     this.edge_hits = this.edge_hits.filter(
       ({ from_s }) => time_s - from_s < HIT_S,
     );
@@ -493,20 +489,31 @@ export class Renderer {
       });
       context.save();
       context.globalAlpha *= 1 - closing;
-      this.hud.draw(
-        context,
-        screen,
-        game,
-        time_s,
-        this.is_motion_reduced,
-        heart_pose,
-        pulse,
-      );
+      this.hud.draw(context, screen, game, time_s, this.is_motion_reduced);
       context.restore();
     };
     // Under everything that is played.
     if (!closing) drawBands();
     drawCountdown(context, screen, beat, this.is_motion_reduced);
+    // Between the lanes, next to the hero, under everything that is played.
+    // Only smaller when the camera leaves the hero alone, far away.
+    const unit = getWideScale(screen) * Math.min(1, camera.zoom / 0.92);
+    const place = getAimed(stage, camera, stage.hero_x);
+    const margin = (NEAR.width / 2 + 8) * unit;
+    const near_x = place.x * stage.scale - NEAR.shift * stage.pan * unit;
+    context.globalAlpha *= 1 - closing;
+    this.hud.drawNear(
+      context,
+      {
+        x: Math.max(margin, Math.min(screen.width - margin, near_x)),
+        y: place.y * stage.scale,
+        unit,
+      },
+      game,
+      time_s,
+      pulse,
+      this.is_motion_reduced,
+    );
     context.restore();
 
     aim(context, stage, camera);
@@ -857,12 +864,16 @@ export class Renderer {
 
   private drawFlying(context: CanvasRenderingContext2D, time_s: number) {
     this.flying = this.flying.filter(({ from_s }) => time_s - from_s < FLY_S);
-    this.flying.forEach(({ x, y, sign, from_s, note, judgement }) => {
+    this.flying.forEach(({ x, y, sign, from_s, note, judgement, force }) => {
       const age_s = time_s - from_s;
       if (this.is_motion_reduced) return;
       // Crushed on the spot for an instant: that is what gives it weight.
       const is_stopped = age_s < HIT_STOP_S;
-      const flight = getFlight(Math.max(0, age_s - HIT_STOP_S), judgement);
+      const flight = getFlight(
+        Math.max(0, age_s - HIT_STOP_S),
+        judgement,
+        force,
+      );
       const color =
         is_stopped && judgement !== "good" ? COLORS.tap : getColor(note);
       context.save();
@@ -882,7 +893,8 @@ export class Renderer {
     this.labels = this.labels.filter(({ from_s }) => time_s - from_s < LABEL_S);
     this.labels.forEach(({ text, lane, from_s, color, size }) => {
       const t = (time_s - from_s) / LABEL_S;
-      const x = stage.hero_x;
+      // A little towards the notes: whole on a phone, where the hero is aside.
+      const x = stage.hero_x + stage.pan * 28;
       context.globalAlpha = Math.min(1, 3 * (1 - t));
       const pop = this.is_motion_reduced ? 0 : getPop(time_s - from_s);
       context.font = `italic 800 ${size * (1 + pop * 0.35)}px Lexend, sans-serif`;
@@ -891,13 +903,31 @@ export class Renderer {
       context.lineJoin = "round";
       context.strokeStyle = COLORS.ink;
       context.fillStyle = color;
-      const y = getLaneY(stage, lane) - (this.art ? 122 : 78) - t * 14;
+      // Outside of the lanes: the life and the combo are between them.
+      const y =
+        lane === "bottom"
+          ? getLaneY(stage, lane) + 84 + t * 10
+          : getLaneY(stage, lane) - (this.art ? 122 : 78) - t * 14;
       context.strokeText(text, x, y);
       context.fillText(text, x, y);
       context.globalAlpha = 1;
     });
   }
 }
+
+/** Where the camera shows a point halfway between the lanes. */
+const getAimed = (stage: Stage, camera: Camera, x: number) => {
+  const pivot_x = stage.hero_x + BAR_OFFSET * stage.pan;
+  const distance = (x - pivot_x) * camera.zoom;
+  return {
+    x: pivot_x + camera.x + distance * Math.cos(camera.angle),
+    y:
+      stage.ground_y -
+      LANE_GAP / 2 +
+      camera.y +
+      distance * Math.sin(camera.angle),
+  };
+};
 
 /** Turns around the middle of the strike circles, which hardly move. */
 const aim = (

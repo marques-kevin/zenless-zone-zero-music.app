@@ -1,6 +1,6 @@
 import { createMoves } from "../moves";
 import { Pattern, readPatterns } from "../notation";
-import { CameraMove, Level, Shot } from "../types";
+import { CameraMove, Level, Palette, Shot } from "../types";
 
 const BPM = 135;
 
@@ -151,6 +151,17 @@ const CAMERA: CameraMove[] = [
   move(40, 0, 0.12, { zoom: 0.74, flat: 1, dark: 0.75, wave: 0 }),
 ];
 
+/** Pine and ochre, the colors of its wave. */
+const PALETTES: Palette[] = [
+  {
+    sky: [14, 26, 28],
+    towers: [
+      [20, 66, 62],
+      [84, 62, 28],
+    ],
+  },
+];
+
 const FIRST_BEAT_S = 45.684;
 
 export const i_ask_level: Level = {
@@ -164,4 +175,5 @@ export const i_ask_level: Level = {
   notes: readPatterns(PATTERNS, BPM),
   shots: SHOTS,
   camera: CAMERA,
+  palettes: PALETTES,
 };

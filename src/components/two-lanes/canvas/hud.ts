@@ -1,8 +1,7 @@
-import { getAccuracy } from "@/lib/two-lanes/engine";
+import { getAccuracy } from "../../../lib/two-lanes/engine";
 import { Game } from "@/lib/two-lanes/types";
 import { getPop } from "./effects";
-import { drawHeart, getHeartAnchor } from "./heart";
-import { Pose, pose } from "./panel";
+import { drawHeart } from "./heart";
 import { getHudHeight, isPortrait, Screen } from "./stage";
 
 const COLORS = {
@@ -26,6 +25,23 @@ const SLANT = -0.2;
 const SCORE_DIGITS = 7;
 /** Same width for every digit, so that a number never trembles. */
 const DIGIT_WIDTH = 0.68;
+
+/**
+ * In units of the world, from halfway between the lanes: clear of the strike
+ * circles, of the hero on the bottom lane and of a series in front of it.
+ */
+export const NEAR = {
+  heart_y: -32,
+  heart_size: 48,
+  /** Bottom of the digits. */
+  combo_y: 46,
+  combo_size: 62,
+  line_y: 52,
+  line_height: 5,
+  width: 118,
+  /** Away from the side that the camera frames, and from its impacts. */
+  shift: 24,
+};
 
 type Context = CanvasRenderingContext2D;
 
@@ -79,61 +95,66 @@ export class Hud {
     if (game.score - this.shown_score < 1) this.shown_score = game.score;
   }
 
+  /** The score and the accuracy: small, together, under the street. */
   draw(
     context: Context,
     screen: Screen,
     game: Game,
     time_s: number,
     is_still: boolean,
-    heart_pose: Pose,
-    pulse: number,
   ) {
     this.follow(game, time_s);
     if (is_still) this.shown_score = game.score;
+    // The tutorial has no score: its explanations take this place.
+    if (game.is_safe) return;
     const { width, height } = screen;
     const hud_height = getHudHeight(screen);
-    const margin = Math.max(14, width * 0.025);
+    const is_portrait = isPortrait(screen);
+    const size = Math.min(is_portrait ? 40 : hud_height * 0.5, width * 0.1);
+    // At the top of the band when it is a tall one, near the lanes.
+    const y = is_portrait
+      ? height - hud_height * 0.9 + size * 1.7
+      : height - hud_height * 0.28;
+    const score_width = SCORE_DIGITS * DIGIT_WIDTH * size;
+    const accuracy_width = size * 2.3;
+    const left = (width - score_width - accuracy_width) / 2;
+    const right = left + score_width + accuracy_width;
     context.save();
     context.textBaseline = "alphabetic";
     context.lineJoin = "round";
-
-    context.save();
-    pose(context, heart_pose, getHeartAnchor(screen));
-    drawHeart(context, screen, {
-      life: is_still ? game.life : this.shown_life,
-      time_s,
-      pulse: is_still ? 0 : pulse,
-      hurt_age_s: is_still ? NEVER_S : time_s - this.hurt_s,
-    });
+    this.drawScore(context, left, y, size, time_s, is_still);
+    drawAccuracy(context, right, y, size * 0.6, game);
     context.restore();
-    if (game.is_safe) {
-      // The tutorial has no score: its explanations take this place.
-    } else if (isPortrait(screen)) {
-      const row = hud_height / 2;
-      const score_size = Math.min(
-        row * 0.8,
-        (width - 2 * margin) / (SCORE_DIGITS * DIGIT_WIDTH + 0.4),
-      );
-      const bottom = height - row * 0.18;
-      this.drawScore(context, margin, bottom, score_size, time_s, is_still);
-      this.drawCombo(
-        context,
-        margin,
-        bottom - row,
-        row * 0.8,
+  }
+
+  /**
+   * The life and the combo, where the player looks: between the lanes, next to
+   * the hero. They follow it, and never grow with the camera.
+   */
+  drawNear(
+    context: Context,
+    place: { x: number; y: number; unit: number },
+    game: Game,
+    time_s: number,
+    pulse: number,
+    is_still: boolean,
+  ) {
+    context.save();
+    context.translate(place.x, place.y);
+    context.scale(place.unit, place.unit);
+    context.textBaseline = "alphabetic";
+    context.lineJoin = "round";
+    drawHeart(
+      context,
+      { x: 0, y: NEAR.heart_y, size: NEAR.heart_size },
+      {
+        life: is_still ? game.life : this.shown_life,
         time_s,
-        is_still,
-      );
-      drawAccuracy(context, width - margin, bottom - row, row * 0.42, game);
-    } else {
-      const bottom = height - hud_height * 0.2;
-      const size = Math.min(hud_height * 0.72, width * 0.075);
-      this.drawCombo(context, margin, bottom, size, time_s, is_still);
-      const score_x =
-        width / 2 - (SCORE_DIGITS * DIGIT_WIDTH * size * 0.86) / 2;
-      this.drawScore(context, score_x, bottom, size * 0.86, time_s, is_still);
-      drawAccuracy(context, width - margin, bottom, size * 0.56, game);
-    }
+        pulse: is_still ? 0 : pulse,
+        hurt_age_s: is_still ? NEVER_S : time_s - this.hurt_s,
+      },
+    );
+    if (!game.is_safe) this.drawCombo(context, time_s, is_still);
     context.restore();
   }
 
@@ -170,53 +191,41 @@ export class Hud {
     context.restore();
   }
 
-  /** On a slanted plate, which fills up until the next milestone. */
-  private drawCombo(
-    context: Context,
-    x: number,
-    y: number,
-    size: number,
-    time_s: number,
-    is_still: boolean,
-  ) {
+  /** Over a line, which fills up until the next milestone. */
+  private drawCombo(context: Context, time_s: number, is_still: boolean) {
     const break_age_s = time_s - this.broken.from_s;
     const is_breaking = break_age_s >= 0 && break_age_s < BREAK_S;
+    if (!this.combo && !is_breaking) return;
     const party = Math.max(0, 1 - (time_s - this.milestone_s) / MILESTONE_S);
     const is_party = party > 0 && party <= 1;
-    const width = size * 2.35;
     const pop = is_still ? 0 : getPop(time_s - this.combo_s);
+    const { line_y, line_height, width } = NEAR;
 
     context.save();
-    context.translate(x, y);
-    context.save();
-    context.transform(1, 0, SLANT, 1, size * 0.1, 0);
+    context.transform(1, 0, SLANT, 1, -SLANT * line_y, 0);
     context.fillStyle = is_breaking ? COLORS.low : COLORS.plate;
-    context.fillRect(0, size * 0.08, width, size * 0.12);
+    context.fillRect(-width / 2, line_y, width, line_height);
     if (!is_breaking) {
       const progress = is_party ? 1 : (this.combo % MILESTONE) / MILESTONE;
       context.fillStyle = is_party ? COLORS.hot : COLORS.fill;
-      context.fillRect(0, size * 0.08, width * progress, size * 0.12);
+      context.fillRect(-width / 2, line_y, width * progress, line_height);
     }
     context.restore();
 
+    context.translate(0, NEAR.combo_y);
     if (is_breaking && !is_still) {
-      this.drawBreak(context, size, break_age_s / BREAK_S);
-    } else {
-      const grow =
-        1 + pop * 0.12 + (is_party && !is_still ? 0.25 * party ** 2 : 0);
+      this.drawBreak(context, break_age_s / BREAK_S);
+    } else if (this.combo) {
+      const cheer = is_party && !is_still ? 0.15 * party ** 2 : 0;
+      const grow = 1 + pop * 0.1 + cheer;
       context.scale(grow, grow);
-      drawComboText(
-        context,
-        this.combo,
-        size,
-        is_party ? COLORS.hot : COLORS.text,
-      );
+      drawComboText(context, this.combo, is_party ? COLORS.hot : COLORS.text);
     }
-    context.restore();
   }
 
   /** The lost combo splits in two halves that fall apart. */
-  private drawBreak(context: Context, size: number, t: number) {
+  private drawBreak(context: Context, t: number) {
+    const size = NEAR.combo_size;
     [-1, 1].forEach((half) => {
       context.save();
       context.globalAlpha = 1 - t ** 2;
@@ -229,14 +238,14 @@ export class Hud {
       const top = -size;
       const middle = -size * 0.36;
       // Broken along a crooked line.
-      context.moveTo(-size, half < 0 ? top : size * 0.2);
-      context.lineTo(-size, middle);
-      context.lineTo(size * 0.6, middle - size * 0.14);
-      context.lineTo(size * 1.1, middle + size * 0.14);
-      context.lineTo(size * 4, middle);
-      context.lineTo(size * 4, half < 0 ? top : size * 0.2);
+      context.moveTo(-size * 2, half < 0 ? top : size * 0.2);
+      context.lineTo(-size * 2, middle);
+      context.lineTo(-size * 0.4, middle - size * 0.14);
+      context.lineTo(size * 0.3, middle + size * 0.14);
+      context.lineTo(size * 2, middle);
+      context.lineTo(size * 2, half < 0 ? top : size * 0.2);
       context.clip();
-      drawComboText(context, this.broken.combo, size, COLORS.low);
+      drawComboText(context, this.broken.combo, COLORS.low);
       context.restore();
     });
   }
@@ -247,20 +256,20 @@ const setFont = (context: Context, size: number, align: CanvasTextAlign) => {
   context.textAlign = align;
 };
 
-const drawComboText = (
-  context: Context,
-  combo: number,
-  size: number,
-  color: string,
-) => {
-  setFont(context, size * 0.55, "left");
-  context.fillStyle = COLORS.fill;
-  context.fillText("×", 0, -size * 0.08);
-  setFont(context, size, "left");
+const drawComboText = (context: Context, combo: number, color: string) => {
+  const text = String(combo);
+  const size = Math.min(
+    NEAR.combo_size,
+    NEAR.width / (text.length * DIGIT_WIDTH),
+  );
+  setFont(context, size, "center");
+  context.strokeStyle = COLORS.ink;
+  context.lineWidth = 8;
+  context.strokeText(text, 0, 0);
   context.fillStyle = COLORS.plate;
-  context.fillText(String(combo), size * 0.46, size * 0.0);
+  context.fillText(text, size * 0.06, size * 0.06);
   context.fillStyle = color;
-  context.fillText(String(combo), size * 0.4, -size * 0.06);
+  context.fillText(text, 0, 0);
 };
 
 /** Ten slanted ticks under the number: it reads at a glance. */

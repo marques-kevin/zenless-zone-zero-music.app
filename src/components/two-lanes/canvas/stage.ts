@@ -37,14 +37,14 @@ export const isPortrait = ({ width, height }: Screen) => height > width * 1.1;
 /** Bottom of the screen, kept for the score: nothing is played there. */
 export const getHudHeight = (screen: Screen) =>
   isPortrait(screen)
-    ? Math.min(160, screen.height * 0.2, screen.width * 0.36)
-    : Math.min(125, screen.height * 0.155);
+    ? Math.min(190, screen.height * 0.25)
+    : Math.min(84, screen.height * 0.125);
 
 /** Out of the picture, where an enemy sets off. */
 const ENTRY = 60;
 
-/** From the bottom lane to the ground, and some room for the camera. */
-const GROUND_MARGIN = 62;
+/** From the bottom lane to the statistics: the ground and the judgements. */
+const GROUND_MARGIN = 88;
 
 const PANS: Record<View, number> = {
   left: -1,
@@ -79,9 +79,8 @@ const getSpeed = (screen: Screen) => {
   return (hero_x - (BAR_OFFSET - ENTRY) * scale) / WIDE_LEAD_S;
 };
 
-/** 1 with both sides, more when the camera frames one of them. */
-export const getCloseness = (stage: Stage, screen: Screen) =>
-  stage.scale / getFrame("both", screen).scale;
+/** Pixels per unit of the world with both sides: what never zooms uses it. */
+export const getWideScale = (screen: Screen) => getFrame("both", screen).scale;
 
 export const getStage = (
   level: Level,

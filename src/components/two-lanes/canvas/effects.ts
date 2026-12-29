@@ -13,7 +13,13 @@ const GREY = "#93a0bf";
 /** A perfect hit, a fair one and a poor one must not feel the same. */
 export const HIT_LOOKS: Record<
   Judgement,
-  { shards: number; reach: number; speed: number; lift: number; label_size: number }
+  {
+    shards: number;
+    reach: number;
+    speed: number;
+    lift: number;
+    label_size: number;
+  }
 > = {
   perfect: { shards: 9, reach: 125, speed: 1250, lift: 780, label_size: 34 },
   great: { shards: 5, reach: 80, speed: 850, lift: 640, label_size: 28 },
@@ -35,12 +41,13 @@ export const getPop = (age_s: number) =>
 
 const GRAVITY = 2300;
 
-/** Where a beaten enemy is, from the point where it was hit. */
-export const getFlight = (age_s: number, judgement: Judgement) => {
+/** Where a beaten enemy is, from the point where it was hit. `force` is 1 for a
+ * simple hit, more for a hold that was charged. */
+export const getFlight = (age_s: number, judgement: Judgement, force = 1) => {
   const { speed, lift } = HIT_LOOKS[judgement];
   return {
-    x: speed * age_s,
-    y: -lift * age_s + (GRAVITY / 2) * age_s * age_s,
+    x: speed * force * age_s,
+    y: -lift * force * age_s + (GRAVITY / 2) * age_s * age_s,
     angle: (speed / 75) * age_s,
   };
 };
@@ -78,7 +85,8 @@ export const drawBurst = (
   context.globalAlpha = left;
   context.lineWidth = judgement === "good" ? 4 * left : 11 * left;
   const radius = is_motion_reduced ? 44 : 34 + out * reach;
-  const split = is_motion_reduced || judgement !== "perfect" ? 0 : 10 * left ** 2;
+  const split =
+    is_motion_reduced || judgement !== "perfect" ? 0 : 10 * left ** 2;
   if (split > 1) {
     // The colours come apart for a moment, on the wave only: cheap to draw.
     drawWave(context, x - split, y, radius, RED);

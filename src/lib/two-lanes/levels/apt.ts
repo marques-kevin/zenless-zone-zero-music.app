@@ -1,6 +1,6 @@
 import { createMoves } from "../moves";
 import { Pattern, readPatterns } from "../notation";
-import { CameraMove, Level, Shot } from "../types";
+import { CameraMove, Level, Palette, Shot } from "../types";
 
 const BPM = 149;
 
@@ -167,6 +167,17 @@ const getCamera = (): CameraMove[] => {
   ];
 };
 
+/** The lights of its party, switched off. */
+const PALETTES: Palette[] = [
+  {
+    sky: [24, 15, 42],
+    towers: [
+      [44, 28, 82],
+      [16, 54, 64],
+    ],
+  },
+];
+
 const createLevel = (): Level => ({
   id: "apt",
   title: "APT. – ROSÉ, Bruno Mars",
@@ -178,6 +189,7 @@ const createLevel = (): Level => ({
   notes: readPatterns(PATTERNS, BPM),
   shots: getShots(),
   camera: getCamera(),
+  palettes: PALETTES,
 });
 
 // Marked as pure, so that it is left out of the public site.

@@ -1,23 +1,12 @@
-import { Lane, Level } from "@/lib/two-lanes/types";
+import { Level } from "@/lib/two-lanes/types";
 
-/**
- * The hits to be heard, with their lane. Once per time: when both lanes have
- * one, the low drum plays alone, as two together would be too loud.
- */
+/** The hits to be heard: once per time, even when both lanes have one. */
 export const getHits = (level: Level) => {
-  const lanes = new Map<number, Lane>();
-  const add = (time_s: number, lane: Lane) => {
-    if (lanes.get(time_s) !== "bottom") lanes.set(time_s, lane);
-  };
-  level.notes.forEach((note) => {
-    if (note.type === "trap" || note.type === "giant") return;
-    // Any button works: the low drum.
-    if (note.type === "series") {
-      note.hits_s.forEach((time_s) => add(time_s, "bottom"));
-      return;
-    }
-    add(note.time_s, note.lane);
-    if (note.type === "bounce") add(note.second_s, note.second_lane);
+  const times = level.notes.flatMap((note) => {
+    if (note.type === "trap" || note.type === "giant") return [];
+    if (note.type === "series") return note.hits_s;
+    if (note.type === "bounce") return [note.time_s, note.second_s];
+    return [note.time_s];
   });
-  return [...lanes].map(([time_s, lane]) => ({ time_s, lane }));
+  return [...new Set(times)];
 };

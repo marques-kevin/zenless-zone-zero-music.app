@@ -1,11 +1,16 @@
+import type { Color, Palette } from "@/lib/two-lanes/types";
 import { Stage } from "./stage";
 
 type Context = CanvasRenderingContext2D;
-type Color = readonly [number, number, number];
 
-const SKY: Color = [16, 19, 31];
+const GREY: Palette = {
+  sky: [16, 19, 31],
+  towers: [
+    [26, 32, 50],
+    [26, 32, 50],
+  ],
+};
 const SKY_ON_FIRE: Color = [38, 13, 20];
-const FAR: Color = [26, 32, 50];
 const FAR_ON_FIRE: Color = [92, 30, 26];
 
 /** Every other tower, for a party. */
@@ -34,11 +39,31 @@ const STEP = 140;
 const WIDTH = 96;
 const EMBERS = 22;
 
-const mix = (from: Color, to: Color, t: number) =>
-  `rgb(${from.map((value, i) => Math.round(value + (to[i] - value) * t)).join(",")})`;
+const blend = (from: Color, to: Color, t: number): Color => [
+  from[0] + (to[0] - from[0]) * t,
+  from[1] + (to[1] - from[1]) * t,
+  from[2] + (to[2] - from[2]) * t,
+];
 
-const mixParty = (i: number, party: number) =>
-  mix(FAR, PARTY[(i + 50) % PARTY.length], party);
+const mix = (from: Color, to: Color, t: number) =>
+  `rgb(${blend(from, to, t).map(Math.round).join(",")})`;
+
+/** From one palette of the level to the next one. */
+export const getPalette = (palettes: Palette[] | undefined, paint: number) => {
+  if (!palettes?.length) return GREY;
+  const last = palettes.length - 1;
+  const position = Math.max(0, Math.min(last, paint));
+  const from = palettes[Math.floor(position)];
+  const to = palettes[Math.ceil(position)];
+  const t = position % 1;
+  return {
+    sky: blend(from.sky, to.sky, t),
+    towers: [
+      blend(from.towers[0], to.towers[0], t),
+      blend(from.towers[1], to.towers[1], t),
+    ],
+  } satisfies Palette;
+};
 
 const CREST_EVERY = 4;
 
@@ -51,7 +76,8 @@ const getCrest = (i: number, beat: number, pulse: number) => {
 };
 
 /** Stays dark whatever the heat: the enemies are read over it. */
-export const getSkyColor = (heat: number) => mix(SKY, SKY_ON_FIRE, heat);
+export const getSkyColor = (palette: Palette, heat: number) =>
+  mix(palette.sky, SKY_ON_FIRE, heat);
 
 export const drawBackdrop = (
   context: Context,
@@ -70,10 +96,11 @@ export const drawBackdrop = (
     wave: number;
     flat: number;
     swing: number;
+    palette: Palette;
   },
 ) => {
   const { time_s, beat, pulse, low, heat, party, flip } = look;
-  const { float, wave, flat, swing } = look;
+  const { float, wave, flat, swing, palette } = look;
   // Quick at the start of the beat, then in place.
   const side = (Math.floor(beat) % 2 ? 1 : -1) * (1 - 2 * pulse ** 6);
   const ground_y = stage.ground_y + 50;
@@ -108,10 +135,11 @@ export const drawBackdrop = (
       (stage.width / 2 - x - WIDTH / 2) * 0.35 * low +
       swing * side * (i % 2 ? 46 : -46);
     const top_width = WIDTH * (1 - low * 0.45);
-    const color = mix(FAR, FAR_ON_FIRE, heat);
-    context.fillStyle = party ? mixParty(i, party) : color;
-    if (float) context.fillStyle = mix(FAR, ASLEEP[(i + 50) % 2], float);
-    if (swing) context.fillStyle = mix(FAR, SWING[(i + 50) % 2], swing);
+    const far = palette.towers[(i + 50) % 2];
+    context.fillStyle = mix(far, FAR_ON_FIRE, heat);
+    if (party) context.fillStyle = mix(far, PARTY[(i + 50) % 2], party);
+    if (float) context.fillStyle = mix(far, ASLEEP[(i + 50) % 2], float);
+    if (swing) context.fillStyle = mix(far, SWING[(i + 50) % 2], swing);
     if (wave) context.fillStyle = mix(WAVE[0], WAVE[1], wave * crest);
     context.beginPath();
     context.moveTo(x, toY(bottom_y));

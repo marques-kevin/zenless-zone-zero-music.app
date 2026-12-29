@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getHeartAnchor, getHeartSize, getShake } from "../heart";
+import { getShake } from "../heart";
 import { EdgeHit, getBands, getDent, getFolds, HIT_S } from "../letterbox";
-import { getHeartPose } from "../panel";
-import { getHudHeight } from "../stage";
+import { NEAR } from "../hud";
+import { BAR_OFFSET, getHudHeight, LANE_GAP, STRIKE_RADIUS } from "../stage";
 
-const DEGREE = Math.PI / 180;
 const screens = [
   { width: 1920, height: 1080 },
   { width: 1280, height: 720 },
@@ -13,27 +12,19 @@ const screens = [
 ];
 
 describe("heart", () => {
-  it.each(screens)(
-    "hangs between the band and the lanes at $width",
-    (screen) => {
-      const size = getHeartSize(screen);
-      const anchor = getHeartAnchor(screen);
-      // Further than any level goes.
-      for (const zoom of [0.7, 1, 1.45])
-        for (const angle of [-6, 0, 6])
-          for (const y of [-30, 0, 30]) {
-            const camera = { zoom, angle: angle * DEGREE, x: 0, y };
-            const pose = getHeartPose(screen, camera, {
-              pan: 1,
-              closeness: 1.12,
-            });
-            const middle = anchor.y + pose.y;
-            const half = (size / 2) * pose.scale;
-            expect(middle - half).toBeGreaterThan(getBands(screen, 1).top - 4);
-            expect(middle + half).toBeLessThan(screen.height * 0.25);
-          }
-    },
-  );
+  it("is between the lanes with the combo, clear of what is played", () => {
+    const half_gap = LANE_GAP / 2;
+    const top = NEAR.heart_y - NEAR.heart_size / 2;
+    expect(top).toBeGreaterThan(-half_gap + STRIKE_RADIUS + 10);
+    expect(NEAR.line_y + NEAR.line_height).toBeLessThan(
+      half_gap - STRIKE_RADIUS - 10,
+    );
+    // The digits are under the heart, and a series is in front of the hero.
+    expect(NEAR.combo_y - NEAR.combo_size * 0.72).toBeGreaterThan(
+      NEAR.heart_y + NEAR.heart_size / 2 - 1,
+    );
+    expect(NEAR.width / 2).toBeLessThan(BAR_OFFSET - 40);
+  });
 
   it("shakes on the beat, more when life is low, most on a miss", () => {
     expect(getShake(100, 0, 99).size).toBe(0);

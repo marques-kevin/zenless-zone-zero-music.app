@@ -4,12 +4,8 @@ import { getOutro } from "@/lib/two-lanes/outro";
 import { CALM_S, COUNT_IN_BEATS, getOpening } from "@/lib/two-lanes/shots";
 import { Level } from "@/lib/two-lanes/types";
 import { getCdnUrl } from "@/utils/get-cdn-url";
-import { DRUMS } from "./drums";
 import { getHits } from "./hits";
 import { Metronome } from "./metronome";
-
-/** "tick" brings the short hiss of before back. */
-const HIT_SOUND = "drum" as "drum" | "tick";
 
 /** Sound of a game, and its time: 0 is the first beat of the level. */
 export type Clock = {
@@ -43,16 +39,13 @@ export const createMetronomeClock = (level: Level): Clock => {
   };
 };
 
-/** A drum on 3, 2 and 1. */
+/** On 3, 2 and 1. */
 const getCountdown = (level: Level) =>
-  [3, 2, 1].map((count) => ({
-    sound: "top" as const,
-    time_s: level.first_beat_s - (count * 60) / level.bpm,
-  }));
+  [3, 2, 1].map((count) => (-count * 60) / level.bpm);
 
 /** Create it from a user gesture: browsers keep the sound locked otherwise. */
 export const createSongClock = (level: Level): Clock => {
-  const player = new SongPlayer(DRUMS);
+  const player = new SongPlayer();
   let loading: Promise<void> | null = null;
 
   return {
@@ -72,13 +65,10 @@ export const createSongClock = (level: Level): Clock => {
           count_in_s: CALM_S - getOpening(level.bpm),
         },
         // On the times of the level, never on the presses.
-        [
-          ...getCountdown(level),
-          ...getHits(level).map(({ time_s, lane }) => ({
-            sound: HIT_SOUND === "tick" ? HIT_SOUND : lane,
-            time_s: time_s + level.first_beat_s,
-          })),
-        ],
+        [...getCountdown(level), ...getHits(level)].map((time_s) => ({
+          sound: "tick",
+          time_s: time_s + level.first_beat_s,
+        })),
       ),
     getTime: () => player.getTime() - level.first_beat_s,
     finish: (fade_s) => player.fadeOut(fade_s),

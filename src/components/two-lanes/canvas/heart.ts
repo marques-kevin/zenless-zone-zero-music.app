@@ -1,26 +1,12 @@
 import { getPop } from "./effects";
-import { getBands } from "./letterbox";
-import { Screen } from "./stage";
 
 type Context = CanvasRenderingContext2D;
 
 const GLASS = "#dfe9e4";
 const EMPTY = "#141b24";
-const PIPE = "#b8743a";
-const PIPE_LIGHT = "#e2a765";
-const BULB_OFF = "#3b2a1c";
+const INK = "#07090f";
 const HURT_S = 0.35;
 const LOW_LIFE = 30;
-
-/** Easy to read on a phone, and above the top lane everywhere. */
-export const getHeartSize = (screen: Screen) =>
-  Math.max(34, Math.min(50, screen.height * 0.068));
-
-export const getHeartAnchor = (screen: Screen) => ({
-  x: screen.width / 2,
-  // Under the cinema band, even at its thickest.
-  y: getBands(screen, 1).top + getHeartSize(screen) * 0.62 + 4,
-});
 
 export const getLifeColor = (life: number) => {
   if (life <= LOW_LIFE) return "#ff5a4a";
@@ -62,68 +48,37 @@ const traceHeart = (context: Context, size: number) => {
   context.closePath();
 };
 
-/**
- * Life: a glass heart full of a glowing liquid, held by a copper pipe that hangs
- * above the street. The bulbs on the pipe go out from the ends as it empties.
- */
+/** The size that the shakes are written for. */
+const USUAL_SIZE = 46;
+
+/** Life: a glass heart full of a glowing liquid. */
 export const drawHeart = (
   context: Context,
-  screen: Screen,
+  place: { x: number; y: number; size: number },
   look: { life: number; time_s: number; pulse: number; hurt_age_s: number },
 ) => {
   const { life, time_s, pulse, hurt_age_s } = look;
-  const size = getHeartSize(screen);
-  const anchor = getHeartAnchor(screen);
+  const { size } = place;
   const color = getLifeColor(life);
   const shake = getShake(life, pulse, hurt_age_s);
-  // Shorter on a phone, away from the buttons of the corners.
-  const bulbs = screen.width < 480 ? 3 : 5;
-  const half = size * (0.75 + bulbs * 0.27);
+  shake.size *= size / USUAL_SIZE;
   const level = Math.max(0, Math.min(1, life / 100));
 
   context.save();
   context.translate(
-    anchor.x + Math.sin(time_s * 95) * shake.size,
-    anchor.y + Math.cos(time_s * 71) * shake.size * 0.6,
+    place.x + Math.sin(time_s * 95) * shake.size,
+    place.y + Math.cos(time_s * 71) * shake.size * 0.6,
   );
   context.rotate(Math.sin(time_s * 83) * shake.size * 0.006);
   context.lineCap = "round";
 
-  // Hung from the top of the picture.
-  context.strokeStyle = BULB_OFF;
-  context.lineWidth = 3;
-  context.beginPath();
-  [-1, 1].forEach((side) => {
-    context.moveTo(side * half * 0.8, -size * 3);
-    context.lineTo(side * half * 0.8, 0);
-  });
-  context.stroke();
-  [
-    { width: size * 0.24, color: PIPE },
-    { width: size * 0.07, color: PIPE_LIGHT },
-  ].forEach((line) => {
-    context.strokeStyle = line.color;
-    context.lineWidth = line.width;
-    context.beginPath();
-    context.moveTo(-half, 0);
-    context.lineTo(half, 0);
-    context.stroke();
-  });
-  for (let i = 0; i < bulbs; i++) {
-    const is_lit = level * bulbs > i;
-    const x = size * (0.82 + i * 0.27);
-    context.fillStyle = is_lit ? color : BULB_OFF;
-    context.beginPath();
-    [-x, x].forEach((bulb_x) => {
-      context.moveTo(bulb_x + size * 0.085, 0);
-      context.arc(bulb_x, 0, size * 0.085, 0, Math.PI * 2);
-    });
-    context.fill();
-  }
-
   const swell = 1 + 0.07 * shake.beat + 0.14 * getPop(hurt_age_s);
   context.scale(swell, swell);
+  // Dark around it, to stand out on any backdrop.
   traceHeart(context, size);
+  context.strokeStyle = INK;
+  context.lineWidth = size * 0.26;
+  context.stroke();
   context.fillStyle = EMPTY;
   context.fill();
   context.save();
@@ -142,7 +97,7 @@ export const drawHeart = (
 
   traceHeart(context, size);
   context.strokeStyle = shake.hurt > 0.3 ? "#ff5a4a" : GLASS;
-  context.lineWidth = Math.max(3, size * 0.075);
+  context.lineWidth = Math.max(2, size * 0.075);
   context.stroke();
   // A shine on the glass.
   context.strokeStyle = GLASS;
