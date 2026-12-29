@@ -8,8 +8,11 @@ import {
   getEnemyX,
   getHudHeight,
   getLaneY,
+  getRingRadius,
   getStage,
+  getBarX,
   LANE_GAP,
+  STRIKE_RADIUS,
 } from "../stage";
 
 const levels = [burning_desires_level, no_batidao_level];
@@ -75,6 +78,24 @@ describe.each(levels)("framing of $title", (level) => {
             );
           });
         }
+      });
+    },
+  );
+
+  it.each(screens)(
+    "closes the ring on the circle at the hit at $width",
+    (screen) => {
+      level.notes.forEach(({ type, side, time_s }) => {
+        const stage = getStage(level, time_s, screen);
+        expect(getEnemyX(stage, side, time_s, time_s)).toBe(
+          getBarX(stage, side),
+        );
+        expect(getRingRadius(type, 0.1)).toBeGreaterThan(
+          getRingRadius(type, 0),
+        );
+        if (type === "series") return;
+        expect(getRingRadius(type, 0)).toBe(STRIKE_RADIUS);
+        expect(getRingRadius(type, -0.05)).toBe(STRIKE_RADIUS);
       });
     },
   );

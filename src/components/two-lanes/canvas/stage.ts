@@ -1,5 +1,5 @@
 import { getFraming, WIDE_LEAD_S } from "../../../lib/two-lanes/shots";
-import { Lane, Level, Side, View } from "@/lib/two-lanes/types";
+import { Lane, Level, Note, Side, View } from "@/lib/two-lanes/types";
 
 /** How much closer the camera is when it frames one side. */
 const SIDE_ZOOM = 0.2;
@@ -108,3 +108,15 @@ export const getEnemyX = (
   time_s: number,
 ) =>
   getBarX(stage, side) + getSign(side) * stage.speed * (target_s - time_s);
+
+/** Of the strike circles, and of the round enemies that land on them. */
+export const STRIKE_RADIUS = 28;
+/** A series is hit between the lanes, where there is no circle: on its body. */
+const SERIES_RADIUS = 40;
+const RING_START = 74;
+export const RING_S = 0.7;
+
+/** Closes at a steady pace, exactly on the strike circle at the right time. */
+export const getRingRadius = (type: Note["type"], left_s: number) =>
+  (type === "series" ? SERIES_RADIUS : STRIKE_RADIUS) +
+  Math.max(0, left_s / RING_S) * RING_START;

@@ -32,7 +32,18 @@ import {
 } from "./charge";
 import { Hud } from "./hud";
 import { Art, Frame, getFrames, HeroPose, Images } from "./sprites";
-import { BAR_OFFSET, getBarX, getEnemyX, getLaneY, getStage, LANE_GAP, Stage } from "./stage";
+import {
+  BAR_OFFSET,
+  getBarX,
+  getEnemyX,
+  getLaneY,
+  getRingRadius,
+  getStage,
+  LANE_GAP,
+  RING_S,
+  Stage,
+  STRIKE_RADIUS,
+} from "./stage";
 
 // Simple shapes, drawn for everything that has no picture in the art.
 const COLORS = {
@@ -59,7 +70,6 @@ const LABEL_COLORS: Record<Judgement, string> = {
 /** Long before any game. */
 const NEVER_S = -99;
 const HOT_S = 0.12;
-const RING_S = 0.7;
 const FLY_S = 0.7;
 const PASS_S = 0.45;
 const LABEL_S = 0.55;
@@ -467,7 +477,9 @@ export class Renderer {
       (["top", "bottom"] as const).forEach((lane) => {
         // Answers each press at once, even when it hits nothing.
         const pop = getPop(time_s - this.pressed_s[lane]);
-        const size = RADIUS - 6 + (this.is_motion_reduced ? 0 : pop * 9);
+        const size =
+          STRIKE_RADIUS * this.figure_scale +
+          (this.is_motion_reduced ? 0 : pop * 9);
         context.beginPath();
         context.arc(x, getLaneY(stage, lane), size, 0, Math.PI * 2);
         context.fillStyle = game.held[lane] || pop > 0.5 ? COLORS.line : COLORS.ink;
@@ -499,6 +511,11 @@ export class Renderer {
       const y = getLaneY(stage, next.lane);
       const x = getEnemyX(stage, note.side, next.time_s, time_s);
       const is_started = targets[0].judgement !== null;
+      const ring = (ring_x: number, ring_y: number) => {
+        const left_s = next.time_s - time_s;
+        const size = getRingRadius(note.type, left_s) * this.figure_scale;
+        drawRing(context, ring_x, ring_y, size, left_s);
+      };
 
       if (note.type === "tap" && note.is_linked && note.lane === "top") {
         context.strokeStyle = COLORS.tap;
@@ -539,7 +556,7 @@ export class Renderer {
         context.scale(swell * (1 - crush * 0.4), swell * (1 + crush * 0.3));
         this.drawEnemy(context, note, 0, 0, crush > 0.3 ? COLORS.tap : color);
         context.restore();
-        drawRing(context, is_started ? end_x : from_x, y, next.time_s - time_s);
+        ring(is_started ? end_x : from_x, y);
       } else if (note.type === "bounce" && is_started) {
         // Up in the air between its two hits.
         const total_s = note.second_s - targets[0].judged_s;
@@ -549,7 +566,7 @@ export class Renderer {
         const arc_x = bar_x + sign * Math.sin(t * Math.PI) * 130;
         const arc_y = from_y + (y - from_y) * t - Math.sin(t * Math.PI) * 90;
         this.drawEnemy(context, note, arc_x, arc_y, color, t * 9);
-        drawRing(context, bar_x, y, next.time_s - time_s);
+        ring(bar_x, y);
       } else if (note.type === "series") {
         note.hits_s.slice(next.step + (is_started ? 0 : 1)).forEach((hit_s) => {
           const hit_x = getEnemyX(stage, note.side, hit_s, time_s);
@@ -558,7 +575,7 @@ export class Renderer {
         });
         const body_x = is_started ? bar_x : x;
         this.drawEnemy(context, note, body_x, y, color);
-        drawRing(context, body_x, y, next.time_s - time_s);
+        ring(body_x, y);
       } else if (note.type === "giant") {
         const start_x = getEnemyX(stage, note.side, note.time_s, time_s);
         const is_here = time_s >= note.time_s;
@@ -573,7 +590,7 @@ export class Renderer {
         const is_hot =
           note.type !== "trap" && Math.abs(next.time_s - time_s) < HOT_S;
         this.drawEnemy(context, note, x, y, is_hot ? COLORS.hot : color);
-        if (note.type !== "trap") drawRing(context, x, y, next.time_s - time_s);
+        if (note.type !== "trap") ring(x, y);
       }
     }
   }
@@ -775,10 +792,10 @@ const drawRing = (
   context: CanvasRenderingContext2D,
   x: number,
   y: number,
+  size: number,
   left_s: number,
 ) => {
   if (left_s > RING_S || left_s < -0.13) return;
-  const size = RADIUS + 8 + Math.max(0, left_s / RING_S) * 60;
   context.strokeStyle = Math.abs(left_s) < HOT_S ? COLORS.hot : COLORS.tap;
   context.lineWidth = 5;
   context.beginPath();
@@ -831,7 +848,7 @@ const drawShape = (
   context.rotate(angle);
   if (note.type === "tap" || note.type === "hold") {
     context.beginPath();
-    context.arc(0, 0, RADIUS - 6, 0, Math.PI * 2);
+    context.arc(0, 0, STRIKE_RADIUS, 0, Math.PI * 2);
   } else if (note.type === "bounce") {
     drawPolygon(context, 6, () => RADIUS);
   } else if (note.type === "trap") {
