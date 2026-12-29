@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { burning_desires_level } from "../levels/burning-desires";
-import { getFraming, getShots, getStaging, SHOT_CHANGE_S } from "../shots";
+import { getFraming, getNoteEnd, getShots, LEAD_S, getStaging, SHOT_CHANGE_S } from "../shots";
+import { tutorial_level } from "../tutorial";
 import { Note, Side } from "../types";
 
 const tap = (time_s: number, side: Side): Note => ({
@@ -40,6 +41,20 @@ describe("shots", () => {
     expect(getFraming(shots, 10)).toMatchObject({ to: "right", progress: 1 });
     expect(getFraming(shots, 27)).toMatchObject({ to: "left", progress: 1 });
     expect(getFraming(shots, 34)).toMatchObject({ to: "both", progress: 1 });
+  });
+
+  it("shows a side before its first enemy sets off, until its last hit", () => {
+    [burning_desires_level, tutorial_level].forEach(({ notes, shots }) => {
+      notes.forEach((note) => {
+        const end_s = getNoteEnd(note);
+        for (let time_s = note.time_s - LEAD_S; time_s <= end_s; time_s += 0.02) {
+          const { from, to, progress } = getFraming(shots, time_s);
+          const views = progress < 1 ? [from, to] : [to];
+          const hidden = note.side === "left" ? "right" : "left";
+          expect(views).not.toContain(hidden);
+        }
+      });
+    });
   });
 
   it("changes on a beat or half a beat, with nothing to hit meanwhile", () => {

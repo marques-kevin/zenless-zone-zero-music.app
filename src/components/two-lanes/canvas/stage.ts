@@ -1,9 +1,6 @@
-import { getFraming } from "../../../lib/two-lanes/shots";
+import { getFraming, LEAD_S } from "../../../lib/two-lanes/shots";
 import { Lane, Level, Side, View } from "@/lib/two-lanes/types";
 
-/** How long an enemy is visible before its strike circle. */
-const SIDE_LEAD_S = 1.6;
-const BOTH_LEAD_S = 1.2;
 /** How much closer the camera is when it frames one side. */
 const SIDE_ZOOM = 0.2;
 /** Smallest size of the world that has to fit in the screen. */
@@ -100,8 +97,7 @@ export const getEnemyX = (
 ) => {
   const bar_x = getBarX(stage, side);
   const distance = side === "right" ? stage.width - bar_x : bar_x;
-  const lead_s = BOTH_LEAD_S + (SIDE_LEAD_S - BOTH_LEAD_S) * Math.abs(stage.pan);
   return (
-    bar_x + (getSign(side) * (distance + 60) * (target_s - time_s)) / lead_s
+    bar_x + (getSign(side) * (distance + 60) * (target_s - time_s)) / LEAD_S
   );
 };

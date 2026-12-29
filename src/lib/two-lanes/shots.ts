@@ -1,7 +1,10 @@
 import { CameraMove, Note, Shot, Side, View } from "./types";
 
-/** An enemy must be in the picture this long before its hit. */
-export const SEEN_S = 1.3;
+/**
+ * How long an enemy takes from the edge of the picture to its circle, whatever
+ * the framing. The camera shows a side before its first enemy sets off.
+ */
+export const LEAD_S = 1.6;
 export const SHOT_CHANGE_S = 0.15;
 /** Time to read again between a change and the hits around it. */
 const CLEAR_S = 0.08;
@@ -24,7 +27,7 @@ export const getNoteEnd = (note: Note) => {
 export const getShots = (notes: Note[], bpm: number): Shot[] => {
   const needs = notes.map((note) => ({
     side: note.side,
-    from_s: note.time_s - SEEN_S,
+    from_s: note.time_s - LEAD_S,
     to_s: getNoteEnd(note) + 0.15,
   }));
   const times = [...new Set(needs.flatMap(({ from_s, to_s }) => [from_s, to_s]))].sort(
