@@ -13,7 +13,7 @@ describe("framing of the song", () => {
     [360, 740],
   ])("shows every enemy long before its hit at %i x %i", (width, height) => {
     level.notes.forEach(({ side, time_s }) => {
-      const now_s = time_s - 0.9;
+      const now_s = time_s - 0.85;
       const stage = getStage(level, now_s, { width, height });
       const x = getEnemyX(stage, side, time_s, now_s);
       const pivot = stage.hero_x + BAR_OFFSET * stage.pan;

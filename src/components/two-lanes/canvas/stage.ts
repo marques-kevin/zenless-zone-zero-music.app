@@ -37,7 +37,12 @@ export const getHudHeight = (screen: Screen) =>
 /** From the bottom lane to the ground, and some room for the camera. */
 const GROUND_MARGIN = 62;
 
-const PANS: Record<View, number> = { left: -1, both: 0, right: 1 };
+const PANS: Record<View, number> = {
+  left: -1,
+  center: 0,
+  both: 0,
+  right: 1,
+};
 
 /** One framing, in pixels of the screen. */
 const getFrame = (view: View, screen: Screen) => {
@@ -46,7 +51,7 @@ const getFrame = (view: View, screen: Screen) => {
     screen.width / WORLD_WIDTH,
     screen.height / WORLD_HEIGHT,
   );
-  const scale = base * (1 + SIDE_ZOOM * Math.abs(pan));
+  const scale = base * (view === "both" ? 1 : 1 + SIDE_ZOOM);
   const side_x = Math.max(110 * scale, screen.width * 0.16);
   return {
     pan,

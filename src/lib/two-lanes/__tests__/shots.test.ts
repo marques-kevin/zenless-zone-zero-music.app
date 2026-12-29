@@ -31,9 +31,9 @@ describe("shots", () => {
     expect(getViews(notes)).toEqual(["right", "both"]);
   });
 
-  it("uses the three framings in the song, each for a while", () => {
+  it("uses every framing in the song, each for a while", () => {
     const { shots } = burning_desires_level;
-    expect(new Set(shots.map(({ view }) => view)).size).toBe(3);
+    expect(new Set(shots.map(({ view }) => view)).size).toBe(4);
     shots.slice(1).forEach(({ from_s }, i) => {
       expect(from_s - shots[i].from_s).toBeGreaterThan(1.2);
     });

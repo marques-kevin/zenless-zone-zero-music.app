@@ -7,6 +7,8 @@ export const SHOT_CHANGE_S = 0.15;
 const CLEAR_S = 0.08;
 /** A shorter shot on one side is not worth two camera moves. */
 const MIN_SHOT_S = 2;
+/** Longer than this, enemies really come from both sides. */
+const MAX_CROSSING_S = 3;
 
 export const getNoteEnd = (note: Note) => {
   if (note.type === "hold" || note.type === "giant") return note.end_s;
@@ -54,8 +56,23 @@ export const getShots = (notes: Note[], bpm: number): Shot[] => {
     return is_short && i > 0 ? { ...part, view: "both" as const } : part;
   });
 
+  // From one side straight to the other: no step back for the few seconds
+  // when the last enemies of one and the first ones of the other overlap.
+  const isSide = (view?: View) => view === "left" || view === "right";
+  const framed = steady.map((part, i) => {
+    const before = steady[i - 1]?.view;
+    const after = steady[i + 1]?.view;
+    const is_crossing =
+      part.view === "both" &&
+      isSide(before) &&
+      isSide(after) &&
+      before !== after &&
+      part.to_s - part.from_s < MAX_CROSSING_S;
+    return is_crossing ? { ...part, view: "center" as const } : part;
+  });
+
   const shots: Shot[] = [];
-  steady.forEach(({ from_s, view }, i) => {
+  framed.forEach(({ from_s, view }, i) => {
     const last = shots[shots.length - 1];
     if (last?.view === view) return;
     if (!last) return void shots.push({ from_s: from_s - SHOT_CHANGE_S, view });
@@ -63,7 +80,7 @@ export const getShots = (notes: Note[], bpm: number): Shot[] => {
     // To a single side: once the last enemy of the other one is beaten.
     // Otherwise: in place before the first enemy to read.
     const window =
-      last.view === "both"
+      last.view === "both" || last.view === "center"
         ? [from_s + SHOT_CHANGE_S, from_s + 2 * beat_s]
         : [Math.max(from_s - 2 * beat_s, steady[i - 1].from_s + 0.5), from_s];
     const arrival_s = getArrival(notes, window[0], window[1], beat_s);

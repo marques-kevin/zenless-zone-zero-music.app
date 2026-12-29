@@ -22,8 +22,11 @@ export type Note =
   /** Must not be touched: be on the other lane. */
   | (Base & { type: "trap"; lane: Lane });
 
-/** The side the camera frames, or both with the hero in the middle. */
-export type View = Side | "both";
+/**
+ * The side the camera frames, or both from further away. `center` is on the way
+ * from one side to the other, as close as they are: the camera only slides.
+ */
+export type View = Side | "both" | "center";
 export type Shot = { from_s: number; view: View };
 
 /** A camera move chosen for a moment of the song. What is left out stays. */
