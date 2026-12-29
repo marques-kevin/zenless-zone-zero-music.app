@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { getShake } from "../heart";
+import { getHeartPlace, getShake } from "../heart";
 import { EdgeHit, getBands, getDent, getFolds, HIT_S } from "../letterbox";
-import { NEAR } from "../hud";
-import { BAR_OFFSET, getHudHeight, LANE_GAP, STRIKE_RADIUS } from "../stage";
+import { getStatsLayout } from "../hud";
+import { PAINT, SWING } from "../backdrop";
+import { getHudHeight, getPlayedTop } from "../stage";
 
 const screens = [
   { width: 1920, height: 1080 },
@@ -12,19 +13,16 @@ const screens = [
 ];
 
 describe("heart", () => {
-  it("is between the lanes with the combo, clear of what is played", () => {
-    const half_gap = LANE_GAP / 2;
-    const top = NEAR.heart_y - NEAR.heart_size / 2;
-    expect(top).toBeGreaterThan(-half_gap + STRIKE_RADIUS + 10);
-    expect(NEAR.line_y + NEAR.line_height).toBeLessThan(
-      half_gap - STRIKE_RADIUS - 10,
-    );
-    // The digits are under the heart, and a series is in front of the hero.
-    expect(NEAR.combo_y - NEAR.combo_size * 0.72).toBeGreaterThan(
-      NEAR.heart_y + NEAR.heart_size / 2 - 1,
-    );
-    expect(NEAR.width / 2).toBeLessThan(BAR_OFFSET - 40);
-  });
+  it.each(screens)(
+    "is in the middle, between the band and what is played, at $width",
+    (screen) => {
+      const { x, y, size } = getHeartPlace(screen);
+      expect(x).toBe(screen.width / 2);
+      expect(y - size / 2).toBeGreaterThan(getBands(screen, 1).top);
+      // Of the ring of the top circles, just before it closes.
+      expect(y + size / 2).toBeLessThan(getPlayedTop(screen) + 95);
+    },
+  );
 
   it("shakes on the beat, more when life is low, most on a miss", () => {
     expect(getShake(100, 0, 99).size).toBe(0);
@@ -69,4 +67,38 @@ describe("cinema bands", () => {
     expect(top).toBeLessThan(screen.height * 0.12);
     expect(bottom).toBeLessThan(getHudHeight(screen));
   });
+});
+
+describe("statistics", () => {
+  // A little wider than the font of the site.
+  const measure = (text: string) => text.length * 0.75;
+
+  it.each([
+    ...screens,
+    { width: 320, height: 568 },
+    { width: 700, height: 700 },
+  ])("are together in the middle, apart and whole at $width", (screen) => {
+    const { combo, score, accuracy } = getStatsLayout(screen, measure);
+    const gap = combo.size * 0.6;
+    const end = combo.x + combo.width;
+    if (combo.y === score.y) {
+      expect(score.x - end).toBeGreaterThan(gap);
+      expect(accuracy.x - score.x - score.width).toBeGreaterThan(gap);
+    } else {
+      expect(accuracy.x - end).toBeGreaterThan(gap);
+    }
+    const right = accuracy.x + accuracy.width;
+    expect(Math.min(combo.x, score.x)).toBeGreaterThan(0);
+    expect(right).toBeLessThan(screen.width);
+    expect(combo.x + right).toBeCloseTo(screen.width, -2);
+  });
+});
+
+it("paints a town no brighter than the one of pinKing", () => {
+  const getLight = ([red, green, blue]: readonly number[]) =>
+    0.2126 * (red / 255) ** 2.2 +
+    0.7152 * (green / 255) ** 2.2 +
+    0.0722 * (blue / 255) ** 2.2;
+  const pinking = Math.max(...SWING.map(getLight));
+  PAINT.forEach((color) => expect(getLight(color)).toBeLessThan(pinking));
 });

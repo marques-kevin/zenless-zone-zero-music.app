@@ -11,7 +11,7 @@ import {
 import { getOutroProgress } from "@/lib/two-lanes/outro";
 import { drawCountdown } from "./countdown";
 import { drawLetterbox, EdgeHit, HIT_S } from "./letterbox";
-import { drawBackdrop, getPalette, getSkyColor } from "./backdrop";
+import { drawBackdrop, getSkyColor } from "./backdrop";
 import {
   Camera,
   calm,
@@ -43,7 +43,7 @@ import {
   Release,
   RELEASE_S,
 } from "./charge";
-import { Hud, NEAR } from "./hud";
+import { Hud } from "./hud";
 import { Art, Frame, getFrames, HeroPose, Images } from "./sprites";
 import {
   BAR_OFFSET,
@@ -52,7 +52,6 @@ import {
   getLaneY,
   getRingRadius,
   getStage,
-  getWideScale,
   LANE_GAP,
   RING_S,
   Stage,
@@ -442,8 +441,7 @@ export class Renderer {
     const pulse = this.is_motion_reduced ? 0 : 1 - (((beat % 1) + 1) % 1);
 
     context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
-    const palette = getPalette(game.level.palettes, camera.paint);
-    context.fillStyle = getSkyColor(palette, camera.heat);
+    context.fillStyle = getSkyColor(camera.heat);
     context.fillRect(0, 0, screen.width, screen.height);
     context.scale(stage.scale, stage.scale);
 
@@ -457,7 +455,7 @@ export class Renderer {
       y: camera.y / 2,
     });
     context.globalAlpha = 1 - camera.dark;
-    drawBackdrop(context, stage, { ...camera, time_s, beat, pulse, palette });
+    drawBackdrop(context, stage, { ...camera, time_s, beat, pulse });
     context.restore();
 
     context.save();
@@ -489,31 +487,19 @@ export class Renderer {
       });
       context.save();
       context.globalAlpha *= 1 - closing;
-      this.hud.draw(context, screen, game, time_s, this.is_motion_reduced);
+      this.hud.draw(
+        context,
+        screen,
+        game,
+        time_s,
+        this.is_motion_reduced,
+        pulse,
+      );
       context.restore();
     };
     // Under everything that is played.
     if (!closing) drawBands();
     drawCountdown(context, screen, beat, this.is_motion_reduced);
-    // Between the lanes, next to the hero, under everything that is played.
-    // Only smaller when the camera leaves the hero alone, far away.
-    const unit = getWideScale(screen) * Math.min(1, camera.zoom / 0.92);
-    const place = getAimed(stage, camera, stage.hero_x);
-    const margin = (NEAR.width / 2 + 8) * unit;
-    const near_x = place.x * stage.scale - NEAR.shift * stage.pan * unit;
-    context.globalAlpha *= 1 - closing;
-    this.hud.drawNear(
-      context,
-      {
-        x: Math.max(margin, Math.min(screen.width - margin, near_x)),
-        y: place.y * stage.scale,
-        unit,
-      },
-      game,
-      time_s,
-      pulse,
-      this.is_motion_reduced,
-    );
     context.restore();
 
     aim(context, stage, camera);
@@ -903,31 +889,13 @@ export class Renderer {
       context.lineJoin = "round";
       context.strokeStyle = COLORS.ink;
       context.fillStyle = color;
-      // Outside of the lanes: the life and the combo are between them.
-      const y =
-        lane === "bottom"
-          ? getLaneY(stage, lane) + 84 + t * 10
-          : getLaneY(stage, lane) - (this.art ? 122 : 78) - t * 14;
+      const y = getLaneY(stage, lane) - (this.art ? 122 : 78) - t * 14;
       context.strokeText(text, x, y);
       context.fillText(text, x, y);
       context.globalAlpha = 1;
     });
   }
 }
-
-/** Where the camera shows a point halfway between the lanes. */
-const getAimed = (stage: Stage, camera: Camera, x: number) => {
-  const pivot_x = stage.hero_x + BAR_OFFSET * stage.pan;
-  const distance = (x - pivot_x) * camera.zoom;
-  return {
-    x: pivot_x + camera.x + distance * Math.cos(camera.angle),
-    y:
-      stage.ground_y -
-      LANE_GAP / 2 +
-      camera.y +
-      distance * Math.sin(camera.angle),
-  };
-};
 
 /** Turns around the middle of the strike circles, which hardly move. */
 const aim = (

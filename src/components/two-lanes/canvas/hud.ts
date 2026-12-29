@@ -1,7 +1,7 @@
 import { getAccuracy } from "../../../lib/two-lanes/engine";
 import { Game } from "@/lib/two-lanes/types";
 import { getPop } from "./effects";
-import { drawHeart } from "./heart";
+import { drawHeart, getHeartPlace } from "./heart";
 import { getHudHeight, isPortrait, Screen } from "./stage";
 
 const COLORS = {
@@ -23,33 +23,76 @@ const MIN_BREAK = 5;
 const NEVER_S = -99;
 const SLANT = -0.2;
 const SCORE_DIGITS = 7;
-/** Compared to the digits of the score, like the space in between. */
-const ACCURACY_SIZE = 0.6;
-const STATS_GAP = 0.6;
 /** Same width for every digit, so that a number never trembles. */
 const DIGIT_WIDTH = 0.68;
-
-/**
- * In units of the world, from halfway between the lanes: clear of the strike
- * circles, of the hero on the bottom lane and of a series in front of it.
- */
-export const NEAR = {
-  heart_y: -32,
-  heart_size: 48,
-  /** Bottom of the digits. */
-  combo_y: 46,
-  combo_size: 62,
-  line_y: 52,
-  line_height: 5,
-  width: 118,
-  /** Away from the side that the camera frames, and from its impacts. */
-  shift: 24,
-};
 
 type Context = CanvasRenderingContext2D;
 
 export const getMilestone = (from: number, to: number) =>
   Math.floor(to / MILESTONE) > Math.floor(from / MILESTONE);
+
+/** Left for the "×", in sizes of the combo. */
+const COMBO_INDENT = 0.4;
+/** Between two statistics, in sizes of the combo. */
+const GAP = 0.7;
+
+type Box = { x: number; y: number; size: number; width: number };
+
+/**
+ * Where the statistics are: together in the middle, always at the same place,
+ * with room for the longest ones. `measure` gives the width of a text of size 1,
+ * as it depends on the font.
+ */
+export const getStatsLayout = (
+  screen: Screen,
+  measure: (text: string) => number,
+): { combo: Box; score: Box; accuracy: Box } => {
+  const { width, height } = screen;
+  const hud_height = getHudHeight(screen);
+  const combo_ratio = COMBO_INDENT + measure("000");
+  const accuracy_ratio = measure("100.0%");
+  const score_ratio = SCORE_DIGITS * DIGIT_WIDTH;
+
+  if (isPortrait(screen)) {
+    const row = hud_height / 2;
+    const y = height - row * 0.18;
+    const line = combo_ratio + GAP + 0.525 * accuracy_ratio;
+    const size = Math.min(
+      row * 0.8,
+      (width * 0.92) / Math.max(line, score_ratio),
+    );
+    const x = (width - line * size) / 2;
+    const combo = { x, y: y - row, size, width: combo_ratio * size };
+    const score_width = score_ratio * size;
+    return {
+      combo,
+      score: { x: (width - score_width) / 2, y, size, width: score_width },
+      accuracy: {
+        x: x + combo.width + GAP * size,
+        y: y - row,
+        size: 0.525 * size,
+        width: 0.525 * accuracy_ratio * size,
+      },
+    };
+  }
+
+  const y = height - hud_height * 0.2;
+  const size = Math.min(hud_height * 0.72, width * 0.075);
+  const score_width = score_ratio * size * 0.86;
+  // The score stays right in the middle, under the hero.
+  const x = (width - score_width) / 2;
+  const combo_width = combo_ratio * size;
+  return {
+    combo: { x: x - GAP * size - combo_width, y, size, width: combo_width },
+    score: { x, y, size: size * 0.86, width: score_width },
+    accuracy: {
+      x: x + score_width + GAP * size,
+      y,
+      size: size * 0.56,
+      width: accuracy_ratio * size * 0.56,
+    },
+  };
+};
 
 export class Hud {
   private combo = 0;
@@ -98,72 +141,36 @@ export class Hud {
     if (game.score - this.shown_score < 1) this.shown_score = game.score;
   }
 
-  /** The score and the accuracy: small, together, under the street. */
   draw(
     context: Context,
     screen: Screen,
     game: Game,
     time_s: number,
     is_still: boolean,
+    pulse: number,
   ) {
     this.follow(game, time_s);
     if (is_still) this.shown_score = game.score;
+    context.save();
+    context.textBaseline = "alphabetic";
+    context.lineJoin = "round";
+    drawHeart(context, getHeartPlace(screen), {
+      life: is_still ? game.life : this.shown_life,
+      time_s,
+      pulse: is_still ? 0 : pulse,
+      hurt_age_s: is_still ? NEVER_S : time_s - this.hurt_s,
+    });
     // The tutorial has no score: its explanations take this place.
-    if (game.is_safe) return;
-    const { width, height } = screen;
-    const hud_height = getHudHeight(screen);
-    const is_portrait = isPortrait(screen);
-    context.save();
-    // Measured, as it depends on the font, with the longest accuracy.
-    setFont(context, 100, "left");
-    const accuracy_ratio =
-      (context.measureText("100.0%").width / 100) * ACCURACY_SIZE;
-    const ratio = SCORE_DIGITS * DIGIT_WIDTH + STATS_GAP + accuracy_ratio;
-    const size = Math.min(
-      is_portrait ? 40 : hud_height * 0.5,
-      (width * 0.9) / ratio,
-    );
-    // At the top of the band when it is a tall one, near the lanes.
-    const y = is_portrait
-      ? height - hud_height * 0.9 + size * 1.7
-      : height - hud_height * 0.28;
-    const left = (width - ratio * size) / 2;
-    const right = left + ratio * size;
-    context.textBaseline = "alphabetic";
-    context.lineJoin = "round";
-    this.drawScore(context, left, y, size, time_s, is_still);
-    drawAccuracy(context, right, y, size * ACCURACY_SIZE, game);
-    context.restore();
-  }
-
-  /**
-   * The life and the combo, where the player looks: between the lanes, next to
-   * the hero. They follow it, and never grow with the camera.
-   */
-  drawNear(
-    context: Context,
-    place: { x: number; y: number; unit: number },
-    game: Game,
-    time_s: number,
-    pulse: number,
-    is_still: boolean,
-  ) {
-    context.save();
-    context.translate(place.x, place.y);
-    context.scale(place.unit, place.unit);
-    context.textBaseline = "alphabetic";
-    context.lineJoin = "round";
-    drawHeart(
-      context,
-      { x: 0, y: NEAR.heart_y, size: NEAR.heart_size },
-      {
-        life: is_still ? game.life : this.shown_life,
-        time_s,
-        pulse: is_still ? 0 : pulse,
-        hurt_age_s: is_still ? NEVER_S : time_s - this.hurt_s,
-      },
-    );
-    if (!game.is_safe) this.drawCombo(context, time_s, is_still);
+    if (!game.is_safe) {
+      const { combo, score, accuracy } = getStatsLayout(screen, (text) => {
+        setFont(context, 100, "left");
+        return context.measureText(text).width / 100;
+      });
+      this.drawCombo(context, combo.x, combo.y, combo.size, time_s, is_still);
+      this.drawScore(context, score.x, score.y, score.size, time_s, is_still);
+      const right = accuracy.x + accuracy.width;
+      drawAccuracy(context, right, accuracy.y, accuracy.size, game);
+    }
     context.restore();
   }
 
@@ -200,41 +207,59 @@ export class Hud {
     context.restore();
   }
 
-  /** Over a line, which fills up until the next milestone. */
-  private drawCombo(context: Context, time_s: number, is_still: boolean) {
+  /** On a slanted plate, which fills up until the next milestone. */
+  private drawCombo(
+    context: Context,
+    x: number,
+    y: number,
+    size: number,
+    time_s: number,
+    is_still: boolean,
+  ) {
     const break_age_s = time_s - this.broken.from_s;
     const is_breaking = break_age_s >= 0 && break_age_s < BREAK_S;
-    if (!this.combo && !is_breaking) return;
     const party = Math.max(0, 1 - (time_s - this.milestone_s) / MILESTONE_S);
     const is_party = party > 0 && party <= 1;
+    const width = size * 2.35;
     const pop = is_still ? 0 : getPop(time_s - this.combo_s);
-    const { line_y, line_height, width } = NEAR;
 
     context.save();
-    context.transform(1, 0, SLANT, 1, -SLANT * line_y, 0);
+    context.translate(x, y);
+    context.save();
+    context.transform(1, 0, SLANT, 1, size * 0.1, 0);
     context.fillStyle = is_breaking ? COLORS.low : COLORS.plate;
-    context.fillRect(-width / 2, line_y, width, line_height);
+    context.fillRect(0, size * 0.08, width, size * 0.12);
     if (!is_breaking) {
       const progress = is_party ? 1 : (this.combo % MILESTONE) / MILESTONE;
       context.fillStyle = is_party ? COLORS.hot : COLORS.fill;
-      context.fillRect(-width / 2, line_y, width * progress, line_height);
+      context.fillRect(0, size * 0.08, width * progress, size * 0.12);
     }
     context.restore();
 
-    context.translate(0, NEAR.combo_y);
     if (is_breaking && !is_still) {
-      this.drawBreak(context, break_age_s / BREAK_S);
-    } else if (this.combo) {
-      const cheer = is_party && !is_still ? 0.15 * party ** 2 : 0;
-      const grow = 1 + pop * 0.1 + cheer;
+      this.drawBreak(context, size, break_age_s / BREAK_S);
+    } else {
+      const grow =
+        1 + pop * 0.12 + (is_party && !is_still ? 0.25 * party ** 2 : 0);
+      // From its middle: it keeps its distance with the score.
+      setFont(context, size, "left");
+      const text_width = context.measureText(String(this.combo)).width;
+      const middle = size * COMBO_INDENT + text_width / 2;
+      context.translate(middle, 0);
       context.scale(grow, grow);
-      drawComboText(context, this.combo, is_party ? COLORS.hot : COLORS.text);
+      context.translate(-middle, 0);
+      drawComboText(
+        context,
+        this.combo,
+        size,
+        is_party ? COLORS.hot : COLORS.text,
+      );
     }
+    context.restore();
   }
 
   /** The lost combo splits in two halves that fall apart. */
-  private drawBreak(context: Context, t: number) {
-    const size = NEAR.combo_size;
+  private drawBreak(context: Context, size: number, t: number) {
     [-1, 1].forEach((half) => {
       context.save();
       context.globalAlpha = 1 - t ** 2;
@@ -247,14 +272,14 @@ export class Hud {
       const top = -size;
       const middle = -size * 0.36;
       // Broken along a crooked line.
-      context.moveTo(-size * 2, half < 0 ? top : size * 0.2);
-      context.lineTo(-size * 2, middle);
-      context.lineTo(-size * 0.4, middle - size * 0.14);
-      context.lineTo(size * 0.3, middle + size * 0.14);
-      context.lineTo(size * 2, middle);
-      context.lineTo(size * 2, half < 0 ? top : size * 0.2);
+      context.moveTo(-size, half < 0 ? top : size * 0.2);
+      context.lineTo(-size, middle);
+      context.lineTo(size * 0.6, middle - size * 0.14);
+      context.lineTo(size * 1.1, middle + size * 0.14);
+      context.lineTo(size * 4, middle);
+      context.lineTo(size * 4, half < 0 ? top : size * 0.2);
       context.clip();
-      drawComboText(context, this.broken.combo, COLORS.low);
+      drawComboText(context, this.broken.combo, size, COLORS.low);
       context.restore();
     });
   }
@@ -265,20 +290,20 @@ const setFont = (context: Context, size: number, align: CanvasTextAlign) => {
   context.textAlign = align;
 };
 
-const drawComboText = (context: Context, combo: number, color: string) => {
-  const text = String(combo);
-  const size = Math.min(
-    NEAR.combo_size,
-    NEAR.width / (text.length * DIGIT_WIDTH),
-  );
-  setFont(context, size, "center");
-  context.strokeStyle = COLORS.ink;
-  context.lineWidth = 8;
-  context.strokeText(text, 0, 0);
+const drawComboText = (
+  context: Context,
+  combo: number,
+  size: number,
+  color: string,
+) => {
+  setFont(context, size * 0.55, "left");
+  context.fillStyle = COLORS.fill;
+  context.fillText("×", 0, -size * 0.08);
+  setFont(context, size, "left");
   context.fillStyle = COLORS.plate;
-  context.fillText(text, size * 0.06, size * 0.06);
+  context.fillText(String(combo), size * 0.46, size * 0.0);
   context.fillStyle = color;
-  context.fillText(text, 0, 0);
+  context.fillText(String(combo), size * COMBO_INDENT, -size * 0.06);
 };
 
 /** Ten slanted ticks under the number: it reads at a glance. */

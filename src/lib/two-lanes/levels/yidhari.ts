@@ -1,6 +1,6 @@
 import { createMoves } from "../moves";
 import { Pattern, readPatterns } from "../notation";
-import { CameraMove, Level, Palette, Shot } from "../types";
+import { CameraMove, Level, Shot } from "../types";
 
 /** The drums play at 185: written at half of it, a step is half a drum beat. */
 const BPM = 92.5;
@@ -119,17 +119,6 @@ const CAMERA: CameraMove[] = [
   move(28, 0, 0.1, { zoom: 0.74, dark: 0.75, float: 1 }),
 ];
 
-/** Night blue, even when the town is on the ground. */
-const PALETTES: Palette[] = [
-  {
-    sky: [12, 20, 38],
-    towers: [
-      [18, 52, 70],
-      [38, 34, 76],
-    ],
-  },
-];
-
 export const yidhari_level: Level = {
   id: "yidhari-dream-combat-theme-when-dreams-remain-unfinished-event",
   title: "Yidhari Dream Combat Theme",
@@ -139,5 +128,4 @@ export const yidhari_level: Level = {
   notes: readPatterns(PATTERNS, BPM),
   shots: SHOTS,
   camera: CAMERA,
-  palettes: PALETTES,
 };

@@ -1,6 +1,6 @@
 import { createMoves } from "../moves";
 import { Pattern, readPatterns } from "../notation";
-import { CameraMove, Level, Palette, Shot } from "../types";
+import { CameraMove, Level, Shot } from "../types";
 
 const BPM = 130;
 
@@ -90,14 +90,16 @@ const getShots = (): Shot[] => {
 
 /**
  * Its own staging, played by the kick drum: every move is on a kick measured in
- * the audio file, or on a silence. The camera is still in between.
+ * the audio file, or on a silence. The camera is still in between. The town is
+ * grey: the kicks before a drop make paint run down the towers, which are all
+ * covered when it falls, for a few bars.
  */
 const getCamera = (): CameraMove[] => {
   const { move, punch, snap } = createMoves(BPM);
 
   /** One bar of broken angles, a kick each, straight again on the last one. */
-  const angles = (bar: number, lean: number) => [
-    snap(bar, 0, lean),
+  const angles = (bar: number, lean: number, goals = {}) => [
+    snap(bar, 0, lean, goals),
     snap(bar, 1, -lean),
     snap(bar, 2, lean),
     snap(bar, 3, 0),
@@ -106,7 +108,10 @@ const getCamera = (): CameraMove[] => {
   /** Closer on each kick, then the three kicks off the beat break the angle. */
   const stairs = (bar: number, lean: number) => [
     ...[0, 1, 2, 3, 4, 5].map((beat) =>
-      move(bar, beat, 0.1, { zoom: 1.01 + beat * 0.01 }),
+      move(bar, beat, 0.1, {
+        zoom: 1.01 + beat * 0.01,
+        paint: 0.08 * (beat + 1),
+      }),
     ),
     snap(bar + 1, 2, lean, { zoom: 1.065 }),
     snap(bar + 1, 2.75, -lean, { zoom: 1.07 }),
@@ -114,8 +119,8 @@ const getCamera = (): CameraMove[] => {
   ];
 
   /** Everything opens at once, seen from the ground, for a bar and a half. */
-  const drop = (bar: number, paint: number) => [
-    move(bar, 2, 0.1, { zoom: 0.92, lean: 0, low: 1, dark: 0, paint }),
+  const drop = (bar: number) => [
+    move(bar, 2, 0.1, { zoom: 0.92, lean: 0, low: 1, dark: 0, paint: 1 }),
     move(bar + 2, 0, 0.1, { zoom: 1, low: 0 }),
   ];
 
@@ -126,20 +131,20 @@ const getCamera = (): CameraMove[] => {
     ...stairs(6, -4),
     // Two beats without a kick: nothing moves.
     snap(8, 0, 0),
-    ...drop(8, 1),
+    ...drop(8),
     ...angles(11, -4.5),
-    ...punch(13, 0, 1, { paint: 2 }),
-    ...angles(15, 4.5),
+    ...punch(13, 0, 1, { paint: 0 }),
+    ...angles(15, 4.5, { paint: 1 }),
     // The last kick before the calm: tight and dark until it comes back.
-    ...punch(16, 0, 1.03, { dark: 0.55 }),
-    ...punch(20, 2, 1, { dark: 0, paint: 3 }),
+    ...punch(16, 0, 1.03, { dark: 0.55, paint: 0 }),
+    ...punch(20, 2, 1, { dark: 0 }),
     ...stairs(22, 4),
     // The silence.
-    snap(24, 0, 0, { dark: 0.85 }),
-    ...drop(24, 2),
+    snap(24, 0, 0, { dark: 0.85, paint: 0 }),
+    ...drop(24),
     ...angles(27, 4.5),
-    ...punch(29, 0, 1, { paint: 3 }),
-    ...angles(31, -4.5),
+    ...punch(29, 0, 1, { paint: 0 }),
+    ...angles(31, -4.5, { paint: 1 }),
     // Lighter: only the kicks that are left.
     ...punch(32, 2, 1, { paint: 0 }),
     ...punch(33, 2),
@@ -149,50 +154,15 @@ const getCamera = (): CameraMove[] => {
     move(36, 0, 0.1, { zoom: 1.05, dark: 0.85 }),
     ...punch(36, 1, 1, { dark: 0, paint: 1 }),
     ...angles(39, -4.5),
-    ...punch(40, 2, 1, { paint: 2 }),
+    ...punch(40, 2, 1, { paint: 0 }),
     ...punch(42, 0),
-    ...angles(43, 4.5),
-    ...punch(44, 2, 1, { paint: 3 }),
-    ...angles(47, -4.5),
+    ...angles(43, 4.5, { paint: 1 }),
+    ...punch(44, 2, 1, { paint: 0 }),
+    ...angles(47, -4.5, { paint: 1 }),
     // The last kick: a close-up, in slow motion.
     move(48, 0, 0.12, { zoom: 1.45, lean: -5, dark: 0.6 }),
   ];
 };
-
-/**
- * Two paints that clash, and new ones for each part of the song: lagoon and
- * emerald, jungle and wine, ultramarine and mango, plum and lime.
- */
-const PALETTES: Palette[] = [
-  {
-    sky: [7, 24, 38],
-    towers: [
-      [12, 70, 104],
-      [12, 98, 88],
-    ],
-  },
-  {
-    sky: [8, 32, 30],
-    towers: [
-      [14, 104, 74],
-      [104, 42, 62],
-    ],
-  },
-  {
-    sky: [13, 17, 54],
-    towers: [
-      [36, 58, 156],
-      [144, 88, 24],
-    ],
-  },
-  {
-    sky: [34, 13, 42],
-    towers: [
-      [100, 34, 108],
-      [88, 110, 28],
-    ],
-  },
-];
 
 const createLevel = (): Level => ({
   id: "no-batidao",
@@ -206,7 +176,6 @@ const createLevel = (): Level => ({
   notes: readPatterns(PATTERNS, BPM),
   shots: getShots(),
   camera: getCamera(),
-  palettes: PALETTES,
   is_slow_at_the_end: true,
 });
 

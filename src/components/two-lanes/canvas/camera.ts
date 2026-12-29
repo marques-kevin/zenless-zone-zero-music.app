@@ -181,6 +181,7 @@ export const calm = (camera: Camera, progress: number): Camera => {
     party: camera.party * left,
     wave: camera.wave * left,
     swing: camera.swing * left,
+    paint: camera.paint * left,
   };
 };
 
