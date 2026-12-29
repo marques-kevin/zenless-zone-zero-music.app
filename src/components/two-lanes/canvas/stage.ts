@@ -22,6 +22,19 @@ export type Stage = {
   ground_y: number;
 };
 
+export type Screen = { width: number; height: number };
+
+export const isPortrait = ({ width, height }: Screen) => height > width * 1.1;
+
+/** Bottom of the screen, kept for the score: nothing is played there. */
+export const getHudHeight = (screen: Screen) =>
+  isPortrait(screen)
+    ? Math.min(190, screen.height * 0.24, screen.width * 0.42)
+    : Math.min(160, screen.height * 0.19);
+
+/** From the bottom lane to the ground, and some room for the camera. */
+const GROUND_MARGIN = 62;
+
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 const getDuo = (level: Level, time_s: number) => {
@@ -38,7 +51,7 @@ const getDuo = (level: Level, time_s: number) => {
 export const getStage = (
   level: Level,
   time_s: number,
-  screen: { width: number; height: number },
+  screen: Screen,
 ): Stage => {
   const duo = getDuo(level, time_s);
   const base = Math.min(
@@ -56,7 +69,10 @@ export const getStage = (
     height,
     duo,
     hero_x: solo_x + (width / 2 - solo_x) * duo,
-    ground_y: height / 2 + LANE_GAP / 2 + 10,
+    ground_y: Math.min(
+      height / 2 + LANE_GAP / 2 + 10,
+      (screen.height - getHudHeight(screen)) / scale - GROUND_MARGIN,
+    ),
   };
 };
 

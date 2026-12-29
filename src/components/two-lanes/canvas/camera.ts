@@ -1,0 +1,100 @@
+import { Game, Lane, Side } from "@/lib/two-lanes/types";
+
+/** How the world is filmed. It only changes the picture, never the timing. */
+export type Camera = { zoom: number; angle: number; y: number };
+
+export type Impact = {
+  from_s: number;
+  /** 1 for a perfect hit, less for the others. */
+  force: number;
+  side: Side;
+  lane: Lane | null;
+  is_miss: boolean;
+};
+
+export const STILL: Camera = { zoom: 1, angle: 0, y: 0 };
+
+const DEGREE = Math.PI / 180;
+/** The strike circles and the next enemies must stay in the picture. */
+export const MAX_ZOOM = 1.13;
+export const MAX_ANGLE = 4 * DEGREE;
+
+const IMPACT_S = 0.3;
+const FOCUS_ZOOM = 0.06;
+const FOCUS_SMOOTH_S = 0.16;
+
+/** 1 when it starts, then quickly down to 0. */
+const fade = (age_s: number, duration_s: number) => {
+  if (age_s < 0 || age_s >= duration_s) return 0;
+  return (1 - age_s / duration_s) ** 3;
+};
+
+/**
+ * How close the camera should be, from 0 to 1: closer while the player holds,
+ * hits a series or hammers a giant, which gets nearer with each hit.
+ */
+export const getFocusGoal = (game: Game, time_s: number) => {
+  let goal = 0;
+  for (let i = 0; i < game.level.notes.length; i++) {
+    const note = game.level.notes[i];
+    if (note.time_s > time_s + 0.1) break;
+    if (note.type === "giant") {
+      if (time_s > note.end_s || game.by_note[i][0].judgement) continue;
+      const hits = game.giant_hits[i] ?? 0;
+      goal = Math.max(goal, 0.6 + 0.4 * Math.min(1, hits / note.hits_needed));
+    }
+    if (note.type !== "hold" && note.type !== "series") continue;
+    const targets = game.by_note[i];
+    const last = targets[targets.length - 1];
+    const is_started = !!targets[0].judgement && targets[0].judgement !== "miss";
+    if (!is_started || last.judgement) continue;
+    goal = Math.max(goal, note.type === "hold" ? 0.8 : 1);
+  }
+  return goal;
+};
+
+export const smoothFocus = (focus: number, goal: number, elapsed_s: number) =>
+  focus + (goal - focus) * (1 - Math.exp(-Math.max(0, elapsed_s) / FOCUS_SMOOTH_S));
+
+const clamp = (value: number, max: number) => Math.max(-max, Math.min(max, value));
+
+export const getCamera = (params: {
+  time_s: number;
+  bpm: number;
+  /** 0 on one side, 1 on two: see `Stage`. */
+  duo: number;
+  focus: number;
+  impact: Impact | null;
+}): Camera => {
+  const { time_s, duo, focus, impact } = params;
+  const beat = (time_s * params.bpm) / 60;
+  const beat_s = 60 / params.bpm;
+  const since_beat_s = (((beat % 1) + 1) % 1) * beat_s;
+
+  // Leans from one side to the other in four bars, with a smaller wave on top.
+  let angle =
+    1.3 * Math.sin((beat / 16) * Math.PI * 2) +
+    0.5 * Math.sin((beat / 6) * Math.PI * 2);
+  // Tips over while it moves back to show both sides.
+  angle -= 2.2 * Math.sin(duo * Math.PI);
+  let zoom = 1 + 0.01 * fade(since_beat_s, beat_s) + FOCUS_ZOOM * focus;
+  let y = 0;
+
+  if (impact) {
+    const age_s = time_s - impact.from_s;
+    const kick = fade(age_s, IMPACT_S) * impact.force;
+    if (impact.is_miss) {
+      zoom -= 0.035 * kick;
+      y = 12 * kick * Math.cos(age_s * 60);
+    } else {
+      const way = (impact.side === "right" ? 1 : -1) * (impact.lane === "top" ? -1 : 1);
+      zoom += 0.055 * kick;
+      angle += 1.5 * way * kick;
+    }
+  }
+  return {
+    zoom: Math.min(MAX_ZOOM, zoom),
+    angle: clamp(angle * DEGREE, MAX_ANGLE),
+    y,
+  };
+};

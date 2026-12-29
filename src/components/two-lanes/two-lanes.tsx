@@ -207,7 +207,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
             <p
               role="status"
               dir="auto"
-              className="pointer-events-none absolute inset-x-4 bottom-12 mx-auto max-w-xl rounded-xl bg-zinc-950/90 px-4 py-2 text-center font-bold [@media(max-height:500px)]:bottom-9 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-sm"
+              className="pointer-events-none absolute inset-x-4 bottom-3 mx-auto max-w-xl rounded-xl bg-zinc-950/90 px-4 py-2 text-center font-bold [@media(max-height:500px)]:bottom-2 [@media(max-height:500px)]:py-1 [@media(max-height:500px)]:text-sm"
             >
               <FormattedMessage id={`two-lanes/lesson/${game.lesson}`} />
             </p>
