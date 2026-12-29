@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { getStaging } from "../../../../lib/two-lanes/shots";
 import { getBotActions } from "../../../../lib/two-lanes/bot";
-import { advance, createGame, press, release } from "../../../../lib/two-lanes/engine";
+import { advance, createGame, getLastTime, press, release } from "../../../../lib/two-lanes/engine";
 import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
+import { no_batidao_level } from "../../../../lib/two-lanes/levels/no-batidao";
 import {
   getCamera,
   getFocusGoal,
+  getPictureTime,
   Impact,
   MAX_ANGLE,
   MAX_ZOOM,
@@ -76,5 +78,12 @@ describe("camera", () => {
     const once = smoothFocus(0, 1, 0.1);
     const twice = smoothFocus(smoothFocus(0, 1, 0.05), 1, 0.05);
     expect(twice).toBeCloseTo(once);
+  });
+
+  it("only slows the picture down, and only after the last hit", () => {
+    const last_s = getLastTime(no_batidao_level);
+    expect(getPictureTime(no_batidao_level, last_s)).toBe(last_s);
+    expect(getPictureTime(no_batidao_level, last_s + 1)).toBeCloseTo(last_s + 0.35);
+    expect(getPictureTime(burning_desires_level, 500)).toBe(500);
   });
 });

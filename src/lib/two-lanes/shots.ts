@@ -51,16 +51,18 @@ export const getFraming = (shots: Shot[], time_s: number) => {
   return { from: shots[Math.max(0, i - 1)].view, to: view, progress };
 };
 
-export type Staging = {
-  zoom: number;
-  lean: number;
-  lift: number;
-  pulse: number;
-};
+export type Staging = Required<Omit<CameraMove, "from_s" | "duration_s">>;
 
 /** Where the moves written in the level have led the camera. */
 export const getStaging = (moves: CameraMove[], time_s: number): Staging => {
-  const staging: Staging = { zoom: 1, lean: 0, lift: 0, pulse: 0 };
+  const staging: Staging = {
+    zoom: 1,
+    lean: 0,
+    lift: 0,
+    pulse: 0,
+    low: 0,
+    dark: 0,
+  };
   for (const { from_s, duration_s, ...goals } of moves) {
     if (from_s > time_s) break;
     const progress = getProgress(from_s, duration_s, time_s);

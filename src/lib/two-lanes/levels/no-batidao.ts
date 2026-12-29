@@ -17,7 +17,7 @@ const PATTERNS: Pattern[] = [
   { bottom: "x.......x..x..x.", top: "....x..........." },
   { middle: "m...+...+..+.+.." },
   // The beat drops.
-  { bottom: "q.q.q...q..q..q." },
+  { bottom: "x.x.q...q..q..q." },
   { bottom: "...........q..q.", top: "q.q.q...q......." },
   { bottom: "d.......q..q....", top: "..q............." },
   { bottom: "{==========]....", top: "..q...q.......q." },
@@ -61,6 +61,8 @@ const PATTERNS: Pattern[] = [
   { bottom: "x...q...x..x....", top: "x...q.........q." },
   { middle: "G===========g..." },
   { bottom: "x.......x.......", top: "....q...x......." },
+  // The very last kick.
+  { bottom: "x...............", top: "x..............." },
 ];
 
 /** Close when the song holds back, wide when it lets go. */
@@ -68,8 +70,8 @@ const getShots = (): Shot[] => {
   const { shot } = createMoves(BPM);
   return [
     shot(0, 0, "right"),
-    // Just before the first drop.
-    shot(8, 1.5, "both"),
+    // On the kick that comes back, for the first drop.
+    shot(8, 2, "both"),
     // Calm: alone with one side.
     shot(16, 1, "right"),
     // It comes back up.
@@ -86,47 +88,74 @@ const getShots = (): Shot[] => {
   ];
 };
 
-/** Its own staging: short knocks and dives, tight when the song is calm. */
+/**
+ * Its own staging, played by the kick drum: every move is on a kick measured in
+ * the audio file, or on a silence. The camera is still in between.
+ */
 const getCamera = (): CameraMove[] => {
-  const { move, jolt, open } = createMoves(BPM);
-  return [
-    // Two knocks when the bass comes in, in the middle of a bar.
-    move(4, 2, 0.25, { zoom: 0.95 }),
-    move(4, 3, 0.25, { zoom: 1 }),
-    // It dives a little more on each beat.
-    ...[0, 1, 2, 3].map((beat) =>
-      move(8, beat, 0.25, {
-        zoom: 1.015 + beat * 0.015,
-        lift: -3 * (beat + 1),
-      }),
+  const { move, punch, snap } = createMoves(BPM);
+
+  /** One bar of broken angles, a kick each, straight again on the last one. */
+  const angles = (bar: number, lean: number) => [
+    snap(bar, 0, lean),
+    snap(bar, 1, -lean),
+    snap(bar, 2, lean),
+    snap(bar, 3, 0),
+  ];
+
+  /** Closer on each kick, then the three kicks off the beat break the angle. */
+  const stairs = (bar: number, lean: number) => [
+    ...[0, 1, 2, 3, 4, 5].map((beat) =>
+      move(bar, beat, 0.1, { zoom: 1.01 + beat * 0.01 }),
     ),
-    ...open(9, 2.2),
-    ...jolt(11, -1.8),
-    ...jolt(14, 1.8),
-    // Calm: tight on the hero, without a move.
-    move(16, 0, 0.3, { zoom: 1.05 }),
-    // The only slow rise.
-    move(20, 0, 4, { zoom: 1, lean: -1.8, lift: 8 }),
-    move(21, 0, 0.3, { lean: 0, lift: 0 }),
-    ...jolt(22, -1.4),
-    // The silence: hung in the air, then the drop.
-    move(24, 0, 0.2, { zoom: 1.06, lean: -2.4, lift: 12 }),
-    ...open(24, 2.4, 1),
-    move(25, 0, 0.25, { pulse: 0.8 }),
-    ...jolt(27, -2),
-    ...jolt(31, 2),
-    move(32, 0, 0.3, { pulse: 0, zoom: 1.03 }),
-    move(33, 0, 0.3, { zoom: 1 }),
-    move(36, 0, 0.2, { zoom: 1.06, lean: 2.2 }),
-    ...open(36, -2.4, 1),
-    move(37, 0, 0.25, { pulse: 1 }),
-    ...jolt(39, 2),
-    ...jolt(41, -2),
-    ...jolt(43, 2),
-    // Ends with a last knock back.
-    move(46, 0, 0.3, { pulse: 0, zoom: 1.04 }),
-    move(47, 2, 0.25, { zoom: 0.92, lean: -1.6 }),
-    move(47, 3, 0.3, { zoom: 1, lean: 0 }),
+    snap(bar + 1, 2, lean, { zoom: 1.065 }),
+    snap(bar + 1, 2.75, -lean, { zoom: 1.07 }),
+    snap(bar + 1, 3.5, lean * 1.2, { zoom: 1.075 }),
+  ];
+
+  /** Everything opens at once, seen from the ground, for a bar and a half. */
+  const drop = (bar: number) => [
+    move(bar, 2, 0.1, { zoom: 0.92, lean: 0, low: 1, dark: 0 }),
+    move(bar + 2, 0, 0.1, { zoom: 1, low: 0 }),
+  ];
+
+  return [
+    // The kick comes in.
+    ...punch(4, 2),
+    ...punch(4, 3),
+    ...stairs(6, -4),
+    // Two beats without a kick: nothing moves.
+    snap(8, 0, 0),
+    ...drop(8),
+    ...angles(11, -4.5),
+    ...punch(13, 0),
+    ...angles(15, 4.5),
+    // The last kick before the calm: tight and dark until it comes back.
+    ...punch(16, 0, 1.03, { dark: 0.55 }),
+    ...punch(20, 2, 1, { dark: 0 }),
+    ...stairs(22, 4),
+    // The silence.
+    snap(24, 0, 0, { dark: 0.85 }),
+    ...drop(24),
+    ...angles(27, 4.5),
+    ...punch(29, 0),
+    ...angles(31, -4.5),
+    // Lighter: only the kicks that are left.
+    ...punch(32, 2),
+    ...punch(33, 2),
+    ...punch(34, 1),
+    ...punch(35, 2),
+    // A short silence, then the last drop.
+    move(36, 0, 0.1, { zoom: 1.05, dark: 0.85 }),
+    ...punch(36, 1, 1, { dark: 0 }),
+    ...angles(39, -4.5),
+    ...punch(40, 2),
+    ...punch(42, 0),
+    ...angles(43, 4.5),
+    ...punch(44, 2),
+    ...angles(47, -4.5),
+    // The last kick: a close-up, in slow motion.
+    move(48, 0, 0.12, { zoom: 1.45, lean: -5, dark: 0.6 }),
   ];
 };
 
@@ -140,6 +169,7 @@ const createLevel = (): Level => ({
   notes: readPatterns(PATTERNS, BPM),
   shots: getShots(),
   camera: getCamera(),
+  is_slow_at_the_end: true,
 });
 
 // Marked as pure, so that it is left out of the public site.

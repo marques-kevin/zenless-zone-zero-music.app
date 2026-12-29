@@ -41,6 +41,10 @@ export type CameraMove = {
   lift?: number;
   /** Strength of the push on each beat. None by default. */
   pulse?: number;
+  /** From 0 to 1: seen from the ground, everyone looks huge. */
+  low?: number;
+  /** From 0 to 1: the backdrop goes dark, never the enemies. */
+  dark?: number;
 };
 
 export type Level = {
@@ -53,10 +57,12 @@ export type Level = {
   /** Position in the audio file of the time 0 of the level. */
   first_beat_s: number;
   notes: Note[];
-  /** Follows from the notes. */
+  /** Written by hand, checked by `getHiddenNotes`. */
   shots: Shot[];
   /** In order. Added to the shots and to the reactions to the hits. */
   camera?: CameraMove[];
+  /** The picture, never the sound, is in slow motion from the last hit. */
+  is_slow_at_the_end?: boolean;
 };
 
 export type Judgement = "perfect" | "great" | "good" | "miss";

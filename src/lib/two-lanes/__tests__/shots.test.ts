@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { MAX_ZOOM } from "../../../components/two-lanes/canvas/camera";
+import { getLastTime } from "../engine";
 import { burning_desires_level } from "../levels/burning-desires";
 import { no_batidao_level } from "../levels/no-batidao";
 import { getHiddenNotes, getStaging, SHOT_CHANGE_S } from "../shots";
@@ -67,11 +69,11 @@ describe("shots", () => {
       camera.slice(1).forEach(({ from_s }, i) => {
         expect(from_s).toBeGreaterThanOrEqual(camera[i].from_s);
       });
-      for (let time_s = 0; time_s < 90; time_s += 0.1) {
+      for (let time_s = 0; time_s < getLastTime(level); time_s += 0.1) {
         const { zoom, lean } = getStaging(camera, time_s);
         expect(zoom).toBeGreaterThan(0.9);
-        expect(zoom).toBeLessThan(1.08);
-        expect(Math.abs(lean)).toBeLessThan(3);
+        expect(zoom).toBeLessThan(MAX_ZOOM);
+        expect(Math.abs(lean)).toBeLessThan(5);
       }
     },
   );

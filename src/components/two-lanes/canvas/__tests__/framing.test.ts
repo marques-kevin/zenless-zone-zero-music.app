@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
 import { no_batidao_level } from "../../../../lib/two-lanes/levels/no-batidao";
-import { MAX_ZOOM } from "../camera";
-import { BAR_OFFSET, getEnemyX, getStage } from "../stage";
+import { getStaging } from "../../../../lib/two-lanes/shots";
+import { getCamera, MAX_ZOOM } from "../camera";
+import {
+  BAR_OFFSET,
+  getEnemyX,
+  getHudHeight,
+  getLaneY,
+  getStage,
+  LANE_GAP,
+} from "../stage";
 
 const levels = [burning_desires_level, no_batidao_level];
 const screens = [
@@ -37,4 +45,37 @@ describe.each(levels)("framing of $title", (level) => {
     });
     speeds.forEach((speed) => expect(speed).toBeCloseTo(speeds[0], 6));
   });
+
+  it.each(screens)(
+    "keeps both lanes in the picture, even at an angle, at $width",
+    (screen) => {
+      level.notes.forEach(({ side, time_s }) => {
+        for (const left_s of [0.8, 0.5, 0.25, 0]) {
+          const now_s = time_s - left_s;
+          const framed = getStage(level, now_s, screen);
+          const { angle, zoom, y } = getCamera({
+            time_s: now_s,
+            bpm: level.bpm,
+            staging: getStaging(level.camera ?? [], now_s),
+            focus: 0,
+            impact: null,
+          });
+          const stage = { ...framed, speed: framed.speed / zoom };
+          const pivot_x = stage.hero_x + BAR_OFFSET * stage.pan;
+          const pivot_y = stage.ground_y - LANE_GAP / 2;
+          const x = (getEnemyX(stage, side, time_s, now_s) - pivot_x) * zoom;
+          (["top", "bottom"] as const).forEach((lane) => {
+            const lane_y = (getLaneY(stage, lane) - pivot_y) * zoom;
+            const seen_y =
+              pivot_y + y + x * Math.sin(angle) + lane_y * Math.cos(angle);
+            expect(seen_y * stage.scale).toBeGreaterThan(20);
+            // At most, the lower half of an enemy goes behind the statistics.
+            expect(seen_y * stage.scale).toBeLessThan(
+              screen.height - getHudHeight(screen) + 20 * stage.scale,
+            );
+          });
+        }
+      });
+    },
+  );
 });

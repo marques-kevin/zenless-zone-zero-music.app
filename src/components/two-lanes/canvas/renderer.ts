@@ -5,6 +5,7 @@ import {
   Camera,
   getCamera,
   getFocusGoal,
+  getPictureTime,
   Impact,
   smoothFocus,
   STILL,
@@ -118,6 +119,8 @@ export class Renderer {
   private hurt_s = NEVER_S;
   private impact: Impact | null = null;
   private focus = 0;
+  /** Of the hero and the enemies: bigger when seen from the ground. */
+  private figure_scale = 1;
   private hud = new Hud();
   private last_draw_s = NEVER_S;
   private facing: Side = "right";
@@ -164,13 +167,27 @@ export class Renderer {
     color: string,
     angle = 0,
   ) {
+    context.save();
+    context.translate(x, y);
+    // A giant already fills both lanes.
+    const scale = note.type === "giant" ? 1 : this.figure_scale;
+    context.scale(scale, scale);
+    this.drawFigure(context, note, color, angle);
+    context.restore();
+  }
+
+  private drawFigure(
+    context: CanvasRenderingContext2D,
+    note: Note,
+    color: string,
+    angle: number,
+  ) {
     const frame = this.getEnemyFrame(note);
     const image = frame && this.images.get(frame.src);
-    if (!image) return drawShape(context, note, x, y, color, angle);
+    if (!image) return drawShape(context, note, 0, 0, color, angle);
     const height = ENEMY_HEIGHT[note.type];
     const width = (height * frame.width) / frame.height;
     context.save();
-    context.translate(x, y);
     if (note.side === "left") context.scale(-1, 1);
     context.rotate(angle);
     context.drawImage(image, -width / 2, -height / 2, width, height);
@@ -194,7 +211,8 @@ export class Renderer {
 
   /** Turns what happened in the game into effects. */
   react(game: Game, events: GameEvent[]) {
-    events.forEach((event) => {
+    events.forEach((played) => {
+      const event = { ...played, time_s: this.getTime(game, played.time_s) };
       if (event.type === "swing") {
         this.swing = { from_s: event.time_s, lane: event.lane };
         this.pressed_s[event.lane] = event.time_s;
@@ -325,12 +343,18 @@ export class Renderer {
     });
   }
 
-  draw(game: Game, time_s: number) {
+  private getTime(game: Game, time_s: number) {
+    return this.is_motion_reduced ? time_s : getPictureTime(game.level, time_s);
+  }
+
+  draw(game: Game, played_s: number) {
+    const time_s = this.getTime(game, played_s);
     const context = this.canvas.getContext("2d");
     if (!context) return;
     const screen = this.getScreen();
     const framed = getStage(game.level, time_s, screen);
     const camera = this.film(game, framed, time_s);
+    this.figure_scale = 1 + 0.2 * camera.low;
     // The camera steps back or comes closer, the enemies keep their pace.
     const stage = { ...framed, speed: framed.speed / camera.zoom };
     const beat = (time_s * game.level.bpm) / 60;
@@ -344,11 +368,13 @@ export class Renderer {
     // The backdrop is far away: it moves half as much.
     context.save();
     aim(context, stage, {
+      ...camera,
       zoom: 1 + (camera.zoom - 1) / 2,
       angle: camera.angle / 2,
       y: camera.y / 2,
     });
-    this.drawBackdrop(context, stage, pulse);
+    context.globalAlpha = 1 - camera.dark;
+    this.drawBackdrop(context, stage, pulse, camera.low);
     context.restore();
 
     aim(context, stage, camera);
@@ -400,6 +426,7 @@ export class Renderer {
     context: CanvasRenderingContext2D,
     stage: Stage,
     pulse: number,
+    low: number,
   ) {
     context.fillStyle = COLORS.far;
     // Wider than the screen, for when the camera leans.
@@ -408,8 +435,17 @@ export class Renderer {
     const first = Math.floor(-shift / 140) - 2;
     const count = Math.ceil(stage.width / 140) + 5;
     for (let i = first; i < first + count; i++) {
-      const height = 150 + (((i + 50) * 67) % 130) + pulse * 10;
-      context.fillRect(i * 140 + shift, stage.ground_y + 50 - height, 96, height + 60);
+      const height = (150 + (((i + 50) * 67) % 130) + pulse * 10) * (1 + low * 1.3);
+      const x = i * 140 + shift;
+      const ground_y = stage.ground_y + 50;
+      // From the ground, the towers lean towards each other as they go up.
+      const lean = (stage.width / 2 - x - 48) * 0.35 * low;
+      context.beginPath();
+      context.moveTo(x, ground_y + 10);
+      context.lineTo(x + lean, ground_y - height);
+      context.lineTo(x + lean + 96 * (1 - low * 0.45), ground_y - height);
+      context.lineTo(x + 96, ground_y + 10);
+      context.fill();
     }
   }
 
@@ -589,7 +625,10 @@ export class Renderer {
     context.save();
     // From the feet, so that they stay in place when the knees bend.
     context.translate(stage.hero_x + sign * (swing * 22 - hurt * 26) + shiver, y + 44);
-    context.scale(sign * (1 + bend / 2), 1 - bend);
+    context.scale(
+      sign * (1 + bend / 2) * this.figure_scale,
+      (1 - bend) * this.figure_scale,
+    );
     context.translate(0, -44);
     context.rotate(Math.max(swing * 0.25, brace * 0.3) - hurt * 0.35);
     context.strokeStyle = COLORS.ink;
@@ -656,7 +695,8 @@ export class Renderer {
     if (!image) return false;
 
     const sign = this.facing === "right" ? 1 : -1;
-    const scale = HERO_HEIGHT / hero.poses.guard[0].height;
+    const scale =
+      (this.figure_scale * HERO_HEIGHT) / hero.poses.guard[0].height;
     const swing = Math.max(0, 1 - (time_s - this.swing.from_s) / SWING_S);
     const bend = this.getBend(game, time_s);
     const y = getLaneY(stage, getHeroLane(game, time_s)) + FOOT_OFFSET;

@@ -1,9 +1,17 @@
+import { getLastTime } from "../../../lib/two-lanes/engine";
 import { Staging } from "@/lib/two-lanes/shots";
-import { Game, Lane, Side } from "@/lib/two-lanes/types";
+import { Game, Lane, Level, Side } from "@/lib/two-lanes/types";
 import { getCharges, getTension } from "./charge";
 
 /** How the world is filmed. It only changes the picture, never the timing. */
-export type Camera = { zoom: number; angle: number; y: number };
+export type Camera = {
+  zoom: number;
+  angle: number;
+  y: number;
+  /** See `CameraMove`. */
+  low: number;
+  dark: number;
+};
 
 export type Impact = {
   from_s: number;
@@ -14,12 +22,12 @@ export type Impact = {
   is_miss: boolean;
 };
 
-export const STILL: Camera = { zoom: 1, angle: 0, y: 0 };
+export const STILL: Camera = { zoom: 1, angle: 0, y: 0, low: 0, dark: 0 };
 
 const DEGREE = Math.PI / 180;
 /** The strike circles and the next enemies must stay in the picture. */
 export const MAX_ZOOM = 1.13;
-export const MAX_ANGLE = 4 * DEGREE;
+export const MAX_ANGLE = 6 * DEGREE;
 
 const IMPACT_S = 0.2;
 const FOCUS_ZOOM = 0.06;
@@ -99,8 +107,20 @@ export const getCamera = (params: {
     }
   }
   return {
-    zoom: Math.min(MAX_ZOOM, zoom),
+    // Only a move of the level, after the last enemy, can go closer.
+    zoom: Math.min(Math.max(MAX_ZOOM, staging.zoom), zoom),
     angle: clamp(angle * DEGREE, MAX_ANGLE),
     y,
+    low: staging.low,
+    dark: staging.dark,
   };
+};
+
+const SLOWNESS = 0.35;
+
+/** The time of the picture: slower after the last hit of some levels. */
+export const getPictureTime = (level: Level, time_s: number) => {
+  if (!level.is_slow_at_the_end) return time_s;
+  const late_s = Math.max(0, time_s - getLastTime(level));
+  return time_s - late_s * (1 - SLOWNESS);
 };

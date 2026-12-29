@@ -25,6 +25,16 @@ export const createMoves = (bpm: number) => {
     move(bar, 0.75, 0.25, { lean: 0 }),
   ];
 
+  /** A blow on a beat: closer at once, then straight back to `zoom`. */
+  const punch = (bar: number, beat: number, zoom = 1, goals: Goals = {}) => [
+    move(bar, beat, 0.08, { zoom: zoom + 0.075, ...goals }),
+    move(bar, beat + 0.14, 0.3, { zoom }),
+  ];
+
+  /** Snaps to an angle on a beat, and holds it. */
+  const snap = (bar: number, beat: number, lean: number, goals: Goals = {}) =>
+    move(bar, beat, 0.1, { lean, ...goals });
+
   /** Wide open on a beat, then back to the action one beat later. */
   const open = (bar: number, lean: number, beat = 0) => [
     move(bar, beat, 0.25, { zoom: 0.92, lean, lift: 0 }),
@@ -37,5 +47,5 @@ export const createMoves = (bpm: number) => {
     view,
   });
 
-  return { move, jolt, open, shot };
+  return { move, jolt, open, punch, snap, shot };
 };
