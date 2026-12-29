@@ -69,21 +69,21 @@ const move = (
   ...goals,
 });
 
-/** A sharp lean on the first beat of a bar, straight again two beats later. */
+/** A sharp lean on the first beat of a bar, straight again one beat later. */
 const jolt = (bar: number, lean: number) => [
   move(bar, 0, 0.25, { lean }),
-  move(bar, 0.5, 1.5, { lean: 0 }),
+  move(bar, 0.75, 0.25, { lean: 0 }),
 ];
 
 /** Wide open on the first beat, then back to the action. */
 const open = (bar: number, lean: number) => [
   move(bar, 0, 0.25, { zoom: 0.92, lean, lift: 0 }),
-  move(bar, 1, 3, { zoom: 1, lean: 0 }),
+  move(bar, 1, 0.35, { zoom: 1, lean: 0 }),
 ];
 
 /**
  * Written for this level, on the changes measured in the audio file. Each move
- * has an end: between two of them, the camera is still and straight.
+ * is sharp and has an end, except the two slow rises before the drums and the end.
  */
 const CAMERA: CameraMove[] = [
   // The song fades in: close to the hero, then the street opens up.
@@ -94,10 +94,10 @@ const CAMERA: CameraMove[] = [
   // The drums come in.
   ...open(9, -2),
   // The band stops for a moment: everything hangs.
-  move(16, 2, 0.4, { zoom: 1.06, lean: -2, lift: 14 }),
+  move(16, 2, 0.25, { zoom: 1.06, lean: -2, lift: 14 }),
   // Calm: it steps back, and does not move any more.
-  move(17, 0, 3, { zoom: 0.96, lean: 0, lift: 0 }),
-  move(20, 0, 4, { zoom: 1 }),
+  move(17, 0, 0.35, { zoom: 0.96, lean: 0, lift: 0 }),
+  move(20, 0, 0.35, { zoom: 1 }),
   // One notch closer on each beat until the chorus.
   ...[0, 1, 2, 3].map((beat) =>
     move(24, beat, 0.25, {
@@ -111,7 +111,7 @@ const CAMERA: CameraMove[] = [
   move(26, 0, 1, { pulse: 0.8 }),
   ...jolt(29, 2),
   // Second stop.
-  move(32, 2, 0.4, { zoom: 1.06, lean: -2.4, lift: 14, pulse: 0 }),
+  move(32, 2, 0.25, { zoom: 1.06, lean: -2.4, lift: 14, pulse: 0 }),
   // Second chorus.
   ...open(33, 2.4),
   move(34, 0, 1, { pulse: 1 }),
@@ -119,8 +119,8 @@ const CAMERA: CameraMove[] = [
   ...jolt(37, 2),
   // Closes in on the last blow, then lets go.
   move(39, 0, 4, { zoom: 1.03, pulse: 0 }),
-  move(40, 0, 1, { zoom: 1.06, lean: 1.8, lift: 6 }),
-  move(40, 2, 3, { zoom: 0.94, lean: 0, lift: 0 }),
+  move(40, 0, 0.3, { zoom: 1.06, lean: 1.8, lift: 6 }),
+  move(40, 2, 0.35, { zoom: 0.94, lean: 0, lift: 0 }),
 ];
 
 export const burning_desires_level: Level = {

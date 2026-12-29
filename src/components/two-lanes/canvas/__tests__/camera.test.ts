@@ -12,7 +12,7 @@ import {
   smoothFocus,
 } from "../camera";
 
-const base = { time_s: 0.25, bpm: 60, pan: 1, staging: getStaging([], 0), focus: 0, impact: null };
+const base = { time_s: 0.25, bpm: 60, staging: getStaging([], 0), focus: 0, impact: null };
 const impact: Impact = {
   from_s: 0.25,
   force: 1,
@@ -43,7 +43,7 @@ describe("camera", () => {
       const camera = getCamera({
         ...base,
         time_s,
-        pan: 0.5,
+       
         focus: 1,
         impact: { ...impact, from_s: time_s },
       });

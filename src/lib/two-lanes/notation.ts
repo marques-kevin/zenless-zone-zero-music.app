@@ -148,5 +148,5 @@ export const readPatterns = (
   });
 
   notes.sort((a, b) => a.time_s - b.time_s);
-  return { notes, shots: getShots(notes) };
+  return { notes, shots: getShots(notes, bpm) };
 };

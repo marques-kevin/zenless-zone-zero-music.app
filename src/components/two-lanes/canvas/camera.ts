@@ -21,9 +21,9 @@ const DEGREE = Math.PI / 180;
 export const MAX_ZOOM = 1.13;
 export const MAX_ANGLE = 4 * DEGREE;
 
-const IMPACT_S = 0.3;
+const IMPACT_S = 0.2;
 const FOCUS_ZOOM = 0.06;
-const FOCUS_SMOOTH_S = 0.16;
+const FOCUS_SMOOTH_S = 0.06;
 
 /** 1 when it starts, then quickly down to 0. */
 const fade = (age_s: number, duration_s: number) => {
@@ -65,8 +65,6 @@ const clamp = (value: number, max: number) => Math.max(-max, Math.min(max, value
 export const getCamera = (params: {
   time_s: number;
   bpm: number;
-  /** See `Stage`. */
-  pan: number;
   /** The moves written in the level. */
   staging: Staging;
   focus: number;
@@ -74,15 +72,13 @@ export const getCamera = (params: {
   tension?: number;
   impact: Impact | null;
 }): Camera => {
-  const { time_s, pan, staging, focus, impact, tension = 0 } = params;
+  const { time_s, staging, focus, impact, tension = 0 } = params;
   const beat = (time_s * params.bpm) / 60;
   const beat_s = 60 / params.bpm;
   const since_beat_s = (((beat % 1) + 1) % 1) * beat_s;
 
   // Still and straight, unless the level, a new framing or a hit moves it.
   let angle = staging.lean;
-  // Tips over while it goes from one framing to the other.
-  angle -= 1.6 * Math.sin(pan * Math.PI);
   let zoom =
     staging.zoom +
     0.01 * staging.pulse * fade(since_beat_s, beat_s) +

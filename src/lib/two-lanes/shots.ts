@@ -2,7 +2,9 @@ import { CameraMove, Note, Shot, Side, View } from "./types";
 
 /** An enemy must be in the picture this long before its hit. */
 export const SEEN_S = 1.3;
-export const SHOT_CHANGE_S = 0.7;
+export const SHOT_CHANGE_S = 0.15;
+/** Time to read again between a change and the hits around it. */
+const CLEAR_S = 0.08;
 /** A shorter shot on one side is not worth two camera moves. */
 const MIN_SHOT_S = 2;
 
@@ -17,7 +19,7 @@ export const getNoteEnd = (note: Note) => {
  * Frames the side the enemies come from, and both sides only when there are
  * some on both. Known in advance, so that nobody arrives out of the picture.
  */
-export const getShots = (notes: Note[]): Shot[] => {
+export const getShots = (notes: Note[], bpm: number): Shot[] => {
   const needs = notes.map((note) => ({
     side: note.side,
     from_s: note.time_s - SEEN_S,
@@ -53,29 +55,66 @@ export const getShots = (notes: Note[]): Shot[] => {
   });
 
   const shots: Shot[] = [];
-  steady.forEach(({ from_s, view }) => {
+  steady.forEach(({ from_s, view }, i) => {
     const last = shots[shots.length - 1];
     if (last?.view === view) return;
-    // Another side is added: in place before its first enemy shows up.
-    // Otherwise the last enemy of the other side has just been beaten.
-    const is_narrower = last?.view === "both";
-    shots.push({ from_s: is_narrower ? from_s : from_s - SHOT_CHANGE_S, view });
+    if (!last) return void shots.push({ from_s: from_s - SHOT_CHANGE_S, view });
+    const beat_s = 60 / bpm;
+    // To a single side: once the last enemy of the other one is beaten.
+    // Otherwise: in place before the first enemy to read.
+    const window =
+      last.view === "both"
+        ? [from_s + SHOT_CHANGE_S, from_s + 2 * beat_s]
+        : [Math.max(from_s - 2 * beat_s, steady[i - 1].from_s + 0.5), from_s];
+    const arrival_s = getArrival(notes, window[0], window[1], beat_s);
+    shots.push({ from_s: arrival_s - SHOT_CHANGE_S, view });
   });
   return shots.length ? shots : [{ from_s: 0, view: "right" }];
 };
 
-const ease = (t: number) => t * t * (3 - 2 * t);
+/** Every time when the player has something to do. */
+const getHits = (note: Note) => {
+  if (note.type === "trap") return [note.time_s];
+  if (note.type === "series") return note.hits_s;
+  if (note.type === "bounce") return [note.time_s, note.second_s];
+  if (note.type === "hold") return [note.time_s, note.end_s];
+  return [note.time_s];
+};
+
+/** On a beat if possible, and away from the hits: nothing is played meanwhile. */
+const getArrival = (notes: Note[], min_s: number, max_s: number, beat_s: number) => {
+  const hits_s = notes.flatMap(getHits);
+  const getRoom = (arrival_s: number) =>
+    Math.min(
+      ...hits_s.map((hit_s) =>
+        Math.max(arrival_s - SHOT_CHANGE_S - hit_s, hit_s - arrival_s),
+      ),
+    );
+  let best = { arrival_s: max_s, room_s: -1 };
+  for (const step_s of [beat_s, beat_s / 2, beat_s / 4]) {
+    const from = Math.ceil(min_s / step_s - 1e-6);
+    const to = Math.floor(max_s / step_s + 1e-6);
+    for (let i = from; i <= to; i++) {
+      const room_s = getRoom(i * step_s);
+      if (room_s > best.room_s + 1e-6) best = { arrival_s: i * step_s, room_s };
+    }
+    if (best.room_s >= CLEAR_S) break;
+  }
+  return best.arrival_s;
+};
+
+/** Straight from start to end: no slow start, no slow end. */
 export const getProgress = (from_s: number, duration_s: number, time_s: number) =>
-  ease(Math.max(0, Math.min(1, (time_s - from_s) / duration_s)));
+  Math.max(0, Math.min(1, (time_s - from_s) / duration_s));
 
-const PANS: Record<View, number> = { left: -1, both: 0, right: 1 };
-
-/** -1 when it frames the left, 0 for both sides, 1 for the right. */
-export const getPan = (shots: Shot[], time_s: number) =>
-  shots.reduce((pan, { from_s, view }, i) => {
-    const progress = i === 0 ? 1 : getProgress(from_s, SHOT_CHANGE_S, time_s);
-    return pan + (PANS[view] - pan) * progress;
-  }, 0);
+/** The framing it leaves, the one it goes to, and how far it is. */
+export const getFraming = (shots: Shot[], time_s: number) => {
+  let i = shots.length - 1;
+  while (i > 0 && shots[i].from_s > time_s) i--;
+  const { from_s, view } = shots[i];
+  const progress = i === 0 ? 1 : getProgress(from_s, SHOT_CHANGE_S, time_s);
+  return { from: shots[Math.max(0, i - 1)].view, to: view, progress };
+};
 
 export type Staging = { zoom: number; lean: number; lift: number; pulse: number };
 

@@ -274,8 +274,8 @@ export class Renderer {
       if (is_beaten) {
         const stage = getStage(game.level, time_s, this.getScreen());
         this.flying.push({
-          x: getBarX(stage, note.side),
-          y: getLaneY(stage, target.lane),
+          x: getBarX(stage, note.side) - stage.hero_x,
+          y: getLaneY(stage, target.lane) - stage.ground_y,
           sign: note.side === "right" ? 1 : -1,
           from_s: time_s,
           note,
@@ -295,10 +295,17 @@ export class Renderer {
     const x = getBarX(stage, note.side);
     const y = getLaneY(stage, note.lane);
     const sign = note.side === "right" ? 1 : -1;
-    this.releases.push({ x, y, sign, from_s: time_s, charge, judgement });
+    this.releases.push({ x: x - stage.hero_x, y: y - stage.ground_y, sign, from_s: time_s, charge, judgement });
     if (judgement === "miss") {
       // Let go too early: the enemy drops without any strength.
-      this.flying.push({ x, y, sign, from_s: time_s, note, judgement: "good" });
+      this.flying.push({
+        x: x - stage.hero_x,
+        y: y - stage.ground_y,
+        sign,
+        from_s: time_s,
+        note,
+        judgement: "good",
+      });
     }
     return charge;
   }
@@ -310,8 +317,8 @@ export class Renderer {
   ) {
     const stage = getStage(game.level, time_s, this.getScreen());
     this.bursts.push({
-      x: getBarX(stage, hit.side),
-      y: getLaneY(stage, hit.lane),
+      x: getBarX(stage, hit.side) - stage.hero_x,
+      y: getLaneY(stage, hit.lane) - stage.ground_y,
       from_s: time_s,
       judgement: hit.judgement,
       color: hit.color,
@@ -348,17 +355,24 @@ export class Renderer {
     this.drawBars(context, stage, game, time_s);
     // Under the enemies, so that the next ones stay readable.
     this.releases = this.releases.filter(({ from_s }) => time_s - from_s < RELEASE_S);
+    // Placed from the hero's feet: they follow a change of framing.
+    context.save();
+    context.translate(stage.hero_x, stage.ground_y);
     this.releases.forEach((release) =>
       drawRelease(context, release, time_s, this.is_motion_reduced),
     );
+    context.restore();
     this.drawNotes(context, stage, game, time_s);
     this.drawPassing(context, stage, time_s);
     this.drawHero(context, stage, game, time_s);
+    context.save();
+    context.translate(stage.hero_x, stage.ground_y);
     this.drawFlying(context, time_s);
     this.bursts = this.bursts.filter(({ from_s }) => time_s - from_s < 0.4);
     this.bursts.forEach((burst) =>
       drawBurst(context, burst, time_s, this.is_motion_reduced),
     );
+    context.restore();
     this.drawLabels(context, stage, time_s);
 
     context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
@@ -373,7 +387,6 @@ export class Renderer {
     return getCamera({
       time_s,
       bpm: game.level.bpm,
-      pan: stage.pan,
       staging: getStaging(game.level.camera ?? [], time_s),
       focus: this.focus,
       tension: getTension(getCharges(game, time_s)),

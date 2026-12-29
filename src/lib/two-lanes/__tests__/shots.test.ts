@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { burning_desires_level } from "../levels/burning-desires";
-import { getPan, getShots, getStaging } from "../shots";
+import { getFraming, getShots, getStaging, SHOT_CHANGE_S } from "../shots";
 import { Note, Side } from "../types";
 
 const tap = (time_s: number, side: Side): Note => ({
@@ -10,7 +10,7 @@ const tap = (time_s: number, side: Side): Note => ({
   time_s,
   side,
 });
-const getViews = (notes: Note[]) => getShots(notes).map(({ view }) => view);
+const getViews = (notes: Note[]) => getShots(notes, 120).map(({ view }) => view);
 
 describe("shots", () => {
   it("frames the side of the enemies, and both sides when they mix", () => {
@@ -37,9 +37,22 @@ describe("shots", () => {
     shots.slice(1).forEach(({ from_s }, i) => {
       expect(from_s - shots[i].from_s).toBeGreaterThan(1.2);
     });
-    expect(getPan(shots, 10)).toBe(1);
-    expect(getPan(shots, 27)).toBe(-1);
-    expect(getPan(shots, 34)).toBeCloseTo(0);
+    expect(getFraming(shots, 10)).toMatchObject({ to: "right", progress: 1 });
+    expect(getFraming(shots, 27)).toMatchObject({ to: "left", progress: 1 });
+    expect(getFraming(shots, 34)).toMatchObject({ to: "both", progress: 1 });
+  });
+
+  it("changes on a beat or half a beat, with nothing to hit meanwhile", () => {
+    const { shots, notes, bpm } = burning_desires_level;
+    const half_s = 30 / bpm;
+    shots.slice(1).forEach(({ from_s }) => {
+      const arrival = (from_s + SHOT_CHANGE_S) / half_s;
+      expect(Math.abs(arrival - Math.round(arrival))).toBeLessThan(1e-6);
+      notes.forEach(({ time_s }) => {
+        const is_during = time_s > from_s && time_s < from_s + SHOT_CHANGE_S + 0.05;
+        expect(is_during).toBe(false);
+      });
+    });
   });
 
   it("keeps the moves of the level in order and within bounds", () => {

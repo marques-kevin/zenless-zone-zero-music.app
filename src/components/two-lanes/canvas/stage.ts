@@ -1,5 +1,5 @@
-import { getPan } from "../../../lib/two-lanes/shots";
-import { Lane, Level, Side } from "@/lib/two-lanes/types";
+import { getFraming } from "../../../lib/two-lanes/shots";
+import { Lane, Level, Side, View } from "@/lib/two-lanes/types";
 
 /** How long an enemy is visible before its strike circle. */
 const SIDE_LEAD_S = 1.6;
@@ -37,32 +37,42 @@ export const getHudHeight = (screen: Screen) =>
 /** From the bottom lane to the ground, and some room for the camera. */
 const GROUND_MARGIN = 62;
 
-export const getStage = (
-  level: Level,
-  time_s: number,
-  screen: Screen,
-): Stage => {
-  const pan = getPan(level.shots, time_s);
-  const closeness = Math.abs(pan);
+const PANS: Record<View, number> = { left: -1, both: 0, right: 1 };
+
+/** One framing, in pixels of the screen. */
+const getFrame = (view: View, screen: Screen) => {
+  const pan = PANS[view];
   const base = Math.min(
     screen.width / WORLD_WIDTH,
     screen.height / WORLD_HEIGHT,
   );
-  const scale = base * (1 + SIDE_ZOOM * closeness);
-  const width = screen.width / scale;
-  const height = screen.height / scale;
-  const side_x = Math.max(110, width * 0.16);
+  const scale = base * (1 + SIDE_ZOOM * Math.abs(pan));
+  const side_x = Math.max(110 * scale, screen.width * 0.16);
+  return {
+    pan,
+    scale,
+    hero_x: screen.width / 2 - (screen.width / 2 - side_x) * pan,
+    ground_y: Math.min(
+      screen.height / 2 + (LANE_GAP / 2 + 10) * scale,
+      screen.height - getHudHeight(screen) - GROUND_MARGIN * scale,
+    ),
+  };
+};
 
+export const getStage = (level: Level, time_s: number, screen: Screen): Stage => {
+  const { from, to, progress } = getFraming(level.shots, time_s);
+  const a = getFrame(from, screen);
+  const b = getFrame(to, screen);
+  // All together and in a straight line on the screen, not in the world.
+  const mix = (key: keyof typeof a) => a[key] + (b[key] - a[key]) * progress;
+  const scale = mix("scale");
   return {
     scale,
-    width,
-    height,
-    pan,
-    hero_x: width / 2 - (width / 2 - side_x) * pan,
-    ground_y: Math.min(
-      height / 2 + LANE_GAP / 2 + 10,
-      (screen.height - getHudHeight(screen)) / scale - GROUND_MARGIN,
-    ),
+    width: screen.width / scale,
+    height: screen.height / scale,
+    pan: mix("pan"),
+    hero_x: mix("hero_x") / scale,
+    ground_y: mix("ground_y") / scale,
   };
 };
 
