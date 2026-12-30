@@ -25,8 +25,6 @@ import { SongSelect } from "./song-select";
 import { useTwoLanes } from "./use-two-lanes";
 
 const LEVEL_KEY = "two-lanes/level";
-/** On trial with one song. */
-const SHARED_LEVELS = ["rhythm-rave-event-theme-pinking"];
 const TUTORIAL_KEY = "two-lanes/tutorial-seen";
 const storage = new LocalstorageServiceWindow();
 // A player may still be pressing when the game ends.
@@ -335,7 +333,7 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
             </button>
             {songs_button}
           </div>
-          {!is_tutorial && game.replay && SHARED_LEVELS.includes(level.id) && (
+          {!is_tutorial && game.replay && (
             <ShareButtons
               recording={game.replay.recording}
               song={game.replay.song}
