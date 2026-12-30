@@ -58,7 +58,7 @@ export const createMetronomeClock = (level: Level): Clock => {
 };
 
 /** On 3, 2 and 1. */
-const getCountdown = (level: Level) =>
+export const getCountdown = (level: Level) =>
   [3, 2, 1].map((count) => (-count * 60) / level.bpm);
 
 /** Create it from a user gesture: browsers keep the sound locked otherwise. */

@@ -230,5 +230,9 @@
   "two-lanes/share/share": "Share",
   "two-lanes/share/download": "Download",
   "two-lanes/share/picture-only": "This browser can't create the video. Here is a picture of your result instead.",
-  "two-lanes/share/error": "The video could not be created. Try again."
+  "two-lanes/share/error": "The video could not be created. Try again.",
+  "two-lanes/share/format": "Video format",
+  "two-lanes/share/portrait": "Portrait",
+  "two-lanes/share/landscape": "Landscape",
+  "two-lanes/share/cancel": "Cancel"
 }

@@ -1,4 +1,6 @@
 import { advance, press, release } from "./engine";
+import { getOutro } from "./outro";
+import { CALM_S, getOpening } from "./shots";
 import { Game, GameEvent, Lane, Level } from "./types";
 
 /**
@@ -36,4 +38,19 @@ export const playAction = (
   const events = applyAction(game, action);
   if (action.type !== "advance" || events.length > 0) actions.push(action);
   return events;
+};
+
+/** To see the last blow of a lost game. */
+const KNOCK_OUT_S = 0.8;
+
+/** From the calm before the countdown to the end, or to the knock-out. */
+export const getSpan = ({ level, actions }: Recording, is_over: boolean) => {
+  const last_s = actions.reduce(
+    (last, { time_s }) => Math.max(last, time_s),
+    0,
+  );
+  return {
+    from_s: getOpening(level.bpm) - CALM_S,
+    to_s: is_over ? last_s + KNOCK_OUT_S : getOutro(level).end_s,
+  };
 };

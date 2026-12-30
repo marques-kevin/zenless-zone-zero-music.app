@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getBotActions } from "../bot";
 import { createGame, getResult } from "../engine";
-import { getHighlight } from "../highlight";
 import { pinking_level } from "../levels/pinking";
 import { getOutro } from "../outro";
-import { Action, applyAction, playAction } from "../recording";
+import { Action, applyAction, getSpan, playAction } from "../recording";
 
 /** The same numbers on each run. */
 const createRandom = (seed: number) => () => {
@@ -60,34 +59,23 @@ describe("a recorded game", () => {
   });
 });
 
-describe("the best moment", () => {
-  const bar_s = 240 / pinking_level.bpm;
-
-  it("lasts about 15 seconds, on whole bars", () => {
-    const { from_s, to_s } = getHighlight(playBadly(1, 0).game);
-    expect(to_s - from_s).toBeGreaterThanOrEqual(14);
-    expect(to_s - from_s).toBeLessThanOrEqual(17);
-    expect(from_s % bar_s).toBe(0);
+describe("the video of a game", () => {
+  it("goes from the calm before the countdown to the end", () => {
+    const { actions } = playBadly(1, 0);
+    const span = getSpan({ level: pinking_level, actions }, false);
+    expect(span.from_s).toBe(-3);
+    expect(span.to_s).toBe(getOutro(pinking_level).end_s);
   });
 
-  it("avoids the missed enemies", () => {
-    const play = (is_missed: (time_s: number) => boolean) => {
-      const game = createGame(pinking_level);
-      getBotActions(pinking_level).forEach((action) => {
-        if (!is_missed(action.time_s)) applyAction(game, action);
-      });
-      applyAction(game, { type: "advance", time_s: 99 });
-      return getHighlight(game);
-    };
-    const { from_s, to_s } = play(() => false);
-    const other = play((time_s) => time_s > from_s + 2 && time_s < from_s + 6);
-    expect(other).not.toEqual({ from_s, to_s });
-  });
-
-  it("stays in a game lost early", () => {
+  it("stops a little after the last blow of a lost game", () => {
     const game = createGame(pinking_level);
-    applyAction(game, { type: "advance", time_s: 7 });
-    expect(game.is_over).toBe(true);
-    expect(getHighlight(game)).toEqual({ from_s: 0, to_s: 4 * bar_s });
+    const actions: Action[] = [];
+    for (let time_s = 0; !game.is_over; time_s += 0.02) {
+      playAction(game, actions, { type: "advance", time_s });
+    }
+    const lost_s = Math.max(...game.targets.map(({ judged_s }) => judged_s));
+    const { to_s } = getSpan({ level: pinking_level, actions }, true);
+    expect(to_s).toBeGreaterThan(lost_s);
+    expect(to_s).toBeLessThan(lost_s + 1);
   });
 });

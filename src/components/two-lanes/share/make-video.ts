@@ -9,22 +9,22 @@ import {
 } from "mediabunny";
 import { Recording } from "@/lib/two-lanes/recording";
 import { Labels } from "../canvas/renderer";
-import { FRAME_SIZE } from "./frame";
+import { Format, FORMATS } from "./frame";
 import { CardLabels, Replay } from "./replay";
 import { renderSoundtrack } from "./soundtrack";
 
 const FPS = 30;
-const VIDEO_BITRATE = 6_000_000;
+/** Flat colours: 6 looks the same, 2 shows blocks on the towers. */
+const VIDEO_BITRATE = 4_000_000;
 const AUDIO_BITRATE = 160_000;
-const KEY_FRAME_S = 2;
-/** 1080 pixels wide, or 720 for a device that can't. */
-const RATIOS = [3, 2];
+const KEY_FRAME_S = 4;
 /** Pictures between two pauses, which let the page show the progress. */
 const BREATH = 6;
 
 type Params = {
   recording: Recording;
   song: AudioBuffer;
+  format: Format;
   labels: Labels;
   card_labels: CardLabels;
   signal: AbortSignal;
@@ -32,20 +32,32 @@ type Params = {
 };
 
 /** The apps only take H.264 with AAC. null when this browser can't write it. */
-const getRatio = async () => {
+const getRatio = async (format: Format) => {
   if (typeof VideoEncoder === "undefined") return null;
-  for (const ratio of RATIOS) {
-    const width = FRAME_SIZE.width * ratio;
-    const height = FRAME_SIZE.height * ratio;
+  const { ratios, ...size } = FORMATS[format];
+  for (const ratio of ratios) {
+    const width = size.width * ratio;
+    const height = size.height * ratio;
     if (await canEncodeVideo("avc", { width, height })) return ratio;
   }
   return null;
 };
 
-/** The best moment of a game as an MP4. null when this browser can't make it. */
+/** Lets the page breathe. A timer would crawl in a tab left aside. */
+const breathe = () =>
+  new Promise<void>((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
+
+/** A whole game as an MP4. null when this browser can't make it. */
 export const makeVideo = async (params: Params): Promise<Blob | null> => {
-  const { recording, signal, onProgress } = params;
-  const ratio = await getRatio();
+  const { recording, format, signal, onProgress } = params;
+  const ratio = await getRatio(format);
   if (!ratio) return null;
   if (!(await canEncodeAudio("aac"))) {
     // A megabyte: only for the browsers that need it.
@@ -55,6 +67,7 @@ export const makeVideo = async (params: Params): Promise<Blob | null> => {
 
   const replay = new Replay(
     recording,
+    format,
     ratio,
     params.labels,
     params.card_labels,
@@ -70,8 +83,8 @@ export const makeVideo = async (params: Params): Promise<Blob | null> => {
   signal.throwIfAborted();
 
   const canvas = document.createElement("canvas");
-  canvas.width = FRAME_SIZE.width * ratio;
-  canvas.height = FRAME_SIZE.height * ratio;
+  canvas.width = FORMATS[format].width * ratio;
+  canvas.height = FORMATS[format].height * ratio;
   const video = new CanvasSource(canvas, {
     codec: "avc",
     bitrate: VIDEO_BITRATE,
@@ -86,18 +99,21 @@ export const makeVideo = async (params: Params): Promise<Blob | null> => {
   output.addVideoTrack(video, { frameRate: FPS });
   output.addAudioTrack(audio);
 
-  try {
-    await output.start();
-    await audio.add(sound);
+  const film = async () => {
     const count = Math.round(duration_s * FPS);
     for (let i = 0; i < count; i++) {
       replay.draw(canvas, i / FPS);
       await video.add(i / FPS, 1 / FPS);
       if (i % BREATH) continue;
       onProgress(i / count);
-      await new Promise((resolve) => setTimeout(resolve));
+      await breathe();
       signal.throwIfAborted();
     }
+  };
+
+  try {
+    await output.start();
+    await Promise.all([audio.add(sound), film()]);
     await output.finalize();
   } catch (error) {
     await output.cancel().catch(() => {});

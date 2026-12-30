@@ -2,11 +2,38 @@ import { siteUrl } from "@/constants/config";
 import { Result } from "@/lib/two-lanes/types";
 import { getPop } from "../canvas/effects";
 
-/** An upright video, 9 by 16, in the units of the drawings. */
-export const FRAME_SIZE = { width: 360, height: 640 };
-/** The apps write over the top and the bottom of a video: nothing is there. */
-export const GAME_SIZE = { width: 360, height: 470 };
-const GAME_Y = 62;
+export type Format = "portrait" | "landscape";
+
+/**
+ * In the units of the drawings, always with the same layout of the game,
+ * whatever the screen it was played on. `ratios`: 1080 lines, or 720 for a
+ * device that can't.
+ */
+export const FORMATS = {
+  // The apps write over the top and the bottom of an upright video: the game
+  // stays away from them.
+  portrait: {
+    width: 360,
+    height: 640,
+    game: { width: 360, height: 470 },
+    game_y: 62,
+    card_scale: 1,
+    ratios: [3, 2],
+  },
+  // As on a computer.
+  landscape: {
+    width: 1280,
+    height: 720,
+    game: { width: 1280, height: 720 },
+    game_y: 0,
+    card_scale: 1.6,
+    ratios: [1.5, 1],
+  },
+};
+
+/** Of the result, drawn around its middle. */
+const CARD_WIDTH = 360;
+const CARD_MIDDLE_Y = 308;
 
 export type Card = {
   title: string;
@@ -37,15 +64,25 @@ const write = (
   const { x, y, size, color, is_italic = false } = place;
   context.font = `${is_italic ? "italic " : ""}800 ${size}px Lexend, sans-serif`;
   context.fillStyle = color;
-  context.fillText(text, x, y, FRAME_SIZE.width - 40);
+  context.fillText(text, x, y, CARD_WIDTH - 40);
 };
 
-const drawCard = (context: Context, card: Card, age_s: number) => {
-  const { width, height } = FRAME_SIZE;
+const drawCard = (
+  context: Context,
+  format: Format,
+  card: Card,
+  age_s: number,
+) => {
+  const { width: frame_width, height, card_scale } = FORMATS[format];
+  const width = CARD_WIDTH;
   const { result } = card;
   const middle = width / 2;
   context.fillStyle = "rgba(9, 9, 11, 0.93)";
-  context.fillRect(0, 0, width, height);
+  context.fillRect(0, 0, frame_width, height);
+  context.save();
+  context.translate(frame_width / 2, height / 2);
+  context.scale(card_scale, card_scale);
+  context.translate(-middle, -CARD_MIDDLE_Y);
   write(context, "TWO LANES", {
     x: middle,
     y: 130,
@@ -92,17 +129,22 @@ const drawCard = (context: Context, card: Card, age_s: number) => {
   });
   context.textAlign = "center";
   write(context, SITE, { x: middle, y: 486, size: 14, color: TEXT });
+  context.restore();
 };
 
-/** `card_age_s` is negative until the result is shown. */
 export const drawFrame = (
   canvas: HTMLCanvasElement,
-  ratio: number,
-  game: HTMLCanvasElement,
-  card: Card,
-  card_age_s: number,
+  params: {
+    format: Format;
+    ratio: number;
+    game: HTMLCanvasElement;
+    card: Card;
+    /** Negative until the result is shown. */
+    card_age_s: number;
+  },
 ) => {
-  const { width, height } = FRAME_SIZE;
+  const { format, ratio, game, card, card_age_s } = params;
+  const { width, height, game: size, game_y } = FORMATS[format];
   if (canvas.width !== width * ratio) {
     canvas.width = width * ratio;
     canvas.height = height * ratio;
@@ -114,8 +156,10 @@ export const drawFrame = (
   context.textBaseline = "alphabetic";
   context.fillStyle = "#000";
   context.fillRect(0, 0, width, height);
-  context.drawImage(game, 0, GAME_Y, GAME_SIZE.width, GAME_SIZE.height);
-  if (card_age_s >= 0) return drawCard(context, card, card_age_s);
+  context.drawImage(game, 0, game_y, size.width, size.height);
+  if (card_age_s >= 0) return drawCard(context, format, card, card_age_s);
+  // Lying down, the game fills the picture: only the result has the title.
+  if (format === "landscape") return;
   write(context, "TWO LANES", {
     x: width / 2,
     y: 66,
