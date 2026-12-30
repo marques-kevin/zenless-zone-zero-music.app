@@ -1,5 +1,5 @@
 import { Lane } from "@/lib/two-lanes/types";
-import { getHudHeight, Screen } from "./stage";
+import { getHudHeight, isPortrait, Screen } from "./stage";
 
 /** Of the edges, from one side of the screen to the other: a cut, not a frame. */
 const SLANT = 0.012;
@@ -21,11 +21,18 @@ export type EdgeHit = {
 };
 
 /** Heights of the two bands, in pixels, at the middle of the screen. */
-export const getBands = (screen: Screen, tightness: number) => ({
-  top: (0.065 + 0.04 * tightness) * screen.height,
-  // The bottom one carries the statistics.
-  bottom: (0.84 + 0.06 * tightness) * getHudHeight(screen),
-});
+export const getBands = (screen: Screen, tightness: number) => {
+  if (isPortrait(screen)) {
+    // Thin on an upright phone: the statistics stand over the street.
+    const size = (0.03 + 0.02 * tightness) * screen.height;
+    return { top: size, bottom: size };
+  }
+  return {
+    top: (0.065 + 0.04 * tightness) * screen.height,
+    // The bottom one carries the statistics.
+    bottom: (0.84 + 0.06 * tightness) * getHudHeight(screen),
+  };
+};
 
 /** Always the same number for the same seed, from -1 to 1. */
 const getNoise = (seed: number) => {

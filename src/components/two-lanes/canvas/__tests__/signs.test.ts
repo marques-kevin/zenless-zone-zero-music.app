@@ -67,6 +67,16 @@ describe("cinema bands", () => {
     expect(top).toBeLessThan(screen.height * 0.12);
     expect(bottom).toBeLessThan(getHudHeight(screen));
   });
+
+  it.each([
+    { width: 320, height: 568 },
+    { width: 360, height: 740 },
+    { width: 430, height: 932 },
+  ])("are even thinner on an upright phone at $width", (screen) => {
+    const { top, bottom } = getBands(screen, 1);
+    expect(top).toBeLessThanOrEqual(screen.height * 0.05);
+    expect(bottom).toBe(top);
+  });
 });
 
 describe("statistics", () => {
