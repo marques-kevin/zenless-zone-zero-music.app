@@ -224,5 +224,11 @@
   "two-lanes/lesson/trap": "Orange: don't touch it. Jump with the top button.",
   "two-lanes/lesson/series": "Red: one hit for each small block, with either button.",
   "two-lanes/lesson/giant": "Giant: press as fast as you can until it falls!",
-  "two-lanes/lesson/duo": "They now come from both sides. The buttons stay the same."
+  "two-lanes/lesson/duo": "They now come from both sides. The buttons stay the same.",
+  "two-lanes/share/make": "Create my video",
+  "two-lanes/share/making": "Creating the video… {percent}%",
+  "two-lanes/share/share": "Share",
+  "two-lanes/share/download": "Download",
+  "two-lanes/share/picture-only": "This browser can't create the video. Here is a picture of your result instead.",
+  "two-lanes/share/error": "The video could not be created. Try again."
 }

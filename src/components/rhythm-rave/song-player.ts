@@ -7,7 +7,7 @@ const FADE_OUT_S = 1;
 const FADE_IN_S = 0.03;
 // Leaves room for the sounds of the game, which would saturate over a song at
 // full volume.
-const SONG_VOLUME = 0.6;
+export const SONG_VOLUME = 0.6;
 
 /** Delay of the sound reported by the browser, not always the whole of it. */
 export const getOutputLatency = (context: AudioContext) =>
@@ -41,6 +41,10 @@ export class SongPlayer {
 
   async load(url: string) {
     this.buffer = await this.context.decodeAudioData(await fetchAudio(url));
+  }
+
+  get song_buffer() {
+    return this.buffer;
   }
 
   get is_loaded() {

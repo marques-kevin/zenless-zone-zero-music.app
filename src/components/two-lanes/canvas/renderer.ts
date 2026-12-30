@@ -174,6 +174,8 @@ export class Renderer {
   constructor(
     private canvas: HTMLCanvasElement,
     private words: Labels,
+    /** Of a canvas that is not in the page. */
+    private size?: { width: number; height: number; ratio: number },
   ) {}
 
   reset() {
@@ -241,8 +243,11 @@ export class Renderer {
   }
 
   private getScreen() {
-    const { clientWidth: width, clientHeight: height } = this.canvas;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    const { width, height, ratio } = this.size ?? {
+      width: this.canvas.clientWidth,
+      height: this.canvas.clientHeight,
+      ratio: Math.min(2, window.devicePixelRatio || 1),
+    };
     const pixel_width = Math.round(width * ratio);
     const pixel_height = Math.round(height * ratio);
     if (

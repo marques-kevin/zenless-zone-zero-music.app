@@ -1,12 +1,7 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
-import {
-  advance,
-  createGame,
-  getResult,
-  press,
-  release,
-} from "@/lib/two-lanes/engine";
+import { createGame, getResult } from "@/lib/two-lanes/engine";
 import { FADE_S, getOutro } from "@/lib/two-lanes/outro";
+import { Action, playAction, Recording } from "@/lib/two-lanes/recording";
 import { LessonId, getLesson, tutorial_level } from "@/lib/two-lanes/tutorial";
 import { GameEvent, Lane, Level, Result } from "@/lib/two-lanes/types";
 import { TwoLanesEvents } from "@/types/analytics.type";
@@ -46,6 +41,11 @@ export const useTwoLanes = (params: {
   const [phase, setPhaseState] = useState<Phase>("idle");
   const [mode, setMode] = useState<Mode>("song");
   const [result, setResult] = useState<Result | null>(null);
+  /** What it takes to show the last game again. */
+  const [replay, setReplay] = useState<{
+    recording: Recording;
+    song: AudioBuffer;
+  } | null>(null);
   const [lesson, setLesson] = useState<LessonId>("tap");
 
   const phase_ref = useRef<Phase>("idle");
@@ -53,6 +53,7 @@ export const useTwoLanes = (params: {
   const renderer_ref = useRef<Renderer | null>(null);
   const clocks_ref = useRef<Partial<Record<Mode, Clock>>>({});
   const game_ref = useRef(createGame(level));
+  const actions_ref = useRef<Action[]>([]);
   /** Kept across a pause: the sound fades once. */
   const is_fading_ref = useRef(false);
   /** Lane of each finger or key that is down. */
@@ -73,6 +74,8 @@ export const useTwoLanes = (params: {
     [],
   );
 
+  const act = (action: Action) =>
+    playAction(game_ref.current, actions_ref.current, action);
   const react = (events: GameEvent[]) =>
     renderer_ref.current?.react(game_ref.current, events);
 
@@ -98,7 +101,7 @@ export const useTwoLanes = (params: {
 
   const releaseAll = () => {
     inputs_ref.current.clear();
-    game_ref.current.held = { top: false, bottom: false };
+    act({ type: "let-go", time_s: getTime() });
   };
 
   const pause = useCallback(() => {
@@ -136,6 +139,7 @@ export const useTwoLanes = (params: {
         const played = is_tutorial ? tutorial_level : level;
         game_ref.current = createGame(played, is_tutorial);
         releaseAll();
+        actions_ref.current = [];
         renderer_ref.current?.reset();
         setLesson("tap");
         is_fading_ref.current = false;
@@ -178,7 +182,7 @@ export const useTwoLanes = (params: {
       inputs_ref.current.set(id, lane);
       // The event can be handled a few milliseconds after the actual press.
       const age_s = Math.max(0, performance.now() - timestamp_ms) / 1000;
-      const events = press(game_ref.current, lane, getTime() - age_s);
+      const events = act({ type: "press", lane, time_s: getTime() - age_s });
       // Before the picture: the sound has to follow the finger.
       if (isHit(events)) getClock()?.hit();
       react(events);
@@ -194,7 +198,7 @@ export const useTwoLanes = (params: {
       // Another finger still holds the lane.
       if ([...inputs_ref.current.values()].includes(lane)) return;
       const age_s = Math.max(0, performance.now() - timestamp_ms) / 1000;
-      const events = release(game_ref.current, lane, getTime() - age_s);
+      const events = act({ type: "release", lane, time_s: getTime() - age_s });
       if (isHit(events)) getClock()?.hit();
       react(events);
     },
@@ -257,7 +261,7 @@ export const useTwoLanes = (params: {
     const tick = () => {
       const game = game_ref.current;
       const time_s = getTime();
-      react(advance(game, time_s));
+      react(act({ type: "advance", time_s }));
       renderer_ref.current?.draw(game, time_s);
       if (mode_ref.current === "tutorial") setLesson(getLesson(time_s));
 
@@ -269,6 +273,9 @@ export const useTwoLanes = (params: {
         if (!is_fading_ref.current) getClock()?.finish();
         releaseAll();
         setResult(getResult(game));
+        const song = getClock()?.getSong();
+        const recording = { level: game.level, actions: actions_ref.current };
+        setReplay(song ? { recording, song } : null);
         report("finish");
         setPhase("finished");
         return;
@@ -317,6 +324,7 @@ export const useTwoLanes = (params: {
     is_tutorial: mode === "tutorial",
     lesson,
     result,
+    replay,
     start,
     pause,
     resume,

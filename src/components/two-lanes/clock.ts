@@ -13,7 +13,8 @@ import { Metronome } from "./metronome";
  */
 const HIT_SOUND_ON = "press" as "press" | "beat";
 
-const TOGETHER_S = 0.03;
+/** Two hits closer than this make one sound. */
+export const TOGETHER_S = 0.03;
 const NEVER_S = -99;
 
 /** Sound of a game, and its time: 0 is the first beat of the level. */
@@ -21,6 +22,8 @@ export type Clock = {
   load: () => Promise<void>;
   start: () => void;
   getTime: () => number;
+  /** null for a game without a song. */
+  getSong: () => AudioBuffer | null;
   /** An enemy was hit, just now. */
   hit: () => void;
   /** Fades the sound out, quickly by default. */
@@ -43,6 +46,7 @@ export const createMetronomeClock = (level: Level): Clock => {
         count_in_beats: COUNT_IN_BEATS,
       }),
     getTime: () => metronome.getTime(),
+    getSong: () => null,
     hit: () => {
       if (HIT_SOUND_ON === "press") metronome.hit();
     },
@@ -88,6 +92,7 @@ export const createSongClock = (level: Level): Clock => {
         })),
       ),
     getTime: () => player.getTime() - level.first_beat_s,
+    getSong: () => player.song_buffer,
     hit: () => {
       const time_s = player.getTime();
       // Both lanes at once: one sound, or it would be twice as loud.

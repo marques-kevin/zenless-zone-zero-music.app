@@ -1,7 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "gatsby";
 import clsx from "clsx";
-import { PauseIcon, SlidersHorizontalIcon, Undo2Icon, XIcon } from "lucide-react";
+import {
+  PauseIcon,
+  SlidersHorizontalIcon,
+  Undo2Icon,
+  XIcon,
+} from "lucide-react";
 import { useIntl } from "react-intl";
 import { FormattedMessage } from "@/components/formatted-message/formatted-message";
 import { Calibration } from "@/components/rhythm-rave/calibration";
@@ -15,10 +20,13 @@ import { getLevel, levels } from "@/lib/two-lanes/levels";
 import { Level, Result as GameResult } from "@/lib/two-lanes/types";
 import { LocalstorageServiceWindow } from "@/services/localstorage.service.window";
 import { connector, ContainerProps } from "./container/two-lanes.container";
+import { ShareButtons } from "./share/share-buttons";
 import { SongSelect } from "./song-select";
 import { useTwoLanes } from "./use-two-lanes";
 
 const LEVEL_KEY = "two-lanes/level";
+/** On trial with one song. */
+const SHARED_LEVELS = ["rhythm-rave-event-theme-pinking"];
 const TUTORIAL_KEY = "two-lanes/tutorial-seen";
 const storage = new LocalstorageServiceWindow();
 // A player may still be pressing when the game ends.
@@ -327,6 +335,14 @@ export const Wrapper: React.FC<ContainerProps> = (props) => {
             </button>
             {songs_button}
           </div>
+          {!is_tutorial && game.replay && SHARED_LEVELS.includes(level.id) && (
+            <ShareButtons
+              recording={game.replay.recording}
+              song={game.replay.song}
+              labels={labels}
+              button_class={secondary_class}
+            />
+          )}
         </Overlay>
       )}
     </div>
