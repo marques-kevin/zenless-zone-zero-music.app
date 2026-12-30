@@ -1,6 +1,6 @@
 import { getPop } from "./effects";
 import { getBands } from "./letterbox";
-import { getPlayedTop, Screen } from "./stage";
+import { getFoldSize, getHeartSize, getPlayedTop, Screen } from "./stage";
 
 type Context = CanvasRenderingContext2D;
 
@@ -12,8 +12,8 @@ const LOW_LIFE = 30;
 
 /** Always at the same place: in the middle, right above what is played. */
 export const getHeartPlace = (screen: Screen) => {
-  const size = Math.max(36, Math.min(56, screen.height * 0.075));
-  const band_y = getBands(screen, 1).top + screen.height * 0.024;
+  const size = getHeartSize(screen);
+  const band_y = getBands(screen, 1).top + getFoldSize(screen);
   return {
     x: screen.width / 2,
     // Under the cinema band, even at its thickest.

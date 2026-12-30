@@ -3,7 +3,13 @@ import { getHeartPlace, getShake } from "../heart";
 import { EdgeHit, getBands, getDent, getFolds, HIT_S } from "../letterbox";
 import { getStatsLayout } from "../hud";
 import { LIT, PAINT, SWING } from "../backdrop";
-import { getHudHeight, getPlayedTop } from "../stage";
+import { getHudHeight, getPlayedTop, getStage } from "../stage";
+import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
+
+const WIDE = {
+  ...burning_desires_level,
+  shots: [{ from_s: -9, view: "both" as const }],
+};
 
 const screens = [
   { width: 1920, height: 1080 },
@@ -62,7 +68,7 @@ describe("cinema bands", () => {
     expect(getDent(hit, 0.8, 1 + HIT_S)).toBe(0);
   });
 
-  it.each(screens)("are thin at $width", (screen) => {
+  it.each(screens.slice(0, 3))("are thin at $width", (screen) => {
     const { top, bottom } = getBands(screen, 1);
     expect(top).toBeLessThan(screen.height * 0.12);
     expect(bottom).toBeLessThan(getHudHeight(screen));
@@ -72,10 +78,21 @@ describe("cinema bands", () => {
     { width: 320, height: 568 },
     { width: 360, height: 740 },
     { width: 430, height: 932 },
-  ])("are even thinner on an upright phone at $width", (screen) => {
-    const { top, bottom } = getBands(screen, 1);
-    expect(top).toBeLessThanOrEqual(screen.height * 0.05);
-    expect(bottom).toBe(top);
+    { width: 768, height: 1024 },
+  ])("frame the scene on an upright screen at $width", (screen) => {
+    const { hero_x, scale, ground_y } = getStage(WIDE, 9, screen);
+    expect(hero_x * scale).toBeCloseTo(screen.width / 2);
+    [0, 0.35, 1].forEach((tightness) => {
+      const { top, bottom } = getBands(screen, tightness);
+      const edge = screen.height - bottom;
+      // About the same scene, in units of the world, on every screen.
+      const height = (edge - top) / scale;
+      expect(height).toBeGreaterThan(550);
+      expect(height).toBeLessThan(900);
+      // The street and the ring of the bottom circles are in the picture.
+      expect(edge).toBeGreaterThan((ground_y + 102) * scale);
+      expect(bottom).toBeGreaterThan(getHudHeight(screen) * 0.89);
+    });
   });
 });
 

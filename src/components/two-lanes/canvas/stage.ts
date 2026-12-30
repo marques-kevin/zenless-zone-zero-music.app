@@ -85,6 +85,31 @@ export const getPlayedTop = (screen: Screen) => {
   return ground_y - (LANE_GAP + 140) * scale;
 };
 
+export const getHeartSize = (screen: Screen) =>
+  Math.max(36, Math.min(56, screen.height * 0.075));
+
+/** How far the edges of the bands can crumple, in pixels. */
+export const getFoldSize = (screen: Screen) =>
+  Math.min(20, screen.height * 0.024);
+
+/**
+ * Top and bottom of the scene on an upright screen, in pixels, at its smallest.
+ * It follows the game rather than the screen: the heart fits under the top, and
+ * the street over the bottom.
+ */
+export const getUprightScene = (screen: Screen) => {
+  const { ground_y, scale } = getFrame("both", screen);
+  const heart_top = getPlayedTop(screen) - getHeartSize(screen) * 1.2;
+  return {
+    top: heart_top - getFoldSize(screen),
+    bottom: Math.min(
+      ground_y + 150 * scale,
+      screen.height - 0.9 * getHudHeight(screen),
+    ),
+    scale,
+  };
+};
+
 export const getStage = (
   level: Level,
   time_s: number,

@@ -1,5 +1,11 @@
 import { Lane } from "@/lib/two-lanes/types";
-import { getHudHeight, isPortrait, Screen } from "./stage";
+import {
+  getFoldSize,
+  getHudHeight,
+  getUprightScene,
+  isPortrait,
+  Screen,
+} from "./stage";
 
 /** Of the edges, from one side of the screen to the other: a cut, not a frame. */
 const SLANT = 0.012;
@@ -23,9 +29,13 @@ export type EdgeHit = {
 /** Heights of the two bands, in pixels, at the middle of the screen. */
 export const getBands = (screen: Screen, tightness: number) => {
   if (isPortrait(screen)) {
-    // Thin on an upright phone: the statistics stand over the street.
-    const size = (0.03 + 0.02 * tightness) * screen.height;
-    return { top: size, bottom: size };
+    // Around the scene, wherever it is on the screen: the rest is black.
+    const scene = getUprightScene(screen);
+    const loose = 40 * scene.scale * (1 - tightness);
+    return {
+      top: scene.top - loose,
+      bottom: screen.height - scene.bottom - loose,
+    };
   }
   return {
     top: (0.065 + 0.04 * tightness) * screen.height,
@@ -86,12 +96,17 @@ export const drawLetterbox = (
   const { width, height } = screen;
   const { time_s, is_still, closing } = look;
   const bands = getBands(screen, look.tightness);
-  // A little further than the middle: no light between the two edges.
-  const middle = height * 0.54;
-  const top = bands.top + (middle - bands.top) * closing;
-  const bottom = bands.bottom + (middle - bands.bottom) * closing;
+  // They meet in the middle of the scene, and a little further: no light between
+  // the two edges.
+  const middle = isPortrait(screen)
+    ? (bands.top + height - bands.bottom) / 2
+    : height / 2;
+  const over = height * 0.04;
+  const top = bands.top + (middle + over - bands.top) * closing;
+  const bottom =
+    bands.bottom + (height - middle + over - bands.bottom) * closing;
   const cut = SLANT * height;
-  const fold = Math.min(20, height * 0.024);
+  const fold = getFoldSize(screen);
 
   /** `way` is 1 for the top band, which grows downwards, -1 for the bottom one. */
   const drawBand = (edge_y: number, way: number, lane: Lane) => {
