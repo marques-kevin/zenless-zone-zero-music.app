@@ -180,7 +180,7 @@ export const ShareButtons: React.FC<{
         )}
       </div>
       {process.env.NODE_ENV !== "production" && made[format] && (
-        <VideoReport {...made[format]} />
+        <VideoReport {...made[format]} format={format} />
       )}
       {has_failed && (
         <p role="alert" dir="auto" className="text-sm font-bold text-red-400">

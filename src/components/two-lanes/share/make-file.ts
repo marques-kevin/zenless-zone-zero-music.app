@@ -15,8 +15,13 @@ type Params = {
   onProgress: (progress: number) => void;
 };
 
-/** `report` is null for a picture. */
-export type Made = { file: File; report: Report | null };
+export type Made = {
+  file: File;
+  /** null for a picture. */
+  report: Report | null;
+  /** Why there is no video, shown on the page with `yarn start` only. */
+  refusal?: string;
+};
 
 const waitUntilVisible = () =>
   new Promise<void>((resolve) => {
@@ -65,9 +70,11 @@ export const makeFile = async (params: Params): Promise<Made> => {
   const letSleep = await keepAwake();
   try {
     await document.fonts.load("italic 800 20px Lexend").catch(() => {});
+    let refusal = "";
     const video = await tryVideo(params).catch((error) => {
       signal.throwIfAborted();
       console.error(error);
+      refusal = String(error);
       return null;
     });
     signal.throwIfAborted();
@@ -78,7 +85,7 @@ export const makeFile = async (params: Params): Promise<Made> => {
     }
     const picture = await makePicture(recording, format, labels, card_labels);
     const file = new File([picture], "two-lanes.png", { type: picture.type });
-    return { file, report: null };
+    return { file, report: null, refusal };
   } finally {
     letSleep();
   }

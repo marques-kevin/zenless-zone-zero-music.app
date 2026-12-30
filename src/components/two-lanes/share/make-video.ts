@@ -45,38 +45,59 @@ export type Report = {
   lines: number;
   is_hardware: boolean;
   codec: string;
+  /** What the encoder refused before, although the browser had said yes. */
+  refusals: string[];
 };
 
 type Video = { blob: Blob; report: Report };
 
-const getEncoding = (is_hardware: boolean) => ({
+/**
+ * From the best to the simplest. The first one is left to the library: High,
+ * or what Safari needs. Android asks the chip of the phone for the exact
+ * profile, and some only know the last ones.
+ */
+const PROFILES = [undefined, "avc1.4d0028", "avc1.424028"];
+
+export type Setup = {
+  ratio: number;
+  is_hardware: boolean;
+  profile: string | undefined;
+};
+
+const getEncoding = ({ is_hardware, profile }: Setup) => ({
   bitrate: VIDEO_BITRATE,
   // Nothing rather than "no-preference", its default, for older browsers.
   ...(is_hardware && { hardwareAcceleration: "prefer-hardware" as const }),
+  ...(profile && { fullCodecString: profile }),
 });
 
-type Setup = { ratio: number; is_hardware: boolean };
-
 /**
- * The apps only take H.264 with AAC. null when this browser can't write it.
- * The chip made for videos is asked for first: left to choose, a browser may
- * take a program instead, much slower. The size of the pictures comes before.
+ * Every way to write H.264, which the apps want with AAC. The chip made for
+ * videos is asked for first: left to choose, a browser may take a program
+ * instead, much slower. The size of the pictures comes before all.
  */
-const getSetup = async (
+export const getSetups = (format: Format): Setup[] =>
+  FORMATS[format].ratios.flatMap((ratio) =>
+    [true, false].flatMap((is_hardware) =>
+      PROFILES.map((profile) => ({ ratio, is_hardware, profile })),
+    ),
+  );
+
+export const canUse = (format: Format, setup: Setup) =>
+  canEncodeVideo("avc", {
+    ...getEncoding(setup),
+    width: FORMATS[format].width * setup.ratio,
+    height: FORMATS[format].height * setup.ratio,
+    frameRate: FPS,
+  });
+
+export const describe = (
   format: Format,
-  can_use_hardware: boolean,
-): Promise<Setup | null> => {
-  if (typeof VideoEncoder === "undefined") return null;
-  const { ratios, ...size } = FORMATS[format];
-  for (const ratio of ratios) {
-    const width = size.width * ratio;
-    const height = size.height * ratio;
-    for (const is_hardware of can_use_hardware ? [true, false] : [false]) {
-      const options = { ...getEncoding(is_hardware), width, height };
-      if (await canEncodeVideo("avc", options)) return { ratio, is_hardware };
-    }
-  }
-  return null;
+  { ratio, is_hardware, profile }: Setup,
+) => {
+  const { width, height } = FORMATS[format];
+  const chip = is_hardware ? "hardware" : "any encoder";
+  return `${width * ratio}x${height * ratio}, ${profile ?? "best"}, ${chip}`;
 };
 
 /** Lets the page breathe. A timer would crawl in a tab left aside. */
@@ -90,42 +111,43 @@ const breathe = () =>
     port2.postMessage(null);
   });
 
-const encode = async (
-  params: Params,
-  { ratio, is_hardware }: Setup,
-): Promise<Video> => {
-  const { recording, format, signal, onProgress } = params;
-  const times: Times = { sound: 0, draw: 0, capture: 0, encoder: 0, finish: 0 };
-  const started_ms = performance.now();
+const makeReplay = (params: Params, ratio: number) =>
+  new Replay(
+    params.recording,
+    params.format,
+    ratio,
+    params.labels,
+    params.card_labels,
+  );
+
+const makeSound = async (params: Params, replay: Replay) => {
   if (!(await canEncodeAudio("aac"))) {
     // A megabyte: only for the browsers that need it.
     const { registerAacEncoder } = await import("@mediabunny/aac-encoder");
     registerAacEncoder();
   }
 
-  const sound_ms = performance.now();
-  const replay = new Replay(
-    recording,
-    format,
-    ratio,
-    params.labels,
-    params.card_labels,
-  );
   const { from_s, duration_s, hits_s } = replay;
-  const sound = await renderSoundtrack({
-    level: recording.level,
+  return renderSoundtrack({
+    level: params.recording.level,
     song: params.song,
     hits_s,
     from_s,
     to_s: from_s + duration_s,
   });
-  signal.throwIfAborted();
-  times.sound = performance.now() - sound_ms;
+};
 
+const encode = async (
+  { format, signal, onProgress }: Params,
+  setup: Setup,
+  replay: Replay,
+  sound: AudioBuffer,
+): Promise<{ blob: Blob; times: Omit<Times, "sound">; codec: string }> => {
+  const times = { draw: 0, capture: 0, encoder: 0, finish: 0 };
   let codec = "";
   const video = new CanvasSource(replay.canvas, {
     codec: "avc",
-    ...getEncoding(is_hardware),
+    ...getEncoding(setup),
     onEncoderConfig: (config) => {
       codec = config.codec;
     },
@@ -141,7 +163,7 @@ const encode = async (
   output.addAudioTrack(audio);
 
   const film = async () => {
-    const count = Math.round(duration_s * FPS);
+    const count = Math.round(replay.duration_s * FPS);
     for (let i = 0; i < count; i++) {
       const draw_ms = performance.now();
       replay.draw(i / FPS);
@@ -172,25 +194,45 @@ const encode = async (
   }
   if (!target.buffer) throw new Error("Empty video");
   const blob = new Blob([target.buffer], { type: "video/mp4" });
-  const total = performance.now() - started_ms;
-  const lines = Math.min(FORMATS[format].width, FORMATS[format].height) * ratio;
-  return { blob, report: { times, total, lines, is_hardware, codec } };
+  return { blob, times, codec };
 };
 
-/** A whole game as an MP4. null when this browser can't make it. */
-export const makeVideo = async (params: Params): Promise<Video | null> => {
-  const setup = await getSetup(params.format, true);
-  if (!setup) return null;
-  try {
-    return await encode(params, setup);
-  } catch (error) {
-    params.signal.throwIfAborted();
-    // Left in the background: it is not the fault of the chip.
-    if (!setup.is_hardware || document.hidden) throw error;
-    // Accepted, then refused: the browser chooses.
-    console.warn(error);
-    const other = await getSetup(params.format, false);
-    if (!other) throw error;
-    return encode(params, other);
+/** A whole game as an MP4. Throws when this browser can't make it. */
+export const makeVideo = async (params: Params): Promise<Video> => {
+  const { format, signal } = params;
+  const started_ms = performance.now();
+  let sound: AudioBuffer | null = null;
+  let sound_ms = 0;
+  const refusals: string[] = [];
+  for (const setup of getSetups(format)) {
+    if (!(await canUse(format, setup))) continue;
+    const replay = makeReplay(params, setup.ratio);
+    if (!sound) {
+      const before_ms = performance.now();
+      sound = await makeSound(params, replay);
+      sound_ms = performance.now() - before_ms;
+    }
+    signal.throwIfAborted();
+    try {
+      const { blob, times, codec } = await encode(params, setup, replay, sound);
+      const { width, height } = FORMATS[format];
+      const report = {
+        times: { sound: sound_ms, ...times },
+        total: performance.now() - started_ms,
+        lines: Math.min(width, height) * setup.ratio,
+        is_hardware: setup.is_hardware,
+        codec,
+        refusals,
+      };
+      return { blob, report };
+    } catch (error) {
+      signal.throwIfAborted();
+      // Left in the background: it is not the fault of the encoder.
+      if (document.hidden) throw error;
+      // Accepted, then refused: the next one may work.
+      console.warn(error);
+      refusals.push(`${describe(format, setup)}: ${error}`);
+    }
   }
+  throw new Error(refusals.join("\n") || "No H.264 encoder");
 };
