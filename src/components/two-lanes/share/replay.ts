@@ -15,7 +15,8 @@ export class Replay {
   private game: Game;
   private next = 0;
   private renderer: Renderer;
-  private stage = document.createElement("canvas");
+  private context: CanvasRenderingContext2D;
+  readonly canvas = document.createElement("canvas");
   private card: Card;
   /** When the sounds of the hits are. */
   readonly hits_s: number[] = [];
@@ -45,25 +46,31 @@ export class Replay {
     this.duration_s = to_s - from_s + CARD_S;
 
     this.game = createGame(level);
-    const { game } = FORMATS[format];
-    this.renderer = new Renderer(this.stage, labels, { ...game, ratio });
+    const { width, height, game, game_y } = FORMATS[format];
+    this.canvas.width = width * ratio;
+    this.canvas.height = height * ratio;
+    const context = this.canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("No canvas");
+    this.context = context;
+    const place = { ...game, top: game_y, ratio };
+    this.renderer = new Renderer(this.canvas, labels, place);
   }
 
   /** Always forwards: `at_s` is a time of the video. */
-  draw(canvas: HTMLCanvasElement, at_s: number) {
+  draw(at_s: number) {
     const time_s = this.from_s + at_s;
     const { actions } = this.recording;
     while (this.next < actions.length && actions[this.next].time_s <= time_s) {
       const events = applyAction(this.game, actions[this.next++]);
       this.renderer.react(this.game, events);
     }
-    this.renderer.draw(this.game, time_s);
     const card_age_s = at_s - (this.duration_s - CARD_S);
-    const { format, ratio, stage, card } = this;
-    drawFrame(canvas, { format, ratio, game: stage, card, card_age_s });
+    const { format, ratio, card } = this;
+    const drawGame = () => this.renderer.draw(this.game, time_s);
+    drawFrame(this.context, { format, ratio, drawGame, card, card_age_s });
   }
 
-  drawResult(canvas: HTMLCanvasElement) {
-    this.draw(canvas, this.duration_s);
+  drawResult() {
+    this.draw(this.duration_s);
   }
 }

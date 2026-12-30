@@ -132,31 +132,32 @@ const drawCard = (
   context.restore();
 };
 
+/** Straight to the canvas of the video: a second one had to be copied. */
 export const drawFrame = (
-  canvas: HTMLCanvasElement,
+  context: Context,
   params: {
     format: Format;
     ratio: number;
-    game: HTMLCanvasElement;
+    drawGame: () => void;
     card: Card;
     /** Negative until the result is shown. */
     card_age_s: number;
   },
 ) => {
-  const { format, ratio, game, card, card_age_s } = params;
-  const { width, height, game: size, game_y } = FORMATS[format];
-  if (canvas.width !== width * ratio) {
-    canvas.width = width * ratio;
-    canvas.height = height * ratio;
-  }
-  const context = canvas.getContext("2d", { alpha: false });
-  if (!context) throw new Error("No canvas");
+  const { format, ratio, drawGame, card, card_age_s } = params;
+  const { width, height, game, game_y } = FORMATS[format];
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
-  context.textAlign = "center";
-  context.textBaseline = "alphabetic";
   context.fillStyle = "#000";
   context.fillRect(0, 0, width, height);
-  context.drawImage(game, 0, game_y, size.width, size.height);
+  context.save();
+  context.beginPath();
+  context.rect(0, game_y, game.width, game.height);
+  context.clip();
+  drawGame();
+  context.restore();
+
+  context.textAlign = "center";
+  context.textBaseline = "alphabetic";
   if (card_age_s >= 0) return drawCard(context, format, card, card_age_s);
   // Lying down, the game fills the picture: only the result has the title.
   if (format === "landscape") return;

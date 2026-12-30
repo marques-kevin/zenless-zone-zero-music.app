@@ -2,6 +2,7 @@ import { Recording } from "@/lib/two-lanes/recording";
 import { Labels } from "../canvas/renderer";
 import { Format } from "./frame";
 import { makePicture } from "./make-picture";
+import type { Report } from "./make-video";
 import { CardLabels } from "./replay";
 
 type Params = {
@@ -13,6 +14,9 @@ type Params = {
   signal: AbortSignal;
   onProgress: (progress: number) => void;
 };
+
+/** `report` is null for a picture. */
+export type Made = { file: File; report: Report | null };
 
 const waitUntilVisible = () =>
   new Promise<void>((resolve) => {
@@ -56,7 +60,7 @@ const tryVideo = async (params: Params) => {
 };
 
 /** The video of a game, or the picture of its result without an encoder. */
-export const makeFile = async (params: Params): Promise<File> => {
+export const makeFile = async (params: Params): Promise<Made> => {
   const { recording, format, labels, card_labels, signal } = params;
   const letSleep = await keepAwake();
   try {
@@ -67,9 +71,14 @@ export const makeFile = async (params: Params): Promise<File> => {
       return null;
     });
     signal.throwIfAborted();
-    if (video) return new File([video], "two-lanes.mp4", { type: video.type });
+    if (video) {
+      const { blob, report } = video;
+      const file = new File([blob], "two-lanes.mp4", { type: blob.type });
+      return { file, report };
+    }
     const picture = await makePicture(recording, format, labels, card_labels);
-    return new File([picture], "two-lanes.png", { type: picture.type });
+    const file = new File([picture], "two-lanes.png", { type: picture.type });
+    return { file, report: null };
   } finally {
     letSleep();
   }

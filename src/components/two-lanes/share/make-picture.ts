@@ -10,12 +10,11 @@ export const makePicture = (
   labels: Labels,
   card_labels: CardLabels,
 ): Promise<Blob> => {
-  const canvas = document.createElement("canvas");
   const [ratio] = FORMATS[format].ratios;
   const replay = new Replay(recording, format, ratio, labels, card_labels);
-  replay.drawResult(canvas);
+  replay.drawResult();
   return new Promise((resolve, reject) =>
-    canvas.toBlob(
+    replay.canvas.toBlob(
       (blob) => (blob ? resolve(blob) : reject(new Error("Empty picture"))),
       "image/png",
     ),

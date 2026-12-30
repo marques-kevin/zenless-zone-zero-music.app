@@ -174,8 +174,13 @@ export class Renderer {
   constructor(
     private canvas: HTMLCanvasElement,
     private words: Labels,
-    /** Of a canvas that is not in the page. */
-    private size?: { width: number; height: number; ratio: number },
+    /** Its part of a canvas that is not in the page, already sized. */
+    private place?: {
+      top: number;
+      width: number;
+      height: number;
+      ratio: number;
+    },
   ) {}
 
   reset() {
@@ -243,11 +248,9 @@ export class Renderer {
   }
 
   private getScreen() {
-    const { width, height, ratio } = this.size ?? {
-      width: this.canvas.clientWidth,
-      height: this.canvas.clientHeight,
-      ratio: Math.min(2, window.devicePixelRatio || 1),
-    };
+    if (this.place) return this.place;
+    const { clientWidth: width, clientHeight: height } = this.canvas;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
     const pixel_width = Math.round(width * ratio);
     const pixel_height = Math.round(height * ratio);
     if (
@@ -257,7 +260,7 @@ export class Renderer {
       this.canvas.width = pixel_width;
       this.canvas.height = pixel_height;
     }
-    return { width, height, ratio };
+    return { top: 0, width, height, ratio };
   }
 
   /** Turns what happened in the game into effects. */
@@ -445,7 +448,13 @@ export class Renderer {
     const beat = (time_s * game.level.bpm) / 60;
     const pulse = this.is_motion_reduced ? 0 : 1 - (((beat % 1) + 1) % 1);
 
-    context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
+    const toScreen = () => {
+      const { ratio, top } = screen;
+      context.setTransform(ratio, 0, 0, ratio, 0, top * ratio);
+    };
+    toScreen();
+    // The same outlines from the first picture, whatever was drawn before.
+    context.lineJoin = "round";
     context.fillStyle = getSkyColor(camera.heat);
     context.fillRect(0, 0, screen.width, screen.height);
     context.scale(stage.scale, stage.scale);
@@ -475,7 +484,7 @@ export class Renderer {
     context.restore();
 
     context.save();
-    context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
+    toScreen();
     // Under everything that is played.
     this.edge_hits = this.edge_hits.filter(
       ({ from_s }) => time_s - from_s < HIT_S,
@@ -535,7 +544,7 @@ export class Renderer {
 
     if (!closing) return;
     // The end: the bands close over the street, and the statistics go out.
-    context.setTransform(screen.ratio, 0, 0, screen.ratio, 0, 0);
+    toScreen();
     drawBands();
     if (!this.is_motion_reduced) return;
     context.globalAlpha = closing;

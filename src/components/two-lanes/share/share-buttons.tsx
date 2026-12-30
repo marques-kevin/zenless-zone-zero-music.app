@@ -12,7 +12,8 @@ import { FormattedMessage } from "@/components/formatted-message/formatted-messa
 import { Recording } from "@/lib/two-lanes/recording";
 import { Labels } from "../canvas/renderer";
 import { Format } from "./frame";
-import { makeFile } from "./make-file";
+import { Made, makeFile } from "./make-file";
+import { VideoReport } from "./video-report";
 
 const FORMAT_ICONS = [
   ["portrait", RectangleVerticalIcon],
@@ -45,7 +46,7 @@ export const ShareButtons: React.FC<{
   const intl = useIntl();
   const [format, setFormat] = useState<Format>("portrait");
   /** Kept, to go from one format to the other without waiting again. */
-  const [files, setFiles] = useState<Partial<Record<Format, File>>>({});
+  const [made, setMade] = useState<Partial<Record<Format, Made>>>({});
   /** From 0 to 1, null when nothing is being made. */
   const [progress, setProgress] = useState<number | null>(null);
   const [has_failed, setHasFailed] = useState(false);
@@ -60,7 +61,7 @@ export const ShareButtons: React.FC<{
     setHasFailed(false);
     setProgress(0);
     try {
-      const file = await makeFile({
+      const result = await makeFile({
         recording,
         song,
         format,
@@ -74,7 +75,7 @@ export const ShareButtons: React.FC<{
         onProgress: (value) => !signal.aborted && setProgress(value),
       });
       if (signal.aborted) return;
-      setFiles((made) => ({ ...made, [format]: file }));
+      setMade((others) => ({ ...others, [format]: result }));
     } catch (error) {
       if (signal.aborted) return;
       console.error(error);
@@ -88,7 +89,7 @@ export const ShareButtons: React.FC<{
     setProgress(null);
   };
 
-  const file = files[format];
+  const file = made[format]?.file;
   const is_making = progress !== null;
   return (
     <div className="flex flex-col items-center gap-3 [@media(max-height:500px)]:gap-2">
@@ -178,6 +179,9 @@ export const ShareButtons: React.FC<{
           </button>
         )}
       </div>
+      {process.env.NODE_ENV !== "production" && made[format] && (
+        <VideoReport {...made[format]} />
+      )}
       {has_failed && (
         <p role="alert" dir="auto" className="text-sm font-bold text-red-400">
           <FormattedMessage id="two-lanes/share/error" />
