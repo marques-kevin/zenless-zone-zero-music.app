@@ -85,6 +85,12 @@ export const getPlayedTop = (screen: Screen) => {
   return ground_y - (LANE_GAP + 140) * scale;
 };
 
+/** Where the bottom lane is, seen from close, and the size of the world there. */
+export const getCloseGround = (screen: Screen) => {
+  const { ground_y, scale } = getFrame("right", screen);
+  return { ground_y, scale };
+};
+
 export const getHeartSize = (screen: Screen) =>
   Math.max(36, Math.min(56, screen.height * 0.075));
 

@@ -1,9 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { getHeartPlace, getShake } from "../heart";
-import { EdgeHit, getBands, getDent, getFolds, HIT_S } from "../letterbox";
+import {
+  EdgeHit,
+  getBands,
+  getDent,
+  getFolds,
+  HIT_S,
+  REST,
+} from "../letterbox";
 import { getStatsLayout } from "../hud";
 import { LIT, PAINT, SWING } from "../backdrop";
-import { getHudHeight, getPlayedTop, getStage } from "../stage";
+import {
+  getCloseGround,
+  getFoldSize,
+  getHudHeight,
+  getPlayedTop,
+  getStage,
+} from "../stage";
 import { burning_desires_level } from "../../../../lib/two-lanes/levels/burning-desires";
 
 const WIDE = {
@@ -68,10 +81,40 @@ describe("cinema bands", () => {
     expect(getDent(hit, 0.8, 1 + HIT_S)).toBe(0);
   });
 
-  it.each(screens.slice(0, 3))("are thin at $width", (screen) => {
-    const { top, bottom } = getBands(screen, 1);
-    expect(top).toBeLessThan(screen.height * 0.12);
-    expect(bottom).toBeLessThan(getHudHeight(screen));
+  const getPicture = (screen: { width: number; height: number }) => {
+    const { top, bottom } = getBands(screen, REST);
+    return screen.width / (screen.height - top - bottom);
+  };
+
+  it.each([
+    { width: 1280, height: 720 },
+    { width: 1920, height: 1080 },
+    { width: 1510, height: 846 },
+  ])("make a film of the picture at $width", (screen) => {
+    expect(getPicture(screen)).toBeCloseTo(2.35, 1);
+  });
+
+  it.each([
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+    { width: 1211, height: 908 },
+    { width: 2560, height: 1080 },
+    { width: 1000, height: 1000 },
+  ])("leave the heart and the hero in the picture at $width", (screen) => {
+    const heart = getHeartPlace(screen);
+    const { ground_y, scale } = getCloseGround(screen);
+    [0, REST, 1].forEach((tightness) => {
+      const { top, bottom } = getBands(screen, tightness);
+      expect(top).toBeLessThan(heart.y - heart.size / 2);
+      // The feet of the hero, with the folds and the closest camera.
+      const edge = screen.height - bottom - getFoldSize(screen);
+      expect(edge).toBeGreaterThan(ground_y + 62 * scale);
+    });
+  });
+
+  it("stay thin on a phone lying down", () => {
+    const { top, bottom } = getBands({ width: 844, height: 390 }, 1);
+    expect(top + bottom).toBeLessThan(390 * 0.25);
   });
 
   it.each([

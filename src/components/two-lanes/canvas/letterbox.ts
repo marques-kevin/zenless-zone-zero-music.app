@@ -1,5 +1,6 @@
 import { Lane } from "@/lib/two-lanes/types";
 import {
+  getCloseGround,
   getFoldSize,
   getHudHeight,
   getUprightScene,
@@ -26,6 +27,51 @@ export type EdgeHit = {
   color: string;
 };
 
+/**
+ * Of the picture between the bands on a computer, like a film. null brings the
+ * thinner bands of before back.
+ */
+const CINEMA_RATIO = 2.35 as number | null;
+/** How tight the bands are when nothing happens: see `Camera`. */
+export const REST = 0.35;
+/** A phone lying down has no height to give. */
+const MIN_CINEMA_HEIGHT = 500;
+
+/** The bands without the cinema format. */
+const getThinBands = (screen: Screen, tightness: number) => ({
+  top: (0.065 + 0.04 * tightness) * screen.height,
+  // The bottom one carries the statistics.
+  bottom: (0.84 + 0.06 * tightness) * getHudHeight(screen),
+});
+
+/**
+ * The top band grows until the heart, and the bottom one takes the rest from the
+ * street, under the feet of the hero.
+ */
+const getCinemaBands = (screen: Screen, tightness: number, ratio: number) => {
+  const { height } = screen;
+  const rest = getThinBands(screen, REST);
+  const missing = height - rest.top - rest.bottom - screen.width / ratio;
+  const thin = getThinBands(screen, tightness);
+  if (missing <= 0) return thin;
+
+  const { ground_y, scale } = getCloseGround(screen);
+  const more_top = Math.min(missing, height * 0.02);
+  const room = height - rest.bottom - (ground_y + 120 * scale);
+  const more_bottom = Math.max(0, Math.min(missing - more_top, room));
+  const top = Math.min(thin.top + more_top, getThinBands(screen, 1).top);
+  // What the top can't close, the bottom does.
+  const left = thin.top + more_top - top;
+  const max_bottom = height - (ground_y + 95 * scale);
+  return {
+    top,
+    bottom: Math.max(
+      thin.bottom,
+      Math.min(thin.bottom + more_bottom + left, max_bottom),
+    ),
+  };
+};
+
 /** Heights of the two bands, in pixels, at the middle of the screen. */
 export const getBands = (screen: Screen, tightness: number) => {
   if (isPortrait(screen)) {
@@ -37,11 +83,10 @@ export const getBands = (screen: Screen, tightness: number) => {
       bottom: screen.height - scene.bottom - loose,
     };
   }
-  return {
-    top: (0.065 + 0.04 * tightness) * screen.height,
-    // The bottom one carries the statistics.
-    bottom: (0.84 + 0.06 * tightness) * getHudHeight(screen),
-  };
+  if (CINEMA_RATIO && screen.height >= MIN_CINEMA_HEIGHT) {
+    return getCinemaBands(screen, tightness, CINEMA_RATIO);
+  }
+  return getThinBands(screen, tightness);
 };
 
 /** Always the same number for the same seed, from -1 to 1. */
