@@ -194,7 +194,9 @@ export const useTwoLanes = (params: {
       // Another finger still holds the lane.
       if ([...inputs_ref.current.values()].includes(lane)) return;
       const age_s = Math.max(0, performance.now() - timestamp_ms) / 1000;
-      react(release(game_ref.current, lane, getTime() - age_s));
+      const events = release(game_ref.current, lane, getTime() - age_s);
+      if (isHit(events)) getClock()?.hit();
+      react(events);
     },
     [getTime],
   );

@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import { i_ask_level } from "../../../lib/two-lanes/levels/i-ask";
-import { createGame, press } from "../../../lib/two-lanes/engine";
+import {
+  advance,
+  createGame,
+  press,
+  release,
+} from "../../../lib/two-lanes/engine";
+import { readPatterns } from "../../../lib/two-lanes/notation";
 import { getHits, isHit } from "../hits";
 
 it("plays one sound per time, even with both lanes", () => {
@@ -23,4 +29,20 @@ it("sounds when a press hits an enemy, not when it hits nothing", () => {
   expect(isHit(press(createGame(i_ask_level), "top", 0.0001 + 999))).toBe(
     false,
   );
+});
+
+it("sounds when a hold is let go in time", () => {
+  const notes = readPatterns([{ bottom: "[=======]......." }], 120);
+  const [hold] = notes;
+  if (hold.type !== "hold") throw new Error("Expected a hold");
+  const start = () => {
+    const game = createGame({ ...i_ask_level, notes });
+    press(game, "bottom", hold.time_s);
+    return game;
+  };
+  expect(isHit(release(start(), "bottom", hold.end_s + 0.05))).toBe(true);
+  // Too early: it is missed.
+  expect(isHit(release(start(), "bottom", hold.end_s - 0.4))).toBe(false);
+  // Never let go: nothing to answer.
+  expect(isHit(advance(start(), hold.end_s + 0.2))).toBe(false);
 });

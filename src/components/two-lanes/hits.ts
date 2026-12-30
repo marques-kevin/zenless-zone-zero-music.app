@@ -11,12 +11,14 @@ export const getHits = (level: Level) => {
   return [...new Set(times)];
 };
 
-/** Whether a press hit an enemy. A swing, a miss or a dodge makes no sound. */
+/**
+ * Whether the player hit an enemy, by a press or by letting a hold go in time.
+ * A swing, a miss or a dodge makes no sound, nor a hold that ends by itself.
+ */
 export const isHit = (events: GameEvent[]) =>
-  events.some(
-    (event) =>
-      event.type === "giant-hit" ||
-      (event.type === "judged" &&
-        event.target.kind === "press" &&
-        event.judgement !== "miss"),
-  );
+  events.some((event) => {
+    if (event.type === "giant-hit") return true;
+    if (event.type !== "judged" || event.judgement === "miss") return false;
+    const { kind } = event.target;
+    return kind === "press" || (kind === "release" && event.delta_ms !== null);
+  });
