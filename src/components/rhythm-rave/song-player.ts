@@ -7,7 +7,7 @@ const FADE_OUT_S = 1;
 const FADE_IN_S = 0.03;
 // Leaves room for the sounds of the game, which would saturate over a song at
 // full volume.
-const SONG_VOLUME = 0.6;
+export const SONG_VOLUME = 0.6;
 
 /** Delay of the sound reported by the browser, not always the whole of it. */
 export const getOutputLatency = (context: AudioContext) =>
@@ -43,6 +43,10 @@ export class SongPlayer {
     this.buffer = await this.context.decodeAudioData(await fetchAudio(url));
   }
 
+  get song_buffer() {
+    return this.buffer;
+  }
+
   get is_loaded() {
     return this.buffer !== null;
   }
@@ -53,7 +57,13 @@ export class SongPlayer {
    * presses, so that they always stay on the beat.
    */
   start(
-    params: { start_s: number; first_beat_s: number; count_in_s: number },
+    params: {
+      start_s: number;
+      first_beat_s: number;
+      count_in_s: number;
+      /** 1 by default, less for a song louder than the others. */
+      volume?: number;
+    },
     sounds: GameSound[],
   ) {
     if (!this.buffer) return;
@@ -73,12 +83,17 @@ export class SongPlayer {
     this.song.gain.cancelScheduledValues(0);
     this.song.gain.setValueAtTime(0, source_start_s);
     this.song.gain.linearRampToValueAtTime(
-      SONG_VOLUME,
+      SONG_VOLUME * (params.volume ?? 1),
       source_start_s + FADE_IN_S,
     );
     this.scheduled = sounds.map(({ sound, time_s }) =>
       playInstrument(this.instruments[sound], this.started_at_s + time_s),
     );
+  }
+
+  /** Right now, for a game whose sounds answer the presses. */
+  play(sound: Sound) {
+    playInstrument(this.instruments[sound], this.context.currentTime);
   }
 
   /** Position in the track of the sound that reaches the player now. */
@@ -90,11 +105,11 @@ export class SongPlayer {
     );
   }
 
-  fadeOut() {
+  fadeOut(duration_s = FADE_OUT_S) {
     const now = this.context.currentTime;
     this.gain.gain.setValueAtTime(1, now);
-    this.gain.gain.linearRampToValueAtTime(0, now + FADE_OUT_S);
-    this.source?.stop(now + FADE_OUT_S);
+    this.gain.gain.linearRampToValueAtTime(0, now + duration_s);
+    this.source?.stop(now + duration_s);
   }
 
   pause() {

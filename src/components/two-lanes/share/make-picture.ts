@@ -1,0 +1,22 @@
+import { Recording } from "@/lib/two-lanes/recording";
+import { Labels } from "../canvas/renderer";
+import { Format, getRatio } from "./frame";
+import { CardLabels, Replay } from "./replay";
+
+/** The result as a picture, for the browsers that can't make a video. */
+export const makePicture = (
+  recording: Recording,
+  format: Format,
+  labels: Labels,
+  card_labels: CardLabels,
+): Promise<Blob> => {
+  const ratio = getRatio(format, 1080);
+  const replay = new Replay(recording, format, ratio, labels, card_labels);
+  replay.drawResult();
+  return new Promise((resolve, reject) =>
+    replay.canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("Empty picture"))),
+      "image/png",
+    ),
+  );
+};

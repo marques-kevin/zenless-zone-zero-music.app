@@ -7,6 +7,10 @@ const config: GatsbyConfig = {
     siteUrl: siteUrl,
   },
   graphqlTypegen: true,
+  // Only for `gatsby develop`: musics that must never reach the public site.
+  developMiddleware: (app) => {
+    app.use("/local-musics", require("express").static("local-musics"));
+  },
   plugins: [
     "gatsby-plugin-postcss",
     {

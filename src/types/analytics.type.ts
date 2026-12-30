@@ -83,6 +83,22 @@ export type RhythmRaveEvents =
       }
     >;
 
+type TwoLanesGameData = {
+  track_id: string;
+  score: number;
+  accuracy_percent: number;
+  rank: string;
+  /** The hero ran out of life. */
+  is_over: boolean;
+  offset_ms: number;
+};
+
+export type TwoLanesEvents =
+  | BaseEvent<"two-lanes", "start", { track_id: string }>
+  | BaseEvent<"two-lanes", "finish", TwoLanesGameData>
+  | BaseEvent<"two-lanes", "quit", TwoLanesGameData>
+  | BaseEvent<"two-lanes", "load-error", { track_id: string; reason: string }>;
+
 type GlobalEvents = BaseEvent<"global", "reload">;
 
 export type AnalyticsEntity =
@@ -94,4 +110,5 @@ export type AnalyticsEntity =
   | DownloadAppEvents
   | GlobalEvents
   | BuyMeCoffeeEvents
-  | RhythmRaveEvents;
+  | RhythmRaveEvents
+  | TwoLanesEvents;

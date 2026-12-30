@@ -15,3 +15,6 @@ musics/
 
 .DS_Store
 firestore-debug.log
+
+# Musics that must not be published
+local-musics/

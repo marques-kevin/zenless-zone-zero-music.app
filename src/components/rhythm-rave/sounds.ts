@@ -44,7 +44,7 @@ const SOUNDS: Record<Sound, SoundSettings> = {
 export type Instrument = { buffer: AudioBuffer; input: AudioNode };
 
 const createInstrument = (
-  context: AudioContext,
+  context: BaseAudioContext,
   sound: Sound,
   output: AudioNode,
 ): Instrument => {
@@ -68,7 +68,7 @@ const createInstrument = (
 };
 
 export const createInstruments = (
-  context: AudioContext,
+  context: BaseAudioContext,
   output: AudioNode,
 ): Record<Sound, Instrument> => ({
   tick: createInstrument(context, "tick", output),
