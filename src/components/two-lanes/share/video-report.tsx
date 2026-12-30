@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Format } from "./frame";
+import { Format, Lines } from "./frame";
 import { Made } from "./make-file";
 
 const LABELS = {
@@ -16,8 +16,9 @@ const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const PHONE_PORT = 28475;
 
 /** What this browser says it can do, to send a screenshot of it. */
-const Refusal: React.FC<{ format: Format; refusal: string }> = ({
+const Refusal: React.FC<{ format: Format; asked: Lines; refusal: string }> = ({
   format,
+  asked,
   refusal,
 }) => {
   const [lines, setLines] = useState<string[]>([]);
@@ -26,7 +27,7 @@ const Refusal: React.FC<{ format: Format; refusal: string }> = ({
       const { canUse, describe, getSetups } = await import("./make-video");
       const { canEncodeAudio } = await import("mediabunny");
       const answers = await Promise.all(
-        getSetups(format).map(async (setup) => {
+        getSetups(asked).map(async (setup) => {
           const answer = (await canUse(format, setup)) ? "yes" : "no";
           return `${describe(format, setup)}: ${answer}`;
         }),
@@ -42,7 +43,7 @@ const Refusal: React.FC<{ format: Format; refusal: string }> = ({
       ]);
     };
     ask().catch((error) => setLines([String(error)]));
-  }, [format]);
+  }, [format, asked]);
   if (!window.isSecureContext) {
     const { hostname, pathname } = window.location;
     const url = `https://${hostname}:${PHONE_PORT}${pathname}`;
@@ -64,13 +65,16 @@ const Refusal: React.FC<{ format: Format; refusal: string }> = ({
 };
 
 /** Where the time went, to compare devices. Never online, so not translated. */
-export const VideoReport: React.FC<Made & { format: Format }> = ({
+export const VideoReport: React.FC<Made & { format: Format; lines: Lines }> = ({
   file,
   report,
   refusal = "",
   format,
+  lines: asked,
 }) => {
-  if (!report) return <Refusal format={format} refusal={refusal} />;
+  if (!report) {
+    return <Refusal format={format} asked={asked} refusal={refusal} />;
+  }
   const { times, total, lines, is_hardware, codec, refusals } = report;
   return (
     <dl className="grid grid-cols-[auto_auto] gap-x-4 rounded-lg bg-zinc-900 px-4 py-2 text-left text-xs tabular-nums text-zinc-300">

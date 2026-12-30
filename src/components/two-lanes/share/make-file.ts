@@ -1,6 +1,6 @@
 import { Recording } from "@/lib/two-lanes/recording";
 import { Labels } from "../canvas/renderer";
-import { Format } from "./frame";
+import { Format, Lines } from "./frame";
 import { makePicture } from "./make-picture";
 import type { Report } from "./make-video";
 import { CardLabels } from "./replay";
@@ -9,6 +9,7 @@ type Params = {
   recording: Recording;
   song: AudioBuffer;
   format: Format;
+  lines: Lines;
   labels: Labels;
   card_labels: CardLabels;
   signal: AbortSignal;
@@ -80,7 +81,9 @@ export const makeFile = async (params: Params): Promise<Made> => {
     signal.throwIfAborted();
     if (video) {
       const { blob, report } = video;
-      const file = new File([blob], "two-lanes.mp4", { type: blob.type });
+      const file = new File([blob], `two-lanes-${report.lines}p.mp4`, {
+        type: blob.type,
+      });
       return { file, report };
     }
     const picture = await makePicture(recording, format, labels, card_labels);

@@ -9,14 +9,12 @@ import {
 } from "mediabunny";
 import { Recording } from "@/lib/two-lanes/recording";
 import { Labels } from "../canvas/renderer";
-import { Format, FORMATS } from "./frame";
+import { AUDIO_BITRATE, VIDEO_BITRATES } from "./file-size";
+import { Format, FORMATS, getRatio, Lines } from "./frame";
 import { CardLabels, Replay } from "./replay";
 import { renderSoundtrack } from "./soundtrack";
 
 const FPS = 30;
-/** Flat colours: 6 looks the same, 2 shows blocks on the towers. */
-const VIDEO_BITRATE = 4_000_000;
-const AUDIO_BITRATE = 160_000;
 const KEY_FRAME_S = 4;
 /** Pictures between two pauses, which let the page show the progress. */
 const BREATH = 6;
@@ -25,6 +23,7 @@ type Params = {
   recording: Recording;
   song: AudioBuffer;
   format: Format;
+  lines: Lines;
   labels: Labels;
   card_labels: CardLabels;
   signal: AbortSignal;
@@ -41,8 +40,8 @@ type Times = Record<
 export type Report = {
   times: Times;
   total: number;
-  /** 1080 or 720. */
-  lines: number;
+  /** Can be 720 when 1080 was asked. */
+  lines: Lines;
   is_hardware: boolean;
   codec: string;
   /** What the encoder refused before, although the browser had said yes. */
@@ -59,13 +58,13 @@ type Video = { blob: Blob; report: Report };
 const PROFILES = [undefined, "avc1.4d0028", "avc1.424028"];
 
 export type Setup = {
-  ratio: number;
+  lines: Lines;
   is_hardware: boolean;
   profile: string | undefined;
 };
 
-const getEncoding = ({ is_hardware, profile }: Setup) => ({
-  bitrate: VIDEO_BITRATE,
+const getEncoding = ({ lines, is_hardware, profile }: Setup) => ({
+  bitrate: VIDEO_BITRATES[lines],
   // Nothing rather than "no-preference", its default, for older browsers.
   ...(is_hardware && { hardwareAcceleration: "prefer-hardware" as const }),
   ...(profile && { fullCodecString: profile }),
@@ -74,30 +73,38 @@ const getEncoding = ({ is_hardware, profile }: Setup) => ({
 /**
  * Every way to write H.264, which the apps want with AAC. The chip made for
  * videos is asked for first: left to choose, a browser may take a program
- * instead, much slower. The size of the pictures comes before all.
+ * instead, much slower. The size of the pictures comes before all: 720 lines
+ * stand in for 1080 only on a device that can't.
  */
-export const getSetups = (format: Format): Setup[] =>
-  FORMATS[format].ratios.flatMap((ratio) =>
-    [true, false].flatMap((is_hardware) =>
-      PROFILES.map((profile) => ({ ratio, is_hardware, profile })),
-    ),
-  );
+export const getSetups = (asked: Lines): Setup[] =>
+  ([1080, 720] as const)
+    .filter((lines) => lines <= asked)
+    .flatMap((lines) =>
+      [true, false].flatMap((is_hardware) =>
+        PROFILES.map((profile) => ({ lines, is_hardware, profile })),
+      ),
+    );
+
+const getSize = (format: Format, lines: Lines) => {
+  const ratio = getRatio(format, lines);
+  const { width, height } = FORMATS[format];
+  return { width: width * ratio, height: height * ratio };
+};
 
 export const canUse = (format: Format, setup: Setup) =>
   canEncodeVideo("avc", {
     ...getEncoding(setup),
-    width: FORMATS[format].width * setup.ratio,
-    height: FORMATS[format].height * setup.ratio,
+    ...getSize(format, setup.lines),
     frameRate: FPS,
   });
 
 export const describe = (
   format: Format,
-  { ratio, is_hardware, profile }: Setup,
+  { lines, is_hardware, profile }: Setup,
 ) => {
-  const { width, height } = FORMATS[format];
+  const { width, height } = getSize(format, lines);
   const chip = is_hardware ? "hardware" : "any encoder";
-  return `${width * ratio}x${height * ratio}, ${profile ?? "best"}, ${chip}`;
+  return `${width}x${height}, ${profile ?? "best"}, ${chip}`;
 };
 
 /** Lets the page breathe. A timer would crawl in a tab left aside. */
@@ -204,9 +211,9 @@ export const makeVideo = async (params: Params): Promise<Video> => {
   let sound: AudioBuffer | null = null;
   let sound_ms = 0;
   const refusals: string[] = [];
-  for (const setup of getSetups(format)) {
+  for (const setup of getSetups(params.lines)) {
     if (!(await canUse(format, setup))) continue;
-    const replay = makeReplay(params, setup.ratio);
+    const replay = makeReplay(params, getRatio(format, setup.lines));
     if (!sound) {
       const before_ms = performance.now();
       sound = await makeSound(params, replay);
@@ -215,11 +222,10 @@ export const makeVideo = async (params: Params): Promise<Video> => {
     signal.throwIfAborted();
     try {
       const { blob, times, codec } = await encode(params, setup, replay, sound);
-      const { width, height } = FORMATS[format];
       const report = {
         times: { sound: sound_ms, ...times },
         total: performance.now() - started_ms,
-        lines: Math.min(width, height) * setup.ratio,
+        lines: setup.lines,
         is_hardware: setup.is_hardware,
         codec,
         refusals,

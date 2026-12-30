@@ -234,5 +234,8 @@
   "two-lanes/share/format": "Video format",
   "two-lanes/share/portrait": "Portrait",
   "two-lanes/share/landscape": "Landscape",
-  "two-lanes/share/cancel": "Cancel"
+  "two-lanes/share/cancel": "Cancel",
+  "two-lanes/share/quality": "Video quality",
+  "two-lanes/share/faster": "Faster to create",
+  "two-lanes/share/sharper": "Sharper, takes longer"
 }

@@ -3,11 +3,12 @@ import { Result } from "@/lib/two-lanes/types";
 import { getPop } from "../canvas/effects";
 
 export type Format = "portrait" | "landscape";
+/** The short side of the pictures. */
+export type Lines = 720 | 1080;
 
 /**
  * In the units of the drawings, always with the same layout of the game,
- * whatever the screen it was played on. `ratios`: 1080 lines, or 720 for a
- * device that can't.
+ * whatever the screen it was played on.
  */
 export const FORMATS = {
   // The apps write over the top and the bottom of an upright video: the game
@@ -18,7 +19,6 @@ export const FORMATS = {
     game: { width: 360, height: 470 },
     game_y: 62,
     card_scale: 1,
-    ratios: [3, 2],
   },
   // As on a computer.
   landscape: {
@@ -27,9 +27,12 @@ export const FORMATS = {
     game: { width: 1280, height: 720 },
     game_y: 0,
     card_scale: 1.6,
-    ratios: [1.5, 1],
   },
 };
+
+/** Pixels for one unit of the drawings. */
+export const getRatio = (format: Format, lines: Lines) =>
+  lines / Math.min(FORMATS[format].width, FORMATS[format].height);
 
 /** Of the result, drawn around its middle. */
 const CARD_WIDTH = 360;

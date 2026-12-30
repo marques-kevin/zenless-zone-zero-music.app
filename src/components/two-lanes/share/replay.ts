@@ -10,6 +10,24 @@ const CARD_S = 3;
 
 export type CardLabels = Omit<Card, "result" | "title">;
 
+/** The whole game at once, without its pictures. */
+const finish = (recording: Recording) => {
+  const { level, actions } = recording;
+  const game = createGame(level);
+  const hits_s: number[] = [];
+  actions.forEach((action) => {
+    const is_press = action.type === "press" || action.type === "release";
+    const is_loud = isHit(applyAction(game, action));
+    if (is_press && is_loud) hits_s.push(action.time_s);
+  });
+  const result = getResult(game);
+  const { from_s, to_s } = getSpan(recording, result.is_over);
+  return { hits_s, result, from_s, duration_s: to_s - from_s + CARD_S };
+};
+
+export const getDuration = (recording: Recording) =>
+  finish(recording).duration_s;
+
 /** Plays a recorded game again, from start to end, picture by picture. */
 export class Replay {
   private game: Game;
@@ -19,7 +37,7 @@ export class Replay {
   readonly canvas = document.createElement("canvas");
   private card: Card;
   /** When the sounds of the hits are. */
-  readonly hits_s: number[] = [];
+  readonly hits_s: number[];
   /** Time of the level at the start of the video. */
   readonly from_s: number;
   readonly duration_s: number;
@@ -32,18 +50,12 @@ export class Replay {
     labels: Labels,
     card_labels: CardLabels,
   ) {
-    const { level, actions } = recording;
-    const finished = createGame(level);
-    actions.forEach((action) => {
-      const is_press = action.type === "press" || action.type === "release";
-      const is_loud = isHit(applyAction(finished, action));
-      if (is_press && is_loud) this.hits_s.push(action.time_s);
-    });
-    const result = getResult(finished);
+    const { level } = recording;
+    const { hits_s, result, from_s, duration_s } = finish(recording);
+    this.hits_s = hits_s;
     this.card = { ...card_labels, title: level.title, result };
-    const { from_s, to_s } = getSpan(recording, result.is_over);
     this.from_s = from_s;
-    this.duration_s = to_s - from_s + CARD_S;
+    this.duration_s = duration_s;
 
     this.game = createGame(level);
     const { width, height, game, game_y } = FORMATS[format];
