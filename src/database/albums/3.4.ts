@@ -435,4 +435,22 @@ export const Album34Tracks: Track[] = [
     ...Artists["3.4"],
     ...Albums["3.4"],
   },
+  {
+    title: "The Heartbeat - Astra Yao EP",
+    title_id: "the-heartbeat-astra-yao-ep",
+    source: "/musics/3.4--the-heartbeat-astra-yao-ep.mp3",
+    duration: 230,
+    created_at: new Date("2027-01-01"),
+    ...Artists["3.4"],
+    ...Albums["3.4"],
+  },
+  {
+    title: "The Heartbeat (Instrumental) - Astra Yao EP",
+    title_id: "the-heartbeat-instrumental-astra-yao-ep",
+    source: "/musics/3.4--the-heartbeat-instrumental-astra-yao-ep.mp3",
+    duration: 231,
+    created_at: new Date("2027-01-01"),
+    ...Artists["3.4"],
+    ...Albums["3.4"],
+  },
 ];
