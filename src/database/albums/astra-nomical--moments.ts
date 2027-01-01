@@ -5,7 +5,9 @@ import { AstraYaoTracks } from "./astra-yao";
 import { EllenTracks } from "./ellen";
 
 export const AstraNomicalMomentsTracks: Track[] = [
-  ...AstraYaoTracks,
+  ...AstraYaoTracks.filter(
+    (track) => track.artist_id === Artists["1.5"].artist_id
+  ),
   {
     title: "Astra-Nomical Moment - Web Theme",
     title_id: "astra-nomical--moment-web",
